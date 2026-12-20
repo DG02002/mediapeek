@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/DG02002/mediapeek/security/advisories/new
     about: Report security issues privately through GitHub security advisories.
   - name: Product and technical documentation
-    url: https://github.com/DG02002/mediapeek/blob/main/docs/README.md
+    url: https://github.com/DG02002/mediapeek/blob/main/README.md
     about: Read the MediaPeek product overview and maintainer documentation.
   - name: Contributor setup
     url: https://github.com/DG02002/mediapeek/blob/main/CONTRIBUTING.md

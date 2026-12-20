@@ -43,13 +43,10 @@ function PrivacyPolicy() {
           URL directly into the field.
         </p>
         <p>
-          MediaPeek uses a session cookie named <code>theme</code> to remember
-          the display theme. Turnstile verification is disabled by default. If
-          enabled, MediaPeek sets an <code>mp_turnstile_grant</code> cookie for
-          the analyze route and URL being analyzed; it expires within 10
-          minutes. The browser loads Cloudflare Turnstile and MediaPeek sends
-          the response token to Cloudflare for server-side verification. See
-          Cloudflare&apos;s{" "}
+          MediaPeek saves your display preference in local storage. Turnstile is
+          disabled by default. If enabled, your browser loads Cloudflare
+          Turnstile and MediaPeek sends the response token to Cloudflare for
+          server-side verification. See Cloudflare&apos;s{" "}
           <a
             href="https://www.cloudflare.com/turnstile-privacy-policy/"
             target="_blank"
@@ -99,15 +96,10 @@ function PrivacyPolicy() {
 
       <PolicySection title="Service diagnostics">
         <p>
-          MediaPeek can record request IDs, methods, paths, response status,
-          timing, and Cloudflare location metadata for web Worker requests,
-          including page requests and unmatched URLs. The analyze endpoint can
-          also record the visitor&apos;s IP address and browser user-agent.
-          Analysis diagnostics can include the submitted source URL with
-          selected sensitive query values redacted. The logger can sample
-          routine entries; warnings, errors, and slow requests bypass that
-          sampling. The repository does not specify how long infrastructure or
-          diagnostic logs are retained.
+          The web Worker uses your IP address to limit analysis requests. Its
+          request log records the request ID, method, route category, status,
+          elapsed time and service version. It omits the submitted media URL and
+          report contents.
         </p>
         <p>
           MediaPeek runs on Cloudflare Workers. Cloudflare processes traffic to

@@ -6,82 +6,17 @@ function CookiePolicy() {
   return (
     <PolicyLayout
       title="Cookie Policy"
-      description="This draft describes cookies set by MediaPeek and the browser storage used by its features."
+      description="How MediaPeek uses browser storage and optional verification."
     >
-      <PolicySection title="What this policy covers">
+      <PolicySection title="What MediaPeek stores">
         <p>
-          MediaPeek uses cookies to remember your display theme and, when
-          enabled, to keep a short-lived Turnstile verification grant. This
-          policy describes cookies set by MediaPeek&apos;s application code.
-          Cloudflare&apos;s own services are subject to Cloudflare&apos;s
-          policies.
+          MediaPeek stores your display preference under <code>theme</code> in
+          local storage. If your browser blocks storage, your choice lasts until
+          you reload the page.
         </p>
-      </PolicySection>
-
-      <PolicySection title="Cookies set by MediaPeek">
         <p>
-          The web app configures the following cookies. The source, purpose,
-          duration, and scope below come from its cookie settings.
-        </p>
-        <div
-          aria-label="MediaPeek cookie inventory"
-          className="overflow-x-auto"
-          role="region"
-          tabIndex={0}
-        >
-          <table className="w-full min-w-168 border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b text-muted-foreground">
-                <th className="py-3 pr-4 font-medium" scope="col">
-                  Cookie
-                </th>
-                <th className="py-3 pr-4 font-medium" scope="col">
-                  Source
-                </th>
-                <th className="py-3 pr-4 font-medium" scope="col">
-                  Purpose
-                </th>
-                <th className="py-3 pr-4 font-medium" scope="col">
-                  Duration, domain, and scope
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b align-top">
-                <th className="py-3 pr-4 font-mono font-normal" scope="row">
-                  theme
-                </th>
-                <td className="py-3 pr-4">MediaPeek web app</td>
-                <td className="py-3 pr-4">
-                  Stores the selected display theme.
-                </td>
-                <td className="py-3 pr-4">
-                  Browser session (no Expires or Max-Age); current host only (no
-                  Domain attribute); path <code>/</code>; HttpOnly;
-                  SameSite=Lax.
-                </td>
-              </tr>
-              <tr className="border-b align-top">
-                <th className="py-3 pr-4 font-mono font-normal" scope="row">
-                  mp_turnstile_grant
-                </th>
-                <td className="py-3 pr-4">MediaPeek web app</td>
-                <td className="py-3 pr-4">
-                  Holds a verified Turnstile grant for the analyze route.
-                </td>
-                <td className="py-3 pr-4">
-                  10 minutes; current host only (no Domain attribute); path{" "}
-                  <code>/resource/analyze</code>; HttpOnly; SameSite=Lax.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="text-muted-foreground text-sm">
-          The app adds the Secure attribute in production. The theme cookie is
-          set when a theme is selected and the theme session is configured. The
-          grant cookie is set only when Turnstile is enabled and verification
-          succeeds.
+          Saved Media Reports stay in IndexedDB on this device. The app does not
+          set cookies for your theme or verification.
         </p>
       </PolicySection>
 
@@ -128,21 +63,12 @@ function CookiePolicy() {
 
       <PolicySection title="Browser controls and other storage">
         <p>
-          MediaPeek has no in-app cookie settings. You can manage or delete
-          cookies in your browser. Blocking the <code>theme</code> cookie may
-          prevent the selected theme from being remembered. If Turnstile is
-          enabled, blocking its grant cookie can require verification again.
-        </p>
-        <p>
-          Saved Media Reports use IndexedDB in your browser; they are not
-          cookies. Read the{" "}
+          You can manage cookies and storage in your browser. Clearing site data
+          removes saved reports and resets your theme. Read the{" "}
           <Link to="/privacy" className="underline underline-offset-4">
             Privacy Policy
           </Link>{" "}
-          for report storage and sharing details. The web app source does not
-          configure analytics or advertising cookies. Confirm the production
-          host and provider configuration before publication so any
-          provider-managed cookies can be listed accurately.
+          for details on saving and sharing reports.
         </p>
       </PolicySection>
 

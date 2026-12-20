@@ -7,8 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the [README](https://github.com/DG02002/mediapeek/blob/main/README.md),
-        [documentation index](https://github.com/DG02002/mediapeek/blob/main/docs/README.md),
+        Check the [README](https://github.com/DG02002/mediapeek/blob/main/README.md)
         and [contributing guide](https://github.com/DG02002/mediapeek/blob/main/CONTRIBUTING.md)
         first. Never include credentials, private URLs, or personal data.
 
