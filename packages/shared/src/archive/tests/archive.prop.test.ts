@@ -305,3 +305,8 @@ it("recognizes base-256 sizes, USTAR prefixes and local PAX records", () => {
     dataOffset: 1536,
   })
 })
+
+it("preserves the archive member while cleaning control characters from its display name", () => {
+  const { header } = createLocalZipEntry({ name: "test\nvideo.mkv", compressedSize: 0, uncompressedSize: 0 })
+  expect(inspectArchiveEntry(header)?.name).toBe("test_video.mkv")
+})

@@ -6,9 +6,10 @@ import { safeMediaFetch } from "./safe-media-fetch.server"
 import { getEmulationHeaders } from "./server-utils"
 
 const EXTERNAL_READ_TIMEOUT_MS = 30_000
-export const MAX_INITIAL_READ_BYTES = 2 * 1024 * 1024
+export const ARCHIVE_INITIAL_READ_BYTES = 2 * 1024 * 1024
 const REMOTE_RANGE_CHUNK_SIZE = 256 * 1024
-const REMOTE_RANGE_FETCH_LIMIT = 8 * 1024 * 1024
+const REMOTE_RANGE_FETCH_LIMIT = 2 * 1024 * 1024
+const MAX_TOTAL_FETCH_BYTES = 12 * 1024 * 1024
 const REMOTE_RANGE_CACHE_LIMIT = 8 * 1024 * 1024
 export interface MediaByteSource {
   initialBuffer: Uint8Array
@@ -164,7 +165,7 @@ export const createRemoteByteSource = (
   dependencies: RemoteByteSourceDependencies = { safeMediaFetch }
 ): MediaByteSource => {
   const { url, initialBuffer, fileSize, diagnostics, reportProgress, signal } = options
-  let cache: RangeCache = { chunks: new Map(), bytes: 0, remaining: 12 * 1024 * 1024 - initialBuffer.length }
+  let cache: RangeCache = { chunks: new Map(), bytes: 0, remaining: MAX_TOTAL_FETCH_BYTES - initialBuffer.length }
   const remoteBaseOffset = initialBuffer.byteLength
   let didReportRemoteSeekFetch = false
   const getRemoteChunkStart = (offset: number) => {
@@ -219,7 +220,7 @@ export const createRemoteByteSource = (
       const requestedEnd = fileSize === undefined ? offset + size : Math.min(fileSize, offset + size)
       if (requestedEnd <= offset) return new Uint8Array(0)
       if (requestedEnd <= initialBuffer.byteLength) return initialBuffer.subarray(offset, requestedEnd)
-      if (!Number.isSafeInteger(requestedEnd) || requestedEnd - offset > 12 * 1024 * 1024) {
+      if (!Number.isSafeInteger(requestedEnd) || requestedEnd - offset > MAX_TOTAL_FETCH_BYTES) {
         throw new UpstreamFetchError("Invalid read size.")
       }
       const result = new Uint8Array(requestedEnd - offset)

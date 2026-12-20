@@ -26,6 +26,7 @@ const isTar = (buffer: Uint8Array) => {
   return ustarMagic === "ustar"
 }
 
+export const hasArchiveHeader = (buffer: Uint8Array) => isZip(buffer) || isTar(buffer)
 const endsWithSlash = (value: string) => value.slice(Math.max(0, value.length - 1)) === "/"
 function zipSizes(view: DataView, base: number, start: number, end: number) {
   const raw = (offset: number) => {
@@ -289,9 +290,13 @@ export const inspectArchiveEntry = (
   buffer: Uint8Array,
   options: InspectArchiveEntryOptions = {}
 ): ArchiveEntryInspection | null => {
-  if (isZip(buffer)) return inspectZipArchiveEntry(buffer, options.tailBuffer)
-  if (isTar(buffer)) return inspectTarArchiveEntry(buffer)
-  return null
+  const entry = isZip(buffer)
+    ? inspectZipArchiveEntry(buffer, options.tailBuffer)
+    : isTar(buffer)
+      ? inspectTarArchiveEntry(buffer)
+      : null
+  if (entry) entry.name = entry.name.replaceAll(/\p{Cc}/gu, "_")
+  return entry
 }
 
 export const extractFirstFileFromArchive = (buffer: Uint8Array) => inspectArchiveEntry(buffer)?.name ?? null

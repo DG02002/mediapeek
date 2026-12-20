@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { UpstreamFetchError, ValidationFailureError } from "../error-utils"
 import { fetchMediaChunk } from "../media-fetch.server"
 import { createRemoteByteSource } from "../remote-byte-source"
-import { MAX_INITIAL_READ_BYTES } from "../remote-byte-source"
+import { ARCHIVE_INITIAL_READ_BYTES } from "../remote-byte-source"
 import type { safeMediaFetch } from "../safe-media-fetch.server"
 
 const createOversizedResponseBody = () => {
@@ -137,8 +137,8 @@ it("cancels the body of a fallback probe", async () => {
   expect(cancel).toHaveBeenCalledOnce()
 })
 it("distinguishes stored ZIP contents from a truncated prefix", async () => {
-  const size = MAX_INITIAL_READ_BYTES + 100
-  const prefix = createZipPrefixWithFileSize(size, MAX_INITIAL_READ_BYTES)
+  const size = ARCHIVE_INITIAL_READ_BYTES + 100
+  const prefix = createZipPrefixWithFileSize(size, ARCHIVE_INITIAL_READ_BYTES)
   const offset = 30 + "Folder/inner-video.mkv".length
   const file = createMockZipWithDirectory()
   const archive = { initialUrl: "https://example.com/archive.zip" }
@@ -157,7 +157,7 @@ it("distinguishes stored ZIP contents from a truncated prefix", async () => {
   const partial = await fetchMediaChunk(archive)
   expect(partial.archiveEntry?.uncompressedSize).toBe(size)
   expect(partial.diagnostics.archiveEntryTruncated).toBe(true)
-  expect(partial.buffer.length).toBe(MAX_INITIAL_READ_BYTES - offset)
+  expect(partial.buffer.length).toBe(ARCHIVE_INITIAL_READ_BYTES - offset)
 })
 it.each([true, false])("cancels oversized reads, estimating only archive tails (archive %s)", async (archive) => {
   const oversized = createOversizedResponseBody()
@@ -295,4 +295,28 @@ it("matches a byte array across prefix and random seek reads", async () => {
     ),
     { seed: 24 }
   )
+})
+
+it("expands a disguised ZIP probe without refetching the prefix", async () => {
+  const start = 512 * 1024
+  const bytes = createZipPrefixWithFileSize(900_000, 900_000 + 30 + "Folder/inner-video.mkv".length)
+  const mock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(probe(bytes.length))
+    .mockResolvedValueOnce(range(bytes.slice(0, start), bytes.length))
+    .mockResolvedValueOnce(range(bytes.slice(start), bytes.length, start))
+  const result = await fetchMediaChunk({ initialUrl })
+  expect(result.innerFilename).toBe("Folder/inner-video.mkv")
+  expect(result.buffer.byteLength).toBe(900_000)
+  expect(new Headers(mock.mock.calls[2][1]?.headers).get("range")).toBe("bytes=524288-" + String(bytes.length - 1))
+})
+
+it("assembles a large seek in spans of at most two MiB", async () => {
+  const size = 2 * 1024 * 1024 + 1
+  const bytes = await sourceFor(size + 4).readChunk(size, 4)
+  expect(bytes.byteLength).toBe(size)
+  expect(mockedSafeMediaFetch.mock.calls.map(([, init]) => new Headers(init?.headers).get("range"))).toEqual([
+    "bytes=4-2097155",
+    "bytes=2097156-2097156",
+  ])
 })

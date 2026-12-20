@@ -1,5 +1,5 @@
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
-import { inspectArchiveEntry } from "@mediapeek/shared/archive"
+import { hasArchiveHeader, inspectArchiveEntry } from "@mediapeek/shared/archive"
 import type { ArchiveEntryInspection } from "@mediapeek/shared/archive"
 import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 import { parseContentDispositionFilename } from "@mediapeek/shared/filename"
@@ -11,7 +11,7 @@ import {
   createExternalReadSignal,
   createRemoteByteSource,
   getExternalReadError,
-  MAX_INITIAL_READ_BYTES,
+  ARCHIVE_INITIAL_READ_BYTES,
   readResponseBodyWithinLimit,
 } from "./remote-byte-source"
 import type { MediaByteSource } from "./remote-byte-source"
@@ -19,6 +19,8 @@ import { safeMediaFetch } from "./safe-media-fetch.server"
 import { extractFilenameFromUrl, getEmulationHeaders, isArchiveExtension, validateUrl } from "./server-utils"
 import { resolveSource } from "./source-resolver"
 
+const INITIAL_RANGE_BYTES = 512 * 1024
+const NO_RANGE_FALLBACK_MAX_BYTES = 4 * 1024 * 1024
 export interface FetchDiagnostics {
   fileSizeUnknown?: boolean
   archiveEntryTruncated?: boolean
@@ -88,7 +90,7 @@ async function readEntry(raw: Uint8Array, entry: ArchiveEntryInspection) {
   if (compression !== "deflate" || !prefix.length) return null
   const stream = new Blob([prefix.slice()]).stream().pipeThrough(new DecompressionStream("deflate-raw"))
   const reader = stream.getReader()
-  const bytes = new Uint8Array(MAX_INITIAL_READ_BYTES)
+  const bytes = new Uint8Array(ARCHIVE_INITIAL_READ_BYTES)
   let size = 0
   try {
     while (size < bytes.length) {
@@ -123,7 +125,7 @@ async function inspect(raw: Uint8Array, url: string, size: number | undefined, s
     await response.body?.cancel()
     return entry
   }
-  const tailBuffer = await readResponseBodyWithinLimit(response, MAX_INITIAL_READ_BYTES, deadline)
+  const tailBuffer = await readResponseBodyWithinLimit(response, ARCHIVE_INITIAL_READ_BYTES, deadline)
   return tailBuffer ? (inspectArchiveEntry(raw, { tailBuffer }) ?? entry) : entry
 }
 const readFirstChunkWithTimeout = async (sourceReader: ReadableStreamDefaultReader<Uint8Array>, timeoutMs: number) => {
@@ -210,7 +212,7 @@ async function initialSegment(
         firstChunk,
         overflow: "truncate",
         signal: deadline,
-        maxBytes: seek ? limit : 4 * 1024 * 1024,
+        maxBytes: seek ? limit : NO_RANGE_FALLBACK_MAX_BYTES,
       })
       return { response, seek, raw: bytes ?? new Uint8Array(0) }
     } catch (error) {
@@ -246,8 +248,8 @@ export async function fetchMediaChunk(options: FetchOptions): Promise<MediaFetch
   const headName = disposition(head)
   const name = headName ?? extractFilenameFromUrl(url)
   const limit = Math.min(
-    MAX_INITIAL_READ_BYTES,
-    chunkSize ?? (isArchiveExtension(name) ? MAX_INITIAL_READ_BYTES : 512 * 1024)
+    ARCHIVE_INITIAL_READ_BYTES,
+    chunkSize ?? (isArchiveExtension(name) ? ARCHIVE_INITIAL_READ_BYTES : INITIAL_RANGE_BYTES)
   )
   const size = fileLength(head)
   const { raw, response, seek } = await initialSegment(url, size, limit, source.htmlResponseMessage, drive, options)
@@ -260,11 +262,18 @@ export async function fetchMediaChunk(options: FetchOptions): Promise<MediaFetch
       : "url"
   const fileSize = fileLength(response) ?? size
   const diagnostics: FetchDiagnostics = fileSize === undefined ? { fileSizeUnknown: true } : {}
+  const byteSource = seek
+    ? createRemoteByteSource({ url, initialBuffer: raw, fileSize, diagnostics, reportProgress, signal })
+    : undefined
   const base = { filename, filenameSource, fileSize, diagnostics, buffer: raw }
-  if (raw.length && (!filename || drive || isArchiveExtension(filename))) {
-    const archiveEntry = await inspect(raw, url, seek ? fileSize : undefined, signal)
+  if (hasArchiveHeader(raw)) {
+    const archive =
+      byteSource && !chunkSize && raw.length === INITIAL_RANGE_BYTES
+        ? await byteSource.readChunk(ARCHIVE_INITIAL_READ_BYTES, 0)
+        : raw
+    const archiveEntry = await inspect(archive, url, seek ? fileSize : undefined, signal)
     if (archiveEntry) {
-      const prefix = await readEntry(raw, archiveEntry)
+      const prefix = await readEntry(archive, archiveEntry)
       signal?.throwIfAborted()
       const verified = archiveEntry.sizeStatus === "verified" ? archiveEntry.uncompressedSize : undefined
       if (prefix && verified !== undefined && prefix.length < verified) {
@@ -275,12 +284,9 @@ export async function fetchMediaChunk(options: FetchOptions): Promise<MediaFetch
         archiveEntry,
         innerFilename: archiveEntry.name,
         fileSize: verified ?? fileSize,
-        buffer: prefix?.length ? prefix : raw,
+        buffer: prefix?.length ? prefix : archive,
       }
     }
   }
-  const byteSource = seek
-    ? createRemoteByteSource({ url, initialBuffer: raw, fileSize, diagnostics, reportProgress, signal })
-    : undefined
   return { ...base, byteSource }
 }
