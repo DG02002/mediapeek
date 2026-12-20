@@ -1,3 +1,4 @@
+import { cloudflareTest } from "@cloudflare/vitest-plugin"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
@@ -5,20 +6,31 @@ export default defineConfig({
   test: {
     projects: [
       {
+        plugins: [
+          cloudflareTest({
+            config: true,
+            miniflare: {
+              serviceBindings: { ANALYZER: async () => new Response(null) },
+            },
+          }),
+        ],
+        test: { name: "workerd", include: ["worker/*.workerd.test.ts"] },
+      },
+      {
         extends: true,
         test: {
           name: "client",
           environment: "jsdom",
-          setupFiles: ["./app/test/setup.ts"],
-          include: ["app/**/*.test.tsx", "app/**/media-export.test.ts"],
+          setupFiles: ["./src/test/setup.ts"],
+          include: ["src/**/*.test.tsx", "src/**/media-export.test.ts"],
         },
       },
       {
         extends: true,
         test: {
           name: "node",
-          include: ["app/**/*.test.ts"],
-          exclude: ["app/**/media-export.test.ts"],
+          include: ["src/**/*.test.ts", "worker/*.prop.test.ts"],
+          exclude: ["src/**/media-export.test.ts"],
         },
       },
     ],

@@ -70,6 +70,14 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ["apps/mediapeek/worker/index.ts"],
+      rules: { "no-console": ["error", { allow: ["log"] }] },
+    },
+    {
+      files: ["apps/mediapeek/src/lib/client-logger.ts"],
+      rules: { "no-console": ["error", { allow: ["error"] }] },
+    },
+    {
       files: ["apps/mediapeek/src/**/*.{ts,tsx}"],
       rules: {
         "shadcn/no-raw-colors": "error",

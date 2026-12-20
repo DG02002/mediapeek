@@ -1,12 +1,18 @@
 {
-  "extends": "@mediapeek/config-typescript/tanstack-start",
+  "extends": "@mediapeek/config-typescript/base",
   "compilerOptions": {
     "types": ["node", "vite/client"],
     "paths": {
-      "~/*": ["./app/*"],
+      "~/*": ["./src/*"],
       "@mediapeek/shared/*": ["../../packages/shared/src/*"]
     },
-    "rootDirs": ["."]
+    "rootDirs": ["."],
+    "target": "ES2024",
+    "module": "ESNext",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["app/**/*", "worker-configuration.d.ts", "env.d.ts"]
+  "include": ["src/**/*", "*.config.ts", "env.d.ts", "worker/**/*"]
 }
