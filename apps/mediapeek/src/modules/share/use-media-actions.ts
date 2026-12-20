@@ -95,11 +95,14 @@ export function useMediaActions({ data, url, session, requestTurnstileToken }: U
         clientLog.error({
           event: "media_report_share_failed",
           format,
-          error: error instanceof Error ? error.message : String(error),
+          error: error instanceof Error ? error.name : "Unknown error",
         })
         toast.error("Unable to Upload", {
           id: toastId,
-          description: "Could not upload to PrivateBin. Try again in a moment.",
+          description:
+            error instanceof Error && error.name === "PrivateBinRejection"
+              ? error.message
+              : "Could not upload to PrivateBin. Try again in a moment.",
         })
         return null
       }

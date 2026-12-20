@@ -94,7 +94,10 @@ const parsePrivateBinResponse = async (response: Response, signal: AbortSignal) 
     throw new Error("PrivateBin returned malformed data.")
   }
   if (json.status !== 0) {
-    throw new Error("PrivateBin rejected the upload (" + String(json.status) + ").")
+    const reason = "message" in json && typeof json.message === "string" ? json.message.trim().slice(0, 200) : ""
+    const rejection = new Error(reason || "PrivateBin rejected the upload (" + String(json.status) + ").")
+    rejection.name = "PrivateBinRejection"
+    throw rejection
   }
   if (
     !("id" in json) ||

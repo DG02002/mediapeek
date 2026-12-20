@@ -246,9 +246,9 @@ it("skips corrupt entries while retaining valid reports", async () => {
 it("rejects a PrivateBin failure even when an id is present", async () => {
   const mock = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(Response.json({ status: 1, id: "bad", deletetoken: "bad" }))
+    .mockResolvedValueOnce(Response.json({ status: 1, message: "Upload quota reached", id: "bad", deletetoken: "bad" }))
   try {
-    await expect(uploadToPrivateBin("text")).rejects.toThrow(/rejected/)
+    await expect(uploadToPrivateBin("text")).rejects.toThrow("Upload quota reached")
   } finally {
     mock.mockRestore()
   }
