@@ -3,9 +3,9 @@
 
 @font-face {
   font-family: "Inter Variable";
-  font-weight: 100 900;
+  font-weight: 400 700;
   font-display: swap;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  src: url("./inter-latin.woff2") format("woff2");
 }
 
 @custom-variant dark (&:is(.dark *));

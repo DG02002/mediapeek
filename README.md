@@ -73,3 +73,13 @@ the WebAssembly port of [MediaInfoLib](https://mediaarea.net/en/MediaInfo/Licens
 26.10. The [licenses page](https://mediapeek.plnk.workers.dev/licenses)
 links to the project and engine licenses. MediaPeek is distributed under
 [GPL version 3](LICENSE).
+
+### Client font
+
+The app uses Inter Latin at weights 400 through 700. The [font license](apps/mediapeek/public/inter-license.txt)
+ships with the site. To regenerate the font from the unpacked `@fontsource-variable/inter@5.3.0`
+package, run FontTools 4.60.2 with Brotli support from the workspace root.
+
+```sh
+fonttools varLib.instancer "$INTER_PACKAGE/files/inter-latin-wght-normal.woff2" wght=400:700 -o apps/mediapeek/src/inter-latin.woff2
+```
