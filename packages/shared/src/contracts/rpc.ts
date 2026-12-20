@@ -1,6 +1,7 @@
 import type { AnalysisOutputId } from "../analysis-output-formats"
 
 export interface AnalysisRequest {
+  timeoutMs: number
   requestId: string
   url: string
   formats: ReadonlyArray<AnalysisOutputId>

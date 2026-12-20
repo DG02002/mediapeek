@@ -30,7 +30,7 @@ function failure(error: unknown): AnalyzeError {
 }
 
 export default class AnalyzerService extends WorkerEntrypoint {
-  analyzeStream({ url, formats, requestId }: AnalysisRequest) {
+  analyzeStream({ url, formats, requestId, timeoutMs }: AnalysisRequest) {
     const abort = new AbortController()
     const encoder = new TextEncoder()
     let status: StreamState = "open"
@@ -51,7 +51,7 @@ export default class AnalyzerService extends WorkerEntrypoint {
           url,
           formats,
           signal: abort.signal,
-          cpuBudgetMs: 25_000,
+          timeoutMs,
           reportProgress: (stage, title, message) => emit({ type: "progress", stage, title, message, requestId }),
         }).then(
           ({ results, diagnostics }) => {

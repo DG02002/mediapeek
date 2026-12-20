@@ -6,16 +6,12 @@ import { fetchMediaChunk } from "./fetch/media-fetch.server"
 import type { MediaInfoDiagnostics } from "./mediainfo/mediainfo.server"
 import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
 
-type Input = Pick<AnalysisRequest, "url" | "formats"> & {
-  signal: AbortSignal
-  cpuBudgetMs: number
-  reportProgress: AnalyzeProgressReporter
-}
+type Input = Omit<AnalysisRequest, "requestId"> & { signal: AbortSignal; reportProgress: AnalyzeProgressReporter }
 export async function executeAnalysis({
   url,
   formats,
   signal,
-  cpuBudgetMs,
+  timeoutMs,
   reportProgress,
 }: Input): Promise<{
   results: Record<string, string>
@@ -31,7 +27,7 @@ export async function executeAnalysis({
     filename: source.filename,
     filenameSource: source.filenameSource,
     requestedFormats: formats,
-    cpuBudgetMs,
+    timeoutMs,
     archiveEntry: source.archiveEntry,
     remoteReadChunk: source.byteSource?.readChunk,
     reportProgress,

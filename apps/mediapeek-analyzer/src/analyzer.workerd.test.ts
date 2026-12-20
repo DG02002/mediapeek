@@ -95,7 +95,7 @@ it("cancelling the RPC stream aborts an outstanding source probe", async () => {
   try {
     const service = new AnalyzerService(createExecutionContext(), {})
     const reader = service
-      .analyzeStream({ requestId: "one", url: "https://example.com/media", formats: ["json"] })
+      .analyzeStream({ requestId: "one", timeoutMs: 25_000, url: "https://example.com/media", formats: ["json"] })
       .getReader()
     expect((await reader.read()).done).toBe(false)
     await started.promise

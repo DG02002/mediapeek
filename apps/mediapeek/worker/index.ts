@@ -122,7 +122,7 @@ export default {
         }
       }
       signal.throwIfAborted()
-      const pending = env.ANALYZER.analyzeStream({ ...input, requestId })
+      const pending = env.ANALYZER.analyzeStream({ ...input, requestId, timeoutMs: 25_000 })
       const interrupted = Promise.withResolvers<never>()
       const interrupt = () => interrupted.reject(signal.reason)
       signal.addEventListener("abort", interrupt, { once: true })

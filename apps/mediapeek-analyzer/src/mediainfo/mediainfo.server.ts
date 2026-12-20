@@ -12,7 +12,7 @@ import { createMediaInfo } from "./index"
 import type { MediaInfoInstance } from "./index"
 import type { JsonMediaInfo, MediaInfoTrack } from "./mediainfo-json"
 
-const DEFAULT_ANALYSIS_CPU_BUDGET_MS = 25_000
+const DEFAULT_ANALYSIS_TIMEOUT_MS = 25_000
 export interface MediaInfoDiagnostics {
   wasmLoadTimeMs: number
   factoryCreateTimeMs: number
@@ -38,7 +38,7 @@ export interface AnalyzeMediaBufferOptions {
   filename: string
   filenameSource?: FilenameSource
   requestedFormats?: ReadonlyArray<AnalysisOutputId>
-  cpuBudgetMs?: number
+  timeoutMs?: number
   archiveEntry?: ArchiveEntryInspection
   remoteReadChunk?: ReadChunk
   reportProgress?: AnalyzeProgressReporter
@@ -146,13 +146,13 @@ export async function analyzeMediaBuffer({
   filename,
   filenameSource = "url",
   requestedFormats,
-  cpuBudgetMs = DEFAULT_ANALYSIS_CPU_BUDGET_MS,
+  timeoutMs = DEFAULT_ANALYSIS_TIMEOUT_MS,
   archiveEntry,
   remoteReadChunk,
   reportProgress,
   signal: client,
 }: AnalyzeMediaBufferOptions): Promise<MediaInfoAnalysis> {
-  const timeout = AbortSignal.timeout(cpuBudgetMs)
+  const timeout = AbortSignal.timeout(timeoutMs)
   const signal = client ? AbortSignal.any([client, timeout]) : timeout
   signal.throwIfAborted()
   const start = performance.now()
