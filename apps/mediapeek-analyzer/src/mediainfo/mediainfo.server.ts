@@ -19,7 +19,7 @@ import { createMediaInfo } from "./index"
 import type { MediaInfoInstance } from "./index"
 import type { JsonMediaInfo, MediaInfoTrack } from "./mediainfo-json"
 
-export const DEFAULT_ANALYSIS_CPU_BUDGET_MS = 25_000
+const DEFAULT_ANALYSIS_CPU_BUDGET_MS = 25_000
 
 export interface MediaInfoDiagnostics {
   wasmLoadTimeMs: number

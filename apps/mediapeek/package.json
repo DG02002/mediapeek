@@ -32,7 +32,6 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.0",
     "@cloudflare/vitest-plugin": "1.13.0",
-    "@cloudflare/workers-types": "catalog:",
     "@mediapeek/config-typescript": "workspace:*",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/router-cli": "^1.167.41",

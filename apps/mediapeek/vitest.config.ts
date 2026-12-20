@@ -22,7 +22,7 @@ export default defineConfig({
           name: "client",
           environment: "jsdom",
           setupFiles: ["./src/test/setup.ts"],
-          include: ["src/**/*.test.tsx", "src/**/media-export.test.ts"],
+          include: ["src/**/*.test.tsx"],
         },
       },
       {
@@ -30,7 +30,6 @@ export default defineConfig({
         test: {
           name: "node",
           include: ["src/**/*.test.ts", "worker/*.prop.test.ts"],
-          exclude: ["src/**/media-export.test.ts"],
         },
       },
     ],

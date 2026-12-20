@@ -36,7 +36,7 @@ const defaultAnalysisExecutionDependencies: AnalysisExecutionDependencies = {
   analyzeMediaBuffer,
 }
 
-export const createAnalysisExecutor =
+const createAnalysisExecutor =
   (
     dependencies: AnalysisExecutionDependencies = defaultAnalysisExecutionDependencies
   ) =>

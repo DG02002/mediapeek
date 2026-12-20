@@ -1,0 +1,268 @@
+@import "tailwindcss" source(none);
+@source not "./lib/cn-tables.ts";
+@source "./**/*.{ts,tsx}";
+
+@import "shadcn/tailwind.css";
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-fade-in: fade-in 0.3s var(--ease-smooth);
+  --animate-fade-out: fade-out 0.3s var(--ease-smooth);
+}
+
+:root,
+.light {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply font-sans bg-background text-foreground;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  html {
+    @apply font-sans;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      filter: blur(5px);
+      transform: scale(0.98);
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+      filter: blur(5px);
+      transform: scale(0.98);
+    }
+  }
+
+  ::view-transition-old(root) {
+    animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both fade-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both fade-in;
+  }
+}
+
+@keyframes clipboard-icon-shimmer {
+  from {
+    mask-position: 150% 0;
+  }
+
+  to {
+    mask-position: -150% 0;
+  }
+}
+
+.clipboard-icon-shimmer {
+  mask-image: linear-gradient(
+    90deg,
+    transparent 20%,
+    black 45%,
+    black 55%,
+    transparent 80%
+  );
+  mask-position: 150% 0;
+  mask-repeat: no-repeat;
+  mask-size: 250% 100%;
+  animation: clipboard-icon-shimmer 4s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -150% 0;
+  }
+}
+
+.shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--primary) 35%,
+    color-mix(in srgb, var(--primary) 45%, var(--color-blue-500)) 50%,
+    var(--primary) 65%
+  );
+  background-position: 150% 0;
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}
+
+@keyframes clipboard-icon-opacity-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer-opacity-pulse {
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clipboard-icon-shimmer {
+    mask-image: none;
+    animation: clipboard-icon-opacity-pulse 3s ease-in-out infinite;
+  }
+
+  .shimmer {
+    background-image: none;
+    color: inherit;
+    animation: shimmer-opacity-pulse 3s ease-in-out infinite;
+  }
+}
+
+#root {
+  isolation: isolate;
+}
+body {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .animate-in {
+    transition: opacity 180ms ease-out;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+@theme inline {
+  --color-success: light-dark(#047857, #6ee7b7);
+  --color-warning: light-dark(#92400e, #fcd34d);
+}
+@utility collapsed-row {
+  grid-template-rows: 0fr;
+}
+@utility viewport-panel {
+  height: calc(100dvh - 42px);
+}
+@utility viewport-limit {
+  max-width: calc(100vw - 3rem);
+}
+@utility expanded-width {
+  width: calc(100% + 5rem);
+}
+@utility detail-columns {
+  grid-template-columns: 1fr 1.5fr;
+}
+@utility selection-columns {
+  grid-template-columns: 1fr auto 1fr;
+}
+@utility line-columns {
+  grid-template-columns: 2.5rem 1rem minmax(0, 1fr);
+}
+@utility fine-stroke {
+  stroke-width: 0.058;
+}
+@utility dialog-width {
+  max-width: calc(100% - 2rem);
+}

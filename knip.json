@@ -7,27 +7,27 @@
       "project": ["scripts/**/*.{ts,mjs}"]
     },
     "apps/mediapeek": {
-      "entry": ["app/router.tsx"],
-      "ignoreDependencies": ["cloudflare"],
-      "paths": {
-        "~/*": ["./app/*"]
-      },
-      "project": [
-        "app/**/*.{ts,tsx}!",
-        "app/**/*.css!",
-        "!app/test/**!",
-        "*.{ts,tsx,mjs}"
+      "entry": [
+        "worker/index.ts!",
+        "cloudflare.config.ts!",
+        "src/routes/**/*.tsx!"
       ],
-      "ignoreIssues": {
-        "app/components/ui/**/*.tsx": ["exports"]
-      }
+      "project": [
+        "src/**/*.{ts,tsx,css}!",
+        "!src/**/*.test.{ts,tsx}!",
+        "!src/test/**!",
+        "worker/**/*.ts",
+        "*.ts"
+      ],
+      "ignoreIssues": { "src/components/ui/**/*.tsx": ["exports"] },
+      "ignoreDependencies": ["@fontsource-variable/inter"],
+      "paths": { "~/*": ["./src/*"] }
     },
     "apps/mediapeek-analyzer": {
-      "project": ["src/**/*.ts", "*.{ts,tsx,mjs}"]
+      "project": ["src/**/*.ts", "*.{ts,tsx,mjs}"],
+      "entry": ["cloudflare.config.ts!"],
+      "ignoreDependencies": ["cloudflare", "mediainfo.js"]
     },
-    "packages/shared": {
-      "entry": ["src/**/*.ts"],
-      "project": ["src/**/*.ts"]
-    }
+    "packages/shared": { "entry": ["src/**/*.ts"], "project": ["src/**/*.ts"] }
   }
 }
