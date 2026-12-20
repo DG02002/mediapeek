@@ -56,8 +56,8 @@ type AnalysisSessionSnapshot =
   | { readonly phase: "ready"; readonly analysis: AnalysisResult }
   | { readonly phase: "failed"; readonly url: string; readonly message: string }
 export interface AnalysisSession {
-  getSnapshot(): AnalysisSessionSnapshot
-  subscribe(listener: () => void): () => void
+  getSnapshot(this: void): AnalysisSessionSnapshot
+  subscribe(this: void, listener: () => void): () => void
   analyze(
     url: string,
     turnstileToken?: string,

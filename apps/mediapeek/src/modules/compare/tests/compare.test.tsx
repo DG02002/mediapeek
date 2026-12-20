@@ -3,7 +3,6 @@ import { renderHook } from "@testing-library/react"
 import { it, expect, vi } from "vitest"
 
 import { MediaView } from "~/components/media-view"
-import { homeDemoFixture } from "~/lib/home-demo-fixture"
 import { uploadToPrivateBin } from "~/modules/share/privatebin"
 import { useMediaActions } from "~/modules/share/use-media-actions"
 
@@ -57,8 +56,9 @@ it("offers only saved formats and renders an empty text result without fetching"
   const original = { showModal: dialog.showModal, close: dialog.close }
   Object.assign(dialog, { showModal: vi.fn(), close: vi.fn() })
   try {
+    const json = JSON.stringify({ media: { track: [{ "@type": "Audio", Format: "AAC" }] } })
     const { container, unmount } = render(
-      <MediaView stored url={homeDemoFixture.sourceUrl} data={{ json: homeDemoFixture.results.json, text: "" }} />
+      <MediaView stored url="https://example.org/audio.aac" data={{ json, text: "" }} />
     )
     fireEvent.click(screen.getByLabelText("Options"))
     expect(screen.queryByText("Copy XML")).toBeNull()

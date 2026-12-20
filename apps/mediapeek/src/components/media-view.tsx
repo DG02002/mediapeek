@@ -19,6 +19,7 @@ import { useMediaPngExport } from "./media-view/use-media-png-export"
 
 type MediaViewData = Partial<Record<string, string>>
 interface MediaViewProps {
+  parsed?: ReturnType<typeof parseMediaReport>
   data: MediaViewData
   url: string
   warnings?: ReadonlyArray<AnalyzeWarningCode>
@@ -129,7 +130,10 @@ export function MediaView(props: MediaViewProps) {
       element.scrollIntoView({ behavior: "instant" })
     }
   }, [isTextView])
-  const parsedReport = useMemo(() => parseMediaReport({ json: data.json ?? "", sourceUrl: url }), [data.json, url])
+  const parsedReport = useMemo(
+    () => props.parsed ?? parseMediaReport({ json: data.json ?? "", sourceUrl: url }),
+    [props.parsed, data.json, url]
+  )
   const { handleExportPng, isExportingPng, mediaReportExportRef, exportTheme } = useMediaPngExport(
     parsedReport.ok ? parsedReport.report.file.displayName : "Unknown"
   )
@@ -149,22 +153,20 @@ export function MediaView(props: MediaViewProps) {
   return (
     <div ref={containerRef} className="animate-in fade-in mx-auto w-full max-w-5xl space-y-6 pb-20">
       <AnalysisWarningBanner warnings={warnings} />
-      {report.container && (
-        <MediaHeader
-          url={url}
-          report={report}
-          isTextView={isTextView}
-          setIsTextView={(value) => startNativeViewTransition(() => setText(value))}
-          showOriginalTitles={showOriginalTitles}
-          setShowOriginalTitles={(value) => startNativeViewTransition(() => setOriginal(value))}
-          stored={props.stored === true}
-          data={data}
-          session={session}
-          requestTurnstileToken={requestTurnstileToken}
-          onExportPng={handleExportPng}
-          isExportingPng={isExportingPng}
-        />
-      )}
+      <MediaHeader
+        url={url}
+        report={report}
+        isTextView={isTextView}
+        setIsTextView={(value) => startNativeViewTransition(() => setText(value))}
+        showOriginalTitles={showOriginalTitles}
+        setShowOriginalTitles={(value) => startNativeViewTransition(() => setOriginal(value))}
+        stored={props.stored === true}
+        data={data}
+        session={session}
+        requestTurnstileToken={requestTurnstileToken}
+        onExportPng={handleExportPng}
+        isExportingPng={isExportingPng}
+      />
       {isTextView ? (
         <TextOutput {...props} session={session} />
       ) : (

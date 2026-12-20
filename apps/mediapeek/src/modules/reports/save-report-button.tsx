@@ -4,18 +4,24 @@ import { useState } from "react"
 import { Button } from "~/components/controls"
 import { toast } from "~/components/notifications"
 import type { AnalysisResult, AnalysisSession } from "~/modules/analysis/analysis-session"
-import { parseMediaReport } from "~/modules/reports/media-report"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
 interface SaveReportButtonProps {
+  filename?: string
   analysis: AnalysisResult
   session: Pick<AnalysisSession, "output">
   requestTurnstileToken?: () => Promise<string | null>
   onSaved?: (report: StoredReport) => void
 }
 
-export function SaveReportButton({ analysis, session, requestTurnstileToken, onSaved }: SaveReportButtonProps) {
+export function SaveReportButton({
+  analysis,
+  filename,
+  session,
+  requestTurnstileToken,
+  onSaved,
+}: SaveReportButtonProps) {
   const [message, setMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const handleSave = async () => {
@@ -30,12 +36,9 @@ export function SaveReportButton({ analysis, session, requestTurnstileToken, onS
           textUnavailable = true
         }
       }
-      const json = outputs.json ?? ""
-      const parsed = parseMediaReport({ json, sourceUrl: analysis.url })
-      const filename = parsed.ok ? parsed.report.file.displayName : extractFilenameFromUrl(analysis.url)
       const reportInput: Omit<StoredReport, "id"> = {
         sourceUrl: analysis.url,
-        filename,
+        filename: filename ?? extractFilenameFromUrl(analysis.url),
         analyzedAt: new Date().toISOString(),
         outputs,
       }

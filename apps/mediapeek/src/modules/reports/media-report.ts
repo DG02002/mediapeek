@@ -2,7 +2,6 @@ import { isValidFilename } from "@mediapeek/shared/filename"
 import { getAccessibilityFeatures, getMediaBadges } from "@mediapeek/shared/media/badges"
 
 import { cleanAudioTrackTitle, cleanSubtitleTrackTitle } from "~/lib/formatters"
-import { isMediaStructureValue } from "~/lib/media-structure"
 import {
   isMediaStructureArray,
   isMediaStructureNumber,
@@ -82,7 +81,7 @@ const normalizeValue = (value: RawValue): NormalizedValue => {
   for (const [key, child] of Object.entries(value)) {
     const normalizedChild = normalizeValue(child)
     if (normalizedChild !== undefined && normalizedChild !== "") {
-      normalized[key] = normalizedChild
+      if (key !== "__proto__") normalized[key] = normalizedChild
     }
   }
   return normalized
@@ -316,13 +315,16 @@ const toVideoTrackReport = (track: MediaTrackJSON, index: number) => ({
   codecConfigurationBox: text(isMediaStructureRecord(track.extra) ? track.extra : undefined, "CodecConfigurationBox"),
 })
 
-const groupTrackRecords = (records: Array<MediaTrackJSON>) => ({
-  general: records.find((track) => text(track, "@type") === "General"),
-  menu: records.find((track) => text(track, "@type") === "Menu"),
-  videos: records.filter((track) => text(track, "@type") === "Video"),
-  audios: records.filter((track) => text(track, "@type") === "Audio"),
-  subtitles: records.filter((track) => text(track, "@type") === "Text"),
-})
+function groupTrackRecords(records: Array<MediaTrackJSON>) {
+  const groups = Object.groupBy(records, (track) => track["@type"])
+  return {
+    general: groups.General?.[0],
+    menu: groups.Menu?.[0],
+    videos: groups.Video ?? [],
+    audios: groups.Audio ?? [],
+    subtitles: groups.Text ?? [],
+  }
+}
 
 const createContainerReport = (general: MediaTrackJSON) => ({
   format: format(general),
@@ -351,6 +353,8 @@ const createMediaReport = (
   const container = tracks.general ? createContainerReport(tracks.general) : undefined
   const engine = createEngineReport(document)
   const report = {
+    container,
+    engine,
     file: createFileReport(tracks.general, sourceUrl),
     videos: tracks.videos.map(toVideoTrackReport),
     audios: tracks.audios.map(toAudioTrackReport),
@@ -368,9 +372,6 @@ const createMediaReport = (
       generalTrack: tracks.general,
     }),
   }
-  if (container && engine) return { ok: true, report: { ...report, container, engine } }
-  if (container) return { ok: true, report: { ...report, container } }
-  if (engine) return { ok: true, report: { ...report, engine } }
   return { ok: true, report }
 }
 
@@ -383,14 +384,14 @@ export const parseMediaReport = ({ json, sourceUrl }: { json: string; sourceUrl:
   if (!json.trim()) {
     return { ok: false, error: { code: "missing-json", message: "No JSON analysis is available." } }
   }
-  let parsedJson: unknown
+  let document: NormalizedValue
   try {
-    parsedJson = JSON.parse(json)
+    const parsedJson: unknown = JSON.parse(json)
+    if (!isMediaStructureRecord(parsedJson)) return invalidDocument()
+    document = normalizeValue(parsedJson)
   } catch {
     return { ok: false, error: { code: "invalid-json", message: "Analysis JSON is malformed." } }
   }
-  if (!isMediaStructureValue(parsedJson)) return invalidDocument()
-  const document = normalizeValue(parsedJson)
   if (!isMediaStructureRecord(document)) return invalidDocument()
   const media = isMediaStructureRecord(document.media) ? document.media : null
   const tracks = media?.track

@@ -1,6 +1,6 @@
 import { AlertCircleIcon, ArrowLeft01Icon, Loading03Icon } from "@hugeicons/core-free-icons"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 import { Alert } from "~/components/controls"
 import { Button, buttonVariants } from "~/components/controls"
@@ -9,10 +9,11 @@ import { MediaView } from "~/components/media-view"
 import { Icon } from "~/components/ui/icon"
 import type { AnalysisQueueItem } from "~/modules/analysis/analysis-queue"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
-import type { AnalysisResult, AnalysisSession } from "~/modules/analysis/analysis-session"
+import type { AnalysisResult } from "~/modules/analysis/analysis-session"
 import { TurnstileTokenDialog } from "~/modules/analysis/turnstile-token-dialog"
 import { useAnalysisQueue } from "~/modules/analysis/use-analysis-queue"
 import { useTurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
+import { parseMediaReport } from "~/modules/reports/media-report"
 import type { StoredReport } from "~/modules/reports/report-storage"
 import { SaveReportButton } from "~/modules/reports/save-report-button"
 import { StoredReportView } from "~/modules/reports/stored-report-view"
@@ -25,12 +26,6 @@ const RecentReportsLink = () => (
   </Link>
 )
 
-const useAnalysisSessionSnapshot = (session: AnalysisSession) => {
-  const subscribe = useCallback((listener: () => void) => session.subscribe(listener), [session])
-  const getSnapshot = useCallback(() => session.getSnapshot(), [session])
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
-}
-
 const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult }) => {
   const { queue } = useAnalysisQueue()
   const { itemId } = Route.useParams()
@@ -38,15 +33,21 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
   const session = useMemo(() => createBrowserAnalysisSession({ initialAnalysis: analysis }), [analysis])
   useEffect(() => () => session.cancel(), [session])
-  const sessionSnapshot = useAnalysisSessionSnapshot(session)
+  const sessionSnapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const turnstile = useTurnstileVerification()
   const currentAnalysis = sessionSnapshot.phase === "ready" ? sessionSnapshot.analysis : analysis
+  const {
+    outputs: { json = "" },
+    url,
+  } = currentAnalysis
+  const parsed = useMemo(() => parseMediaReport({ json, sourceUrl: url }), [json, url])
   return (
     <section className="flex w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <RecentReportsLink />
         <SaveReportButton
           analysis={currentAnalysis}
+          filename={parsed.ok ? parsed.report.file.displayName : undefined}
           session={session}
           requestTurnstileToken={turnstile.requestToken}
           onSaved={(report) => {
@@ -63,6 +64,7 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
         </Alert>
       )}
       <MediaView
+        parsed={parsed}
         data={currentAnalysis.outputs}
         url={currentAnalysis.url}
         warnings={currentAnalysis.warnings}
