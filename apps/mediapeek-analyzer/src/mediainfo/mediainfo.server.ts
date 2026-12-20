@@ -14,14 +14,8 @@ import type { JsonMediaInfo, MediaInfoTrack } from "./mediainfo-json"
 
 const DEFAULT_ANALYSIS_TIMEOUT_MS = 25_000
 export interface MediaInfoDiagnostics {
-  wasmLoadTimeMs: number
-  factoryCreateTimeMs: number
-  formatGenerationTimes: Record<string, number>
-  totalAnalysisTimeMs: number
-  wasmLoadError?: string
   objectProcessError?: string
   formatErrors: Record<string, string>
-  archiveFilename?: string
 }
 
 export interface MediaInfoAnalysis {
@@ -131,14 +125,35 @@ const processObjectResult = (options: {
   }
 }
 
-// Check out the idle heap before awaiting anything so concurrent requests cannot share a parser.
-let idleInstance: MediaInfoInstance | undefined
-function release(parser: MediaInfoInstance, reusable: boolean) {
-  if (reusable && !idleInstance) {
-    idleInstance = parser
-  } else {
-    parser.close()
+const idle: Array<MediaInfoInstance> = []
+const waiting = new Set<() => void>()
+let available = 2
+async function acquire(signal: AbortSignal) {
+  signal.throwIfAborted()
+  if (available) {
+    available--
+    return
   }
+  const slot = Promise.withResolvers<void>()
+  const cancel = () => {
+    if (waiting.delete(slot.resolve)) slot.reject(signal.reason)
+  }
+  waiting.add(slot.resolve)
+  signal.addEventListener("abort", cancel, { once: true })
+  try {
+    await slot.promise
+  } finally {
+    signal.removeEventListener("abort", cancel)
+  }
+}
+function release(parser: MediaInfoInstance | undefined, reusable: boolean) {
+  const next = waiting.values().next().value
+  if (next) {
+    waiting.delete(next)
+    next()
+  } else available++
+  if (parser && reusable) idle.push(parser)
+  else parser?.close()
 }
 export async function analyzeMediaBuffer({
   fileBuffer,
@@ -155,17 +170,9 @@ export async function analyzeMediaBuffer({
   const timeout = AbortSignal.timeout(timeoutMs)
   const signal = client ? AbortSignal.any([client, timeout]) : timeout
   signal.throwIfAborted()
-  const start = performance.now()
   const inner = getArchiveFilename(fileBuffer, filename, archiveEntry)
   const archiveName = inner ? filename : undefined
-  const diagnostics: MediaInfoDiagnostics = {
-    wasmLoadTimeMs: 0,
-    factoryCreateTimeMs: 0,
-    formatGenerationTimes: {},
-    totalAnalysisTimeMs: 0,
-    formatErrors: {},
-    archiveFilename: archiveName,
-  }
+  const diagnostics: MediaInfoDiagnostics = { formatErrors: {} }
   const state: FormatState = {
     results: {},
     diagnostics,
@@ -178,15 +185,17 @@ export async function analyzeMediaBuffer({
     signal.throwIfAborted()
     return chunk
   }
-  let parser = idleInstance
-  idleInstance = undefined
+  let parser: MediaInfoInstance | undefined
+  let acquired = false
   let reusable = false
   try {
+    await acquire(signal)
+    acquired = true
+    signal.throwIfAborted()
+    parser = idle.pop()
     for (const key of analysisOutputFormats.parse(requestedFormats)) {
       if (!parser) {
         parser = await createMediaInfo()
-        diagnostics.wasmLoadTimeMs = parser.wasmLoadTimeMs ?? 0
-        diagnostics.factoryCreateTimeMs = parser.factoryCreateTimeMs ?? 0
       }
       signal.throwIfAborted()
       parser.options.chunkSize = 256 * 1024
@@ -199,7 +208,6 @@ export async function analyzeMediaBuffer({
         )
       }
       signal.throwIfAborted()
-      const started = performance.now()
       const label = analysisOutputFormats.configure(key, parser)
       try {
         const resultData = await parser.analyzeData(() => fileSize, read)
@@ -217,7 +225,6 @@ export async function analyzeMediaBuffer({
           const value = parser.inform()
           state.results[key] = key === "text" ? insertTextFilename(value, state.displayFilename) : value
         }
-        diagnostics.formatGenerationTimes[key] = Math.round(performance.now() - started)
       } catch (error) {
         signal.throwIfAborted()
         if (isAnalyzerFailure(error)) {
@@ -229,7 +236,6 @@ export async function analyzeMediaBuffer({
         parser = undefined
       }
     }
-    diagnostics.totalAnalysisTimeMs = Math.round(performance.now() - start)
     await reportProgress?.(
       "analysis_completed",
       "Analysis Complete",
@@ -250,8 +256,6 @@ export async function analyzeMediaBuffer({
     signal.throwIfAborted()
     throw error
   } finally {
-    if (parser) {
-      release(parser, reusable)
-    }
+    if (acquired) release(parser, reusable)
   }
 }

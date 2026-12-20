@@ -25,7 +25,7 @@ describe("validateUrl in workerd", () => {
   })
 })
 
-it("parses real WAV bytes repeatedly with the precompiled module", async () => {
+const wav = () => {
   const fileBuffer = new Uint8Array(2044)
   const view = new DataView(fileBuffer.buffer)
   const encoder = new TextEncoder()
@@ -49,6 +49,10 @@ it("parses real WAV bytes repeatedly with the precompiled module", async () => {
   ]) {
     view.setUint16(offset, value, true)
   }
+  return fileBuffer
+}
+it("parses real WAV bytes repeatedly with the precompiled module", async () => {
+  const fileBuffer = wav()
   const abort = new AbortController()
   await expect(
     analyzeMediaBuffer({
@@ -104,5 +108,43 @@ it("cancelling the RPC stream aborts an outstanding source probe", async () => {
     expect((await reader.read()).done).toBe(true)
   } finally {
     mock.mockRestore()
+  }
+})
+
+it("limits parallel parsers and skips cancelled waiters", async () => {
+  const fileBuffer = wav()
+  const read = Promise.withResolvers<void>()
+  const entered = Promise.withResolvers<void>()
+  const seen: Array<string> = []
+  const analyze = (filename: string, signal?: AbortSignal) =>
+    analyzeMediaBuffer({
+      filename,
+      fileBuffer,
+      signal,
+      requestedFormats: ["json"],
+      remoteReadChunk: async (size, offset) => {
+        if (!seen.includes(filename)) seen.push(filename)
+        if (seen.length === 2) entered.resolve()
+        await read.promise
+        return fileBuffer.subarray(offset, offset + size)
+      },
+    })
+  const first = analyze("first.wav"),
+    second = analyze("second.wav")
+  await entered.promise
+  const controller = new AbortController()
+  const cancelled = analyze("cancelled.wav", controller.signal)
+  const last = analyze("last.wav")
+  controller.abort()
+  try {
+    await expect(cancelled).rejects.toMatchObject({ name: "AbortError" })
+    expect(seen).toHaveLength(2)
+  } finally {
+    read.resolve()
+  }
+  const results = await Promise.all([first, second, last])
+  expect(seen[2]).toBe("last.wav")
+  for (const [i, name] of ["first.wav", "second.wav", "last.wav"].entries()) {
+    expect(results[i].results.json).toContain(name)
   }
 })

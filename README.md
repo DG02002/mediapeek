@@ -42,6 +42,9 @@ The two Workers target Cloudflare's Free plan.
    the stream or returns a single JSON response. The analyzer checks outbound
    targets and redirects, probes the source and reads bounded ranges into
    MediaInfo. A source that ignores ranges can yield only a partial report.
+   Each isolate runs at most two parsers. Additional requests wait in arrival
+   order. The 25-second analysis timeout includes that wait. Failed or canceled
+   parsers are closed before reuse can occur.
    There is no application database or account system.
 
 ## Verification
