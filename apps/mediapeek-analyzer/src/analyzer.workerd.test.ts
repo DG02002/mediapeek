@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest"
+import { createExecutionContext } from "cloudflare:test"
+import { describe, expect, it, vi } from "vitest"
 
 import { validateUrl } from "./fetch/server-utils"
+import AnalyzerService from "./index"
+import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
 
 const blockedHosts = [
   { host: "0x7f.0.0.1", canonicalHost: "127.0.0.1" },
@@ -27,7 +30,6 @@ describe("validateUrl in workerd", () => {
   })
 })
 
-import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
 it("parses real WAV bytes repeatedly with the precompiled module", async () => {
   const fileBuffer = new Uint8Array(2044)
   const view = new DataView(fileBuffer.buffer)
@@ -52,6 +54,19 @@ it("parses real WAV bytes repeatedly with the precompiled module", async () => {
   ]) {
     view.setUint16(offset, value, true)
   }
+  const abort = new AbortController()
+  await expect(
+    analyzeMediaBuffer({
+      fileBuffer,
+      filename: "interrupted.wav",
+      requestedFormats: ["json"],
+      signal: abort.signal,
+      remoteReadChunk: async () => {
+        abort.abort()
+        throw abort.signal.reason
+      },
+    })
+  ).rejects.toMatchObject({ name: "AbortError" })
   for (const filename of ["first.wav", "second.wav"]) {
     const result = await analyzeMediaBuffer({
       filename,
@@ -61,5 +76,42 @@ it("parses real WAV bytes repeatedly with the precompiled module", async () => {
     })
     expect(result.results.json).toContain("Wave")
     expect(result.results.json).toContain(filename)
+  }
+})
+
+it("cancelling the RPC stream aborts an outstanding source probe", async () => {
+  const started = Promise.withResolvers<void>(),
+    aborted = Promise.withResolvers<void>()
+  const mock = vi.spyOn(globalThis, "fetch").mockImplementationOnce(
+    (_input, init) =>
+      new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal
+        signal?.addEventListener(
+          "abort",
+          () => {
+            aborted.resolve()
+            reject(signal.reason)
+          },
+          { once: true }
+        )
+        started.resolve()
+      })
+  )
+  try {
+    const service = new AnalyzerService(createExecutionContext(), {})
+    const reader = service
+      .analyzeStream({
+        requestId: "one",
+        url: "https://example.com/media",
+        formats: ["json"],
+      })
+      .getReader()
+    expect((await reader.read()).done).toBe(false)
+    await started.promise
+    await reader.cancel()
+    await aborted.promise
+    expect((await reader.read()).done).toBe(true)
+  } finally {
+    mock.mockRestore()
   }
 })

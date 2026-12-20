@@ -11,17 +11,19 @@ import {
   readStreamBytesWithinLimit,
 } from "@mediapeek/shared/contracts/stream"
 
+import { developmentLimiter } from "./rate-limit"
+import type { RateLimiter } from "./rate-limit"
 import { verify } from "./turnstile"
 import type { Gate } from "./turnstile"
 
 interface Environment extends Gate {
   ANALYZER: AnalyzerBinding
-  ANALYZE_RATE_LIMITER?: {
-    limit(input: { key: string }): Promise<{ success: boolean }>
-  }
+  APP_ENV?: string
+  ANALYZE_RATE_LIMITER?: RateLimiter
   COMMIT_HASH?: string
   SERVICE_VERSION?: string
 }
+const local = developmentLimiter()
 const headers = {
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
@@ -59,6 +61,10 @@ function parseRequest(bytes: Uint8Array) {
 
 export default {
   async fetch(request: Request, env: Environment): Promise<Response> {
+    const limiter =
+      env.ANALYZE_RATE_LIMITER ??
+      (env.APP_ENV === "development" ? local : undefined)
+    const started = performance.now()
     const requestId = crypto.randomUUID()
     const path = new URL(request.url).pathname
     const signal = AbortSignal.any([
@@ -75,6 +81,8 @@ export default {
         JSON.stringify({
           requestId,
           status,
+          elapsedMs: Math.round(performance.now() - started),
+          version: env.SERVICE_VERSION,
           method: request.method,
           route: path === "/healthz" ? "health" : "analysis",
         })
@@ -97,7 +105,7 @@ export default {
     }
     try {
       if (path === "/healthz" && request.method === "GET") {
-        if (!env.ANALYZE_RATE_LIMITER) {
+        if (!limiter) {
           return json(
             { ok: false, reason: "ANALYZE_RATE_LIMITER_MISSING" },
             503
@@ -115,10 +123,10 @@ export default {
       if (request.method !== "POST") {
         return fail(405, "VALIDATION_FAILED", "Use POST.")
       }
-      if (!env.ANALYZE_RATE_LIMITER) {
+      if (!limiter) {
         return fail(503, "INTERNAL_ERROR", "Analysis unavailable.")
       }
-      const limit = await env.ANALYZE_RATE_LIMITER.limit({
+      const limit = await limiter.limit({
         key: request.headers.get("cf-connecting-ip") ?? "unknown",
       })
       if (!limit.success) {

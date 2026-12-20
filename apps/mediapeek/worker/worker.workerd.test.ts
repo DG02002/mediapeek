@@ -2,6 +2,7 @@ import type { AnalysisRequest } from "@mediapeek/shared/contracts/rpc"
 import { expect, it, vi } from "vitest"
 
 import worker from "./index"
+
 const endpoint = "https://example.com/resource/analyze"
 const body = JSON.stringify({ url: "https://example.org/video" })
 const post = (headers?: HeadersInit) =>

@@ -154,7 +154,7 @@ export function MediaForm() {
             <label htmlFor="media-url" className="sr-only">
               Media URL
             </label>
-            <InputGroup className="h-13.5 w-full     sm:flex-1   ">
+            <InputGroup className="h-13.5 w-full sm:flex-1">
               <InputGroupInput
                 id="media-url"
                 name="url"
@@ -181,7 +181,7 @@ export function MediaForm() {
                     onClick={() => setIsClipboardDialogOpen(true)}
                     title="Enable clipboard suggestions"
                     aria-label="Enable clipboard suggestions"
-                    className="size-11     active:scale-96 "
+                    className="size-11 active:scale-96"
                   >
                     <ClipboardAccessIcon className="size-6" />
                   </InputGroupButton>
@@ -193,7 +193,7 @@ export function MediaForm() {
                   disabled={!inputValue.trim()}
                   title="Analyze URL"
                   aria-label="Analyze URL"
-                  className="size-11 "
+                  className="size-11"
                 >
                   <Icon
                     icon={ArrowRight02Icon}

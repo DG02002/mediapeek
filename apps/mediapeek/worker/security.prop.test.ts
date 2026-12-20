@@ -2,6 +2,8 @@ import fc from "fast-check"
 import { expect, it, vi } from "vitest"
 
 import worker from "./index"
+import { developmentLimiter } from "./rate-limit"
+
 const request = () =>
   new Request("https://example.com/resource/analyze", {
     method: "POST",
@@ -38,4 +40,23 @@ it("fails closed and keeps arbitrary upstream errors out of responses", async ()
   } finally {
     log.mockRestore()
   }
+})
+
+it("bounds development buckets on insertion and enforces each window", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.uniqueArray(fc.ipV4(), { minLength: 5, maxLength: 20 }),
+      async (keys) => {
+        const limiter = developmentLimiter(4)
+        for (const key of keys) {
+          for (let count = 1; count <= 31; count++) {
+            expect((await limiter.limit({ key })).success).toBe(count <= 30)
+          }
+          expect(limiter.size).toBeLessThanOrEqual(4)
+        }
+        expect((await limiter.limit({ key: keys[0] })).success).toBe(true)
+      }
+    ),
+    { numRuns: 10 }
+  )
 })

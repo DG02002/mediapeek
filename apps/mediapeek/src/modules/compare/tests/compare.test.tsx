@@ -1,7 +1,12 @@
 import { render, screen, fireEvent } from "@testing-library/react"
+import { renderHook } from "@testing-library/react"
 import { it, expect, vi } from "vitest"
 
+import { uploadToPrivateBin } from "~/modules/share/privatebin"
+import { useMediaActions } from "~/modules/share/use-media-actions"
+
 import { ReportCompare } from "../report-compare"
+
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
   useSearch: () => ({ item: ["base", "target"], format: "text" }),
@@ -35,4 +40,27 @@ it("swaps the editable selector together with the report it controls", () => {
   expect(selectors()[0]).toBeEnabled()
   expect(selectors()[1]).toHaveValue("base")
   expect(selectors()[1]).toBeDisabled()
+})
+
+vi.mock("~/modules/share/privatebin", () => ({ uploadToPrivateBin: vi.fn() }))
+it("scopes a share link to one report even when URLs match", async () => {
+  const upload = vi.mocked(uploadToPrivateBin)
+  upload
+    .mockResolvedValueOnce({ deleteUrl: "unused", url: "first" })
+    .mockResolvedValueOnce({ deleteUrl: "unused", url: "second" })
+  const { result, rerender } = renderHook(
+    ({ session }) =>
+      useMediaActions({
+        session,
+        url: "https://example.org/movie",
+        data: { text: "" },
+      }),
+    { initialProps: { session: { output: async () => "" } } }
+  )
+  const share = () => result.current.getShareUrl("text", "Text")
+  expect(await share()).toBe("first")
+  expect(await share()).toBe("first")
+  rerender({ session: { output: async () => "" } })
+  expect(await share()).toBe("second")
+  expect(upload).toHaveBeenCalledTimes(2)
 })

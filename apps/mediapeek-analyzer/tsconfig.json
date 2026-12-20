@@ -3,6 +3,7 @@
   "compilerOptions": {
     "types": [
       "vitest/globals",
+      "@cloudflare/vitest-plugin/types",
       "vite/client",
       "node",
       "@cloudflare/workers-types"

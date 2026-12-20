@@ -293,8 +293,8 @@ export function ReportCompare({
               {diff.beforeLabel} → {diff.afterLabel}
             </span>
             <span className="flex shrink-0 items-center gap-2 font-mono">
-              <span className="text-success ">+{String(diff.addedCount)}</span>
-              <span className="text-destructive ">
+              <span className="text-success">+{String(diff.addedCount)}</span>
+              <span className="text-destructive">
                 −{String(diff.removedCount)}
               </span>
             </span>

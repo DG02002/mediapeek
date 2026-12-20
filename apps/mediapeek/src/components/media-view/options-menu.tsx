@@ -237,12 +237,8 @@ export function OptionsMenu({
               }}
             >
               <div className="flex flex-1 items-center justify-between gap-2">
-                <Label htmlFor={viewTextId} className="flex items-center  ">
-                  <Icon
-                    icon={File01Icon}
-                    size={16}
-                    className={isTextView ? undefined : ""}
-                  />
+                <Label htmlFor={viewTextId} className="flex items-center">
+                  <Icon icon={File01Icon} size={16} />
                   View as Text
                 </Label>
                 <Switch
@@ -260,12 +256,8 @@ export function OptionsMenu({
               }}
             >
               <div className="flex flex-1 items-center justify-between gap-2">
-                <Label htmlFor={showTitlesId} className="flex items-center  ">
-                  <Icon
-                    icon={QuoteDownIcon}
-                    size={16}
-                    className={showOriginalTitles ? undefined : ""}
-                  />
+                <Label htmlFor={showTitlesId} className="flex items-center">
+                  <Icon icon={QuoteDownIcon} size={16} />
                   Show Original Titles
                 </Label>
                 <Switch
@@ -365,7 +357,7 @@ export function OptionsMenu({
               <div className="flex items-center justify-between space-x-2">
                 <Label
                   htmlFor={viewTextId}
-                  className="flex flex-1 cursor-pointer items-center   "
+                  className="flex flex-1 cursor-pointer items-center"
                 >
                   <Icon icon={File01Icon} size={16} />
                   View as Text
@@ -379,7 +371,7 @@ export function OptionsMenu({
               <div className="flex items-center justify-between space-x-2">
                 <Label
                   htmlFor={showTitlesId}
-                  className="flex flex-1 cursor-pointer items-center   "
+                  className="flex flex-1 cursor-pointer items-center"
                 >
                   <Icon icon={QuoteDownIcon} size={16} />
                   Show Original Titles

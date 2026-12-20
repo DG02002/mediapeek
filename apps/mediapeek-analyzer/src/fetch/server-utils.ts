@@ -168,7 +168,6 @@ const isBlockedIpLiteral = (host: string) => {
     return host.includes(":")
   }
 
-  // nip.io-style names that resolve privately are accepted; production fetches are edge-routed.
   const prefix = (network: bigint, bits: bigint) =>
     value >> (128n - bits) === network >> (128n - bits)
 
@@ -191,9 +190,6 @@ export const getEmulationHeaders = (range?: string): Headers => {
   return headers
 }
 
-/**
- * Checks if the filename has an archive extension.
- */
 export const isArchiveExtension = (filename: string): boolean => {
   const ext = filename.split(".").pop()?.toLowerCase() ?? ""
 

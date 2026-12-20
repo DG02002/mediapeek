@@ -138,14 +138,14 @@ export function ClipboardPermissionDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
         initialFocus={cancelRef}
-        className=" data-[size=default]:dialog-width sm:data-[size=default]:max-w-md"
+        className="data-[size=default]:dialog-width sm:data-[size=default]:max-w-md"
       >
         {preview}
-        <AlertDialogHeader className="w-full min-w-0 place-items-center  text-center sm:place-items-center sm:text-center">
-          <AlertDialogTitle className="w-full  text-center     ">
+        <AlertDialogHeader className="w-full min-w-0 place-items-center text-center sm:place-items-center sm:text-center">
+          <AlertDialogTitle className="w-full text-center">
             {isDenied ? "Allow clipboard access" : "Paste links faster"}
           </AlertDialogTitle>
-          <AlertDialogDescription className="w-full min-w-0 break-words  text-center  ">
+          <AlertDialogDescription className="w-full min-w-0 break-words text-center">
             {isDenied
               ? "Your browser blocked clipboard access. Allow it for MediaPeek in the site settings, then try again."
               : "Allow clipboard access and MediaPeek can spot a copied media URL and offer it above this input. Nothing is submitted until you choose to analyze it."}
@@ -173,7 +173,7 @@ export function ClipboardPermissionDialog({
             ref={cancelRef}
             variant="outline"
             size="lg"
-            className="h-13.5 w-full "
+            className="h-13.5 w-full"
             disabled={isRequesting}
           >
             Not now

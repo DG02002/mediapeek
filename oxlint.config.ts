@@ -45,7 +45,6 @@ export default defineConfig({
       "error",
       { terms: ["todo", "fixme", "hack", "xxx"], location: "start" },
     ],
-    // High-signal type-aware rules (powered by tsrs)
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     "typescript/await-thenable": "error",
@@ -58,7 +57,6 @@ export default defineConfig({
     "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-exports": "error",
 
-    // Correctness & perf rules tuned for MediaPeek
     "oxc/no-accumulating-spread": "error",
     "import/no-cycle": "error",
     "no-promise-executor-return": "error",

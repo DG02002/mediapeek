@@ -185,19 +185,19 @@ const renderTextOutput = (options: {
         className="absolute inset-0 z-10 p-4"
       >
         <div className="space-y-3">
-          <Skeleton className="h-4 w-32  " />
-          <Skeleton className="h-4 w-48  " />
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-4 w-48" />
           <div className="space-y-2 pt-4">
-            <Skeleton className="h-3 w-3/4  " />
-            <Skeleton className="h-3 w-1/2  " />
-            <Skeleton className="h-3 w-full  " />
-            <Skeleton className="h-3 w-5/6  " />
-            <Skeleton className="h-3 w-2/3  " />
+            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-5/6" />
+            <Skeleton className="h-3 w-2/3" />
           </div>
           <div className="space-y-2 pt-4">
-            <Skeleton className="h-3 w-full  " />
-            <Skeleton className="h-3 w-4/5  " />
-            <Skeleton className="h-3 w-3/4  " />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-4/5" />
+            <Skeleton className="h-3 w-3/4" />
           </div>
         </div>
       </div>
@@ -353,7 +353,7 @@ export const MediaView = memo(function MediaView({
     return (
       <div
         role="alert"
-        className="text-destructive rounded-lg border border-destructive/25 bg-destructive/10 p-4  "
+        className="text-destructive rounded-lg border border-destructive/25 bg-destructive/10 p-4"
       >
         <p className="font-medium">Analysis Error</p>
         <p className="text-sm">
@@ -408,7 +408,7 @@ export const MediaView = memo(function MediaView({
               <Button
                 variant="ghost"
                 size="sm"
-                className=" h-6  "
+                className="h-6"
                 onClick={() => {
                   startNativeViewTransition(() => {
                     setIsFullScreen(!isFullScreen)
@@ -421,7 +421,7 @@ export const MediaView = memo(function MediaView({
                   altIcon={ArrowShrink02Icon}
                   showAlt={isFullScreen}
                   size={14}
-                  className="mr-1.5 "
+                  className="mr-1.5"
                 />
                 {isFullScreen ? "Minimize" : "Maximize"}
               </Button>

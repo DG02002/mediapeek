@@ -1,6 +1,16 @@
 import { render, fireEvent, screen, act } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import {
+  MEDIA_EXPORT_DARK_BACKGROUND_COLOR,
+  MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
+  MEDIA_EXPORT_SCALE,
+} from "~/constants"
+
+import { exportMediaReportAsPng } from "./media-view/media-export"
+import type { MediaPngExportDependencies } from "./media-view/media-export"
 import { ThemeProvider, useTheme } from "./theme-provider"
+
 function Toggle() {
   const { theme, setTheme } = useTheme()
   return (
@@ -30,17 +40,6 @@ it("uses memory when storage is restricted and follows later tab changes", () =>
   })
   expect(document.documentElement.classList.contains("light")).toBe(true)
 })
-
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-
-import {
-  MEDIA_EXPORT_DARK_BACKGROUND_COLOR,
-  MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
-  MEDIA_EXPORT_SCALE,
-} from "~/constants"
-
-import { exportMediaReportAsPng } from "./media-view/media-export"
-import type { MediaPngExportDependencies } from "./media-view/media-export"
 
 const capturePngMock = vi.fn<MediaPngExportDependencies["capturePng"]>()
 

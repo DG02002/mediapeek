@@ -215,7 +215,7 @@ function HomePage() {
           <Card>
             <CardHeader>
               <CardTitle>Format badges</CardTitle>
-              <CardDescription className="max-w-3xl  ">
+              <CardDescription className="max-w-3xl">
                 Badge assets are sourced from Apple TV and Apple Music for
                 consistent media labeling.
               </CardDescription>

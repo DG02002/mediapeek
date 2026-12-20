@@ -49,11 +49,10 @@ interface UseMediaActionsProps {
 export function useMediaActions({
   data,
   url,
-  session: providedSession,
+  session,
   requestTurnstileToken,
   services = defaultServices,
 }: UseMediaActionsProps) {
-  const session = providedSession
   const sharedUrls = useMemo(
     () => ({ session, url, links: new Map<string, string>() }),
     [session, url]
@@ -94,7 +93,7 @@ export function useMediaActions({
 
           return JSON.stringify(parsed, null, 2)
         } catch {
-          // If parsing fails, return original content
+          return content
         }
       }
 
