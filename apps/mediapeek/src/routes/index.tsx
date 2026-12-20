@@ -38,7 +38,6 @@ const capabilities = [
     specs: ["End-to-end encryption via PrivateBin"],
   },
 ] as const
-
 const badges = [
   "dolby-vision",
   "dolby-atmos",
@@ -56,7 +55,6 @@ const badges = [
   "cc",
   "sdh",
 ] as const
-
 const trademarkBadges = [
   MEDIA_CONSTANTS.BADGES.DOLBY_VISION,
   MEDIA_CONSTANTS.BADGES.DOLBY_ATMOS,
@@ -67,20 +65,12 @@ const trademarkBadges = [
   MEDIA_CONSTANTS.BADGES.HDR10_PLUS,
   MEDIA_CONSTANTS.BADGES.AV1,
 ]
-
 const METADATA_ENGINE = {
-  mediainfoJs: {
-    version: "0.3.9",
-    url: "https://mediainfo.js.org/",
-  },
-  mediaInfoLib: {
-    version: "26.10",
-    url: "https://github.com/MediaArea/MediaInfoLib",
-  },
+  mediainfoJs: { version: "0.3.9", url: "https://mediainfo.js.org/" },
+  mediaInfoLib: { version: "26.10", url: "https://github.com/MediaArea/MediaInfoLib" },
 } as const
 
 type CapabilityId = (typeof capabilities)[number]["id"]
-
 const capabilityIcons = {
   "partial-fetching": FlashIcon,
   "archive-support": FileZipIcon,
@@ -98,7 +88,6 @@ function HomePage() {
       sandbox="allow-scripts"
     />
   )
-
   return (
     <div className="flex min-h-screen flex-col font-sans">
       <Header />
@@ -130,13 +119,11 @@ function HomePage() {
             </div>
           </div>
         </section>
-
         <section className="w-full px-6 pt-0 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
           <div className="soft-gradient isolate overflow-hidden rounded-3xl border p-2 raised sm:p-3">
             <div className="bg-background overflow-hidden rounded-2xl border">{previewEmbed}</div>
           </div>
         </section>
-
         <section className="w-full px-6 pb-16 md:px-8 md:pb-24 lg:px-10 xl:px-14">
           <div className="mb-14">
             <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">What it does</h2>
@@ -144,7 +131,6 @@ function HomePage() {
               Four things MediaPeek handles, from fetch to share.
             </p>
           </div>
-
           <div className="border-border/60 grid gap-0 border-t">
             {capabilities.map((cap, idx) => (
               <div
@@ -158,7 +144,6 @@ function HomePage() {
                   </div>
                   <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{cap.title}</h3>
                 </div>
-
                 <div className="space-y-4">
                   <p className="text-muted-foreground leading-relaxed">{cap.description}</p>
                   <div className="flex flex-wrap gap-2">
@@ -176,7 +161,6 @@ function HomePage() {
             ))}
           </div>
         </section>
-
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
           <article className="space-y-5 rounded-xl border p-6">
             <header>
@@ -208,7 +192,6 @@ function HomePage() {
             </div>
           </article>
         </section>
-
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
           <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
@@ -233,7 +216,6 @@ function HomePage() {
                   </p>
                 </div>
               </div>
-
               <div className="border-border/60 text-muted-foreground flex flex-col gap-2 border-y py-4 text-sm leading-relaxed sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
                 <a
                   href={METADATA_ENGINE.mediainfoJs.url}
@@ -253,7 +235,6 @@ function HomePage() {
                 </a>
                 <p>Metadata parsing runs in WebAssembly.</p>
               </div>
-
               <p className="text-muted-foreground text-sm leading-relaxed">
                 Analysis uses mediainfo.js, a WebAssembly port of MediaInfo library, Copyright (c) 2002-2026
                 MediaArea.net SARL.
@@ -261,7 +242,6 @@ function HomePage() {
             </div>
           </div>
         </section>
-
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
           <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
             <div className="px-6 py-8 sm:px-10 sm:py-10">
@@ -280,7 +260,6 @@ function HomePage() {
                     className="hidden h-8 w-auto object-contain dark:block"
                   />
                 </div>
-
                 <div className="space-y-3">
                   <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
                     Built in public, maintained on GitHub.
@@ -290,7 +269,6 @@ function HomePage() {
                     development.
                   </p>
                 </div>
-
                 <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                   <a
                     href="https://github.com/DG02002/mediapeek"
@@ -305,7 +283,6 @@ function HomePage() {
             </div>
           </div>
         </section>
-
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
           <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
@@ -318,11 +295,9 @@ function HomePage() {
                   identification only.
                 </p>
               </div>
-
               <div className="border-border/60 text-muted-foreground border-y py-4 text-sm leading-relaxed">
                 <p>Trademark notices are shown for the formats displayed above.</p>
               </div>
-
               <TrademarkNotice badges={trademarkBadges} />
             </div>
           </div>
@@ -337,10 +312,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Home - MediaPeek" },
-      {
-        name: "description",
-        content: "Inspect media metadata from a URL in a clear, reliable interface.",
-      },
+      { name: "description", content: "Inspect media metadata from a URL in a clear, reliable interface." },
     ],
   }),
   component: HomePage,

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react"
+
 type Notice = { id: number; message: string; kind: "loading" | "success" | "error" }
 const listeners = new Set<() => void>()
 const timers = new Map<number, number>()

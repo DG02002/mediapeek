@@ -9,9 +9,7 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             config: true,
-            miniflare: {
-              serviceBindings: { ANALYZER: async () => new Response(null) },
-            },
+            miniflare: { serviceBindings: { ANALYZER: async () => new Response(null) } },
           }),
         ],
         test: { name: "workerd", include: ["worker/*.workerd.test.ts"] },
@@ -25,13 +23,7 @@ export default defineConfig({
           include: ["src/**/*.test.tsx"],
         },
       },
-      {
-        extends: true,
-        test: {
-          name: "node",
-          include: ["src/**/*.test.ts", "worker/*.prop.test.ts"],
-        },
-      },
+      { extends: true, test: { name: "node", include: ["src/**/*.test.ts", "worker/*.prop.test.ts"] } },
     ],
   },
 })

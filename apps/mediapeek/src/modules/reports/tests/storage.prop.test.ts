@@ -41,11 +41,7 @@ describe("Media report", () => {
   it("interprets file, tracks, archive state, chapters, and accessibility", () => {
     const parsed = parseMediaReport({
       json: JSON.stringify({
-        creatingLibrary: {
-          name: "MediaInfoLib",
-          version: "25.04",
-          url: "https://mediaarea.net",
-        },
+        creatingLibrary: { name: "MediaInfoLib", version: "25.04", url: "https://mediaarea.net" },
         media: {
           track: [
             {
@@ -74,20 +70,8 @@ describe("Media report", () => {
               Language_String: "English",
               Title: "Audio Description",
             },
-            {
-              "@type": "Text",
-              "@typeorder": "3",
-              Format: "utf8",
-              Language_String: "English",
-              Title: "English SDH",
-            },
-            {
-              "@type": "Menu",
-              extra: {
-                _00_10_00_000: "en:Second chapter",
-                _00_00_00_000: "en:First chapter",
-              },
-            },
+            { "@type": "Text", "@typeorder": "3", Format: "utf8", Language_String: "English", Title: "English SDH" },
+            { "@type": "Menu", extra: { _00_10_00_000: "en:Second chapter", _00_00_00_000: "en:First chapter" } },
           ],
         },
       }),
@@ -110,9 +94,7 @@ describe("Media report", () => {
             },
           },
         },
-        container: {
-          format: expect.objectContaining({ name: "Matroska" }),
-        },
+        container: { format: expect.objectContaining({ name: "Matroska" }) },
         videos: [
           expect.objectContaining({
             key: "video:1",
@@ -122,34 +104,14 @@ describe("Media report", () => {
             height: "1080",
           }),
         ],
-        audios: [
-          expect.objectContaining({
-            key: "audio:2",
-            language: "English",
-            title: "Audio Description",
-          }),
-        ],
-        subtitles: [
-          expect.objectContaining({
-            key: "subtitle:3",
-            language: "English",
-            title: "English SDH",
-          }),
-        ],
+        audios: [expect.objectContaining({ key: "audio:2", language: "English", title: "Audio Description" })],
+        subtitles: [expect.objectContaining({ key: "subtitle:3", language: "English", title: "English SDH" })],
         chapters: [
           { time: "00:00:00.000", name: "First chapter" },
           { time: "00:10:00.000", name: "Second chapter" },
         ],
-        accessibility: {
-          audioDescription: true,
-          closedCaptions: false,
-          sdh: true,
-        },
-        engine: {
-          name: "MediaInfoLib",
-          version: "25.04",
-          url: "https://mediaarea.net",
-        },
+        accessibility: { audioDescription: true, closedCaptions: false, sdh: true },
+        engine: { name: "MediaInfoLib", version: "25.04", url: "https://mediaarea.net" },
       }),
     })
   })
@@ -159,10 +121,7 @@ describe("Media report", () => {
     { json: "{not-json", code: "invalid-json" },
     { json: "{}", code: "invalid-document" },
   ])("returns $code instead of throwing", ({ json, code }) => {
-    expect(parseMediaReport({ json, sourceUrl: "" })).toMatchObject({
-      ok: false,
-      error: { code },
-    })
+    expect(parseMediaReport({ json, sourceUrl: "" })).toMatchObject({ ok: false, error: { code } })
   })
 })
 
@@ -194,12 +153,7 @@ describe("track title cleanup", () => {
     expect(
       cleanAudioTrackTitle(
         "Hi-Res Lossless",
-        {
-          Format: "FLAC",
-          Compression_Mode: "Lossless",
-          BitDepth: 24,
-          SamplingRate: 96_000,
-        },
+        { Format: "FLAC", Compression_Mode: "Lossless", BitDepth: 24, SamplingRate: 96_000 },
         "English"
       )
     ).toBeNull()

@@ -16,14 +16,8 @@ interface ClipboardPermissionDialogProps {
 }
 
 const getClipboardCursorClassName = (step: number) => {
-  if (step === 0) {
-    return "left-[78%] top-[75%] opacity-0"
-  }
-
-  if (step === 1) {
-    return "left-[48%] top-[58%] opacity-100"
-  }
-
+  if (step === 0) return "left-[78%] top-[75%] opacity-0"
+  if (step === 1) return "left-[48%] top-[58%] opacity-100"
   return "left-[48%] top-[32%] opacity-0"
 }
 
@@ -38,20 +32,13 @@ export function ClipboardPermissionDialog({
   const [isRequesting, setIsRequesting] = useState(false)
   const isDenied = clipboardPermission === "denied"
   const step = open ? carouselStep : 0
-
   useEffect(() => {
-    if (!open) {
-      return undefined
-    }
-
+    if (!open) return undefined
     const interval = window.setInterval(() => setCarouselStep((current) => (current + 1) % 3), 1900)
-
     return () => window.clearInterval(interval)
   }, [open])
-
   const requestAccess = async () => {
     setIsRequesting(true)
-
     try {
       if (await onAllow()) {
         onOpenChange(false)
@@ -60,7 +47,6 @@ export function ClipboardPermissionDialog({
       setIsRequesting(false)
     }
   }
-
   const preview = (
     <div className="flex w-full flex-col items-center">
       <div
@@ -83,7 +69,6 @@ export function ClipboardPermissionDialog({
               </div>
             </div>
           </div>
-
           <div
             className={cn(
               "flex h-13.5 w-full items-center rounded-full border-2 bg-background/30 pl-5 pr-1 transition-colors duration-500",
@@ -96,7 +81,6 @@ export function ClipboardPermissionDialog({
             </span>
           </div>
         </div>
-
         <svg
           viewBox="0 0 28 28"
           className={cn(
@@ -113,11 +97,9 @@ export function ClipboardPermissionDialog({
           />
         </svg>
       </div>
-
       <ClipboardAccessIcon className="mt-6 size-12" />
     </div>
   )
-
   return (
     <Modal
       open={open}
@@ -132,7 +114,6 @@ export function ClipboardPermissionDialog({
           ? "Your browser blocked clipboard access. Allow it for MediaPeek in the site settings, then try again."
           : "Allow clipboard access and MediaPeek can spot a copied media URL and offer it above this input. Nothing is submitted until you choose to analyze it."}
       </p>
-
       <div className="mt-4 flex w-full flex-col gap-3">
         <Button
           type="button"

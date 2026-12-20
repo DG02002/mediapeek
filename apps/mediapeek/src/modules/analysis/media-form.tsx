@@ -12,15 +12,12 @@ import { useClipboardUrl } from "~/modules/analysis/use-clipboard-url"
 
 const getFormString = (formData: FormData, name: string) => {
   const value = formData.get(name)
-
   return typeof value === "string" ? value : null
 }
 
 export function MediaForm() {
   const navigate = useNavigate()
-
   const { queue, requestTurnstileToken: requestQueueTurnstileToken } = useAnalysisQueue()
-
   const [formError, setFormError] = useState<string | null>(null)
   const [inputValue, setInputValue] = useState("")
   const [isClipboardDialogOpen, setIsClipboardDialogOpen] = useState(false)
@@ -32,68 +29,43 @@ export function MediaForm() {
     isClipboardApiSupported,
     requestClipboardAccess,
   } = useClipboardUrl(undefined)
-
   const enqueueUrl = (url: string, turnstileToken?: string) => {
     const outcome = queue.add(url, turnstileToken, requestQueueTurnstileToken).at(0)
-
     if (outcome?.kind === "queued") {
       setInputValue("")
       setFormError(null)
-      void navigate({
-        to: "/app/item/$itemId",
-        params: { itemId: outcome.itemId },
-      })
-
+      void navigate({ to: "/app/item/$itemId", params: { itemId: outcome.itemId } })
       return
     }
-
     if (outcome?.kind === "duplicate") {
       setInputValue("")
-      void navigate({
-        to: "/app/item/$itemId",
-        params: { itemId: outcome.itemId },
-      })
-
+      void navigate({ to: "/app/item/$itemId", params: { itemId: outcome.itemId } })
       return
     }
-
     setFormError(outcome?.kind === "error" ? outcome.message : "Enter a media URL.")
   }
-
   const submitUrl = (rawUrl: string) => {
     const url = rawUrl.trim()
-
     if (!url) {
       setFormError("Enter a media URL.")
-
       return
     }
-
     if (url.split(/\r?\n/u).filter(Boolean).length > 1) {
       setFormError("Analyze one URL at a time.")
-
       return
     }
-
     enqueueUrl(url)
   }
-
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
     submitUrl(getFormString(new FormData(event.currentTarget), "url") ?? "")
   }
-
   const handleInputPaste = (event: ClipboardEvent<HTMLInputElement>) => {
     const text = event.clipboardData.getData("text/plain")
-
-    if (!text.includes("\n")) {
-      return
-    }
-
+    if (!text.includes("\n")) return
     event.preventDefault()
     setFormError("Analyze one URL at a time.")
   }
-
   return (
     <div className="mb-8 flex w-full flex-col">
       <div className="relative w-full">
@@ -110,7 +82,6 @@ export function MediaForm() {
                     onClick={(event) => {
                       event.preventDefault()
                       const url = clipboardUrl
-
                       ignoreClipboard()
                       submitUrl(url)
                     }}
@@ -123,7 +94,6 @@ export function MediaForm() {
                 ) : null}
               </div>
             </div>
-
             {formError && (
               <div className="mb-4 opacity-100 transition-all duration-200 rise-in starting:opacity-0">
                 <Alert id="media-url-error" variant="destructive">
@@ -133,7 +103,6 @@ export function MediaForm() {
                 </Alert>
               </div>
             )}
-
             <label htmlFor="media-url" className="sr-only">
               Media URL
             </label>

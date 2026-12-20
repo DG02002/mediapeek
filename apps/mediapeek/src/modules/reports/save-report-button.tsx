@@ -17,14 +17,11 @@ interface SaveReportButtonProps {
 export function SaveReportButton({ analysis, session, requestTurnstileToken, onSaved }: SaveReportButtonProps) {
   const [message, setMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-
   const handleSave = async () => {
     setIsSaving(true)
-
     try {
       const outputs = { ...analysis.outputs }
       let textUnavailable = false
-
       if (outputs.text === undefined) {
         try {
           outputs.text = await session.output("text", requestTurnstileToken)
@@ -32,25 +29,19 @@ export function SaveReportButton({ analysis, session, requestTurnstileToken, onS
           textUnavailable = true
         }
       }
-
       const json = outputs.json ?? ""
       const parsed = parseMediaReport({ json, sourceUrl: analysis.url })
-
       const filename = parsed.ok ? parsed.report.file.displayName : extractFilenameFromUrl(analysis.url)
-
       const reportInput: Omit<StoredReport, "id"> = {
         sourceUrl: analysis.url,
         filename,
         analyzedAt: new Date().toISOString(),
         outputs,
       }
-
       const report = await reportStorageStore.save(
         analysis.warnings ? { ...reportInput, warnings: [...analysis.warnings] } : reportInput
       )
-
       onSaved?.(report)
-
       setMessage(
         textUnavailable ? "Saved to your reports. The text output could not be added." : "Saved to your reports."
       )
@@ -60,7 +51,6 @@ export function SaveReportButton({ analysis, session, requestTurnstileToken, onS
       setIsSaving(false)
     }
   }
-
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <Button type="button" variant="outline" onClick={() => void handleSave()} disabled={isSaving}>

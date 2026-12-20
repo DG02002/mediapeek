@@ -14,16 +14,8 @@ export default defineConfig({
         },
       },
       {
-        plugins: [
-          cloudflareTest({
-            config: true,
-          }),
-        ],
-        test: {
-          name: "workerd",
-          globals: true,
-          include: ["src/**/*.workerd.test.ts"],
-        },
+        plugins: [cloudflareTest({ config: true })],
+        test: { name: "workerd", globals: true, include: ["src/**/*.workerd.test.ts"] },
       },
     ],
   },

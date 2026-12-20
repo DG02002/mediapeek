@@ -11,11 +11,7 @@ export const AccessibilitySection = memo(function AccessibilitySection({
   accessibility: MediaReport["accessibility"]
 }) {
   const { sdh: hasSDH, closedCaptions: hasCC, audioDescription: hasAD } = accessibility
-
-  if (!hasSDH && !hasCC && !hasAD) {
-    return null
-  }
-
+  if (!hasSDH && !hasCC && !hasAD) return null
   return (
     <section aria-label="Accessibility" className="mt-8 space-y-6">
       <SectionHeading title="Accessibility" />
@@ -34,7 +30,6 @@ export const AccessibilitySection = memo(function AccessibilitySection({
             </div>
           </div>
         )}
-
         {hasCC && (
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
             <div className="flex w-20 shrink-0 items-center justify-center">
@@ -49,7 +44,6 @@ export const AccessibilitySection = memo(function AccessibilitySection({
             </div>
           </div>
         )}
-
         {hasAD && (
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
             <div className="flex w-20 shrink-0 items-center justify-center">

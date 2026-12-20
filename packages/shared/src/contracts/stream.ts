@@ -34,9 +34,7 @@ export async function readStreamBytesWithinLimit({
       if (!chunk) {
         const result = await reader.read()
         signal?.throwIfAborted()
-        if (result.done) {
-          break
-        }
+        if (result.done) break
         chunk = result.value
       }
       const length = Math.min(maxBytes - size, chunk.length)
@@ -74,9 +72,7 @@ export async function readLines(
   try {
     for (;;) {
       const chunk = await reader.read()
-      if (chunk.done) {
-        break
-      }
+      if (chunk.done) break
       const bytes = chunk.value
       let start = 0
       while (start < bytes.length) {
@@ -86,12 +82,8 @@ export async function readLines(
         if (length > maxBytes) {
           throw new RangeError("Analysis response line exceeds the size limit.")
         }
-        pending += decoder.decode(bytes.subarray(start, end), {
-          stream: newline < 0,
-        })
-        if (newline < 0) {
-          break
-        }
+        pending += decoder.decode(bytes.subarray(start, end), { stream: newline < 0 })
+        if (newline < 0) break
         onLine(pending)
         pending = ""
         length = 0
@@ -111,11 +103,8 @@ export async function readLines(
 
 export type StreamEvent = "progress" | "success" | "error" | "cancel" | "upstreamAbort" | "upstreamError"
 export type StreamState = "open" | Exclude<StreamEvent, "progress">
-
 export function advanceStream(state: StreamState, event: StreamEvent) {
-  if (state !== "open") {
-    return { state, emit: false, settle: false }
-  }
+  if (state !== "open") return { state, emit: false, settle: false }
   const next: StreamState = event === "progress" ? "open" : event
   return {
     state: next,

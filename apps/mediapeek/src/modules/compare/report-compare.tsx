@@ -10,43 +10,29 @@ import { cn } from "~/lib/utils"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
 export type CompareOutputFormat = "json" | "text"
-
 export interface CompareSearch {
   item: Array<string>
   format?: string
 }
 
-const COMPARE_FORMATS: ReadonlyArray<{
-  readonly id: CompareOutputFormat
-  readonly label: string
-}> = [
+const COMPARE_FORMATS: ReadonlyArray<{ readonly id: CompareOutputFormat; readonly label: string }> = [
   { id: "json", label: "JSON" },
   { id: "text", label: "Text" },
 ]
-
 const reportOptionLabel = (report: StoredReport) => `${report.filename} · ${report.analyzedAt}`
-
 const hasOutput = (report: StoredReport | undefined, format: CompareOutputFormat) =>
   Boolean(report && report.outputs[format] !== undefined)
-
 const pickCompareFormat = (
   beforeReport: StoredReport | undefined,
   afterReport: StoredReport | undefined
 ): CompareOutputFormat | null => {
-  if (hasOutput(beforeReport, "json") && hasOutput(afterReport, "json")) {
-    return "json"
-  }
-
-  if (hasOutput(beforeReport, "text") && hasOutput(afterReport, "text")) {
-    return "text"
-  }
-
+  if (hasOutput(beforeReport, "json") && hasOutput(afterReport, "json")) return "json"
+  if (hasOutput(beforeReport, "text") && hasOutput(afterReport, "text")) return "text"
   return null
 }
 
 const toCompareFormat = (value: unknown): CompareOutputFormat | null =>
   COMPARE_FORMATS.find((compareFormat) => compareFormat.id === value)?.id ?? null
-
 interface CompareDiffSummary {
   readonly rows: ReadonlyArray<CollapsedDiffRow>
   readonly addedCount: number
@@ -69,22 +55,14 @@ const buildCompareDiff = (
   after: StoredReport | undefined,
   format: CompareOutputFormat | null
 ): CompareDiffSummary | undefined => {
-  if (!before || !after || !format) {
-    return undefined
-  }
-
+  if (!before || !after || !format) return undefined
   const beforeContent = before.outputs[format]
   const afterContent = after.outputs[format]
-
-  if (beforeContent === undefined || afterContent === undefined) {
-    return undefined
-  }
-
+  if (beforeContent === undefined || afterContent === undefined) return undefined
   const rows = diffLines(
     format === "json" ? normalizeJsonOutput(beforeContent) : beforeContent,
     format === "json" ? normalizeJsonOutput(afterContent) : afterContent
   )
-
   return {
     rows: collapseDiffLines(rows),
     addedCount: rows.filter((row) => row.kind === "added").length,
@@ -117,44 +95,31 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
   const navigate = useNavigate({ from: "/app/compare" })
   const [isSwapped, setIsSwapped] = useState(false)
   const otherReports = reports.filter((report) => report.id !== baseReport.id)
-
   const itemIds = search.item
   const targetId = itemIds[1] ?? ""
   const formatParam = toCompareFormat(search.format ?? "")
   const targetReport = otherReports.find((report) => report.id === targetId)
   const beforeReport = isSwapped ? targetReport : baseReport
   const afterReport = isSwapped ? baseReport : targetReport
-
   const resolvedFormat = formatParam ?? pickCompareFormat(baseReport, targetReport)
-
   const changeTarget = (id: string) => {
     void navigate({
-      search: (current) => ({
-        ...current,
-        item: id ? [baseReport.id, id] : [baseReport.id],
-      }),
+      search: (current) => ({ ...current, item: id ? [baseReport.id, id] : [baseReport.id] }),
       resetScroll: false,
     })
   }
-
   const changeFormat = (format: CompareOutputFormat | null) => {
-    void navigate({
-      search: (current) => ({ ...current, format: format ?? undefined }),
-      resetScroll: false,
-    })
+    void navigate({ search: (current) => ({ ...current, format: format ?? undefined }), resetScroll: false })
   }
-
   const sideLabels = isSwapped
     ? { before: "the selected report", after: "this report" }
     : { before: "this report", after: "the selected report" }
-
   const missingFormatSides = resolvedFormat
     ? [
         !hasOutput(beforeReport, resolvedFormat) ? sideLabels.before : null,
         !hasOutput(afterReport, resolvedFormat) ? sideLabels.after : null,
       ].filter((side) => side !== null)
     : []
-
   const diff = useReportDiff(beforeReport, afterReport, resolvedFormat)
   const sideBySideItems = diff
     ? toSideBySideDiffRows(diff.rows).map((row, index) => ({
@@ -162,7 +127,6 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
         key: `${String(index)}-${row.kind}-${row.before?.text ?? row.after?.text ?? String(row.hiddenCount ?? "")}`,
       }))
     : []
-
   const baseSelect = (
     <select
       className="bg-background border-input h-10 min-w-0 rounded-md border px-3 font-normal"
@@ -199,7 +163,6 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
           Close compare
         </Button>
       </div>
-
       <div className="bg-card grid gap-4 rounded-2xl border p-5 sm:selection-columns">
         <label className="grid gap-2 text-sm font-medium">Before{isSwapped ? targetSelect : baseSelect}</label>
         <div className="flex items-end justify-center pb-1">
@@ -215,16 +178,13 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
             <Icon icon={ArrowLeftRightIcon} size={16} />
           </Button>
         </div>
-
         <label className="grid gap-2 text-sm font-medium">After{isSwapped ? baseSelect : targetSelect}</label>
       </div>
-
       {otherReports.length === 0 && (
         <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
           Save another report to compare against this one.
         </p>
       )}
-
       {targetReport && resolvedFormat && (
         <div className="flex gap-2" role="group" aria-label="Comparison format">
           {COMPARE_FORMATS.map(({ id, label }) => (
@@ -240,20 +200,17 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
           ))}
         </div>
       )}
-
       {targetReport && missingFormatSides.length > 0 && (
         <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
           {missingFormatSides.join(" and ")} has no {resolvedFormat} output to compare. Export the report with{" "}
           {resolvedFormat?.toUpperCase()} included and save it again.
         </p>
       )}
-
       {diff && diff.changedCount === 0 && (
         <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
           The {resolvedFormat?.toUpperCase()} output is identical in both reports.
         </p>
       )}
-
       {diff && diff.changedCount > 0 && (
         <div className="bg-card overflow-hidden rounded-2xl border">
           <div className="text-muted-foreground flex items-center justify-between gap-3 border-b px-4 py-2.5 text-xs">
@@ -288,18 +245,8 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
   )
 }
 
-const rowStyles: Record<LineDiffRowKind, string> = {
-  context: "",
-  added: "bg-emerald-500/10",
-  removed: "bg-red-500/10",
-}
-
-const rowSigns: Record<LineDiffRowKind, string> = {
-  context: "",
-  added: "+",
-  removed: "−",
-}
-
+const rowStyles: Record<LineDiffRowKind, string> = { context: "", added: "bg-emerald-500/10", removed: "bg-red-500/10" }
+const rowSigns: Record<LineDiffRowKind, string> = { context: "", added: "+", removed: "−" }
 function SideBySideDiffRow({ row }: { row: ReturnType<typeof toSideBySideDiffRows>[number] }) {
   if (row.kind === "gap") {
     return (
@@ -311,7 +258,6 @@ function SideBySideDiffRow({ row }: { row: ReturnType<typeof toSideBySideDiffRow
       </li>
     )
   }
-
   return (
     <li className="grid grid-cols-2 divide-x">
       <SideBySideDiffCell row={row.before} side="before" />
@@ -321,12 +267,8 @@ function SideBySideDiffRow({ row }: { row: ReturnType<typeof toSideBySideDiffRow
 }
 
 function SideBySideDiffCell({ row, side }: { row: LineDiffRow | null; side: "before" | "after" }) {
-  if (!row) {
-    return <span className="min-h-5 min-w-0 px-2" aria-hidden />
-  }
-
+  if (!row) return <span className="min-h-5 min-w-0 px-2" aria-hidden />
   const lineNumber = side === "before" ? row.beforeNumber : row.afterNumber
-
   return (
     <span className={cn("grid min-w-0 line-columns gap-2 px-2", rowStyles[row.kind])}>
       <span className="text-muted-foreground/50 select-none text-right tabular-nums">

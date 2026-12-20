@@ -18,14 +18,8 @@ module.exports = {
       severity: "error",
       comment:
         "A deep module's files import each other freely, but may reach OTHER modules only through their root entry points.",
-      from: {
-        path: `^(${ROOTS})/([^/]+)/`,
-        pathNot: `^${ROOTS}/[^/]+/tests/`,
-      },
-      to: {
-        path: MODULE_INTERNALS,
-        pathNot: "^$1/$2/",
-      },
+      from: { path: `^(${ROOTS})/([^/]+)/`, pathNot: `^${ROOTS}/[^/]+/tests/` },
+      to: { path: MODULE_INTERNALS, pathNot: "^$1/$2/" },
     },
     {
       name: "tests-through-entrypoints",
@@ -33,10 +27,7 @@ module.exports = {
       comment:
         "A module's tests/ may import any module's root entry points and own tests/ fixtures, never any subfolder internals.",
       from: { path: `^(${ROOTS})/([^/]+)/tests/` },
-      to: {
-        path: MODULE_INTERNALS,
-        pathNot: "^$1/$2/tests/",
-      },
+      to: { path: MODULE_INTERNALS, pathNot: "^$1/$2/tests/" },
     },
     {
       name: "tests-folder-is-private",
@@ -61,15 +52,11 @@ module.exports = {
     },
   ],
   options: {
-    exclude: {
-      path: "(^|/)(dist|node_modules|[.]cloudflare|[.]wrangler|[.]tanstack)/",
-    },
+    exclude: { path: "(^|/)(dist|node_modules|[.]cloudflare|[.]wrangler|[.]tanstack)/" },
     doNotFollow: { path: "node_modules" },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
     tsConfig: { fileName: "tsconfig.json" },
-    enhancedResolveOptions: {
-      extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],
-    },
+    enhancedResolveOptions: { extensions: [".ts", ".tsx", ".js", ".jsx", ".json"] },
   },
 }

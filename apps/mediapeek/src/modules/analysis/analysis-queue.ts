@@ -1,7 +1,6 @@
-import type { AnalysisProgress, AnalysisResult, AnalysisSession, AnalysisSessionSnapshot } from "./analysis-session"
+import type { AnalysisProgress, AnalysisResult, AnalysisSession } from "./analysis-session"
 
 type AnalysisQueueItemStatus = "queued" | "analyzing" | "done" | "error"
-
 export interface AnalysisQueueItem {
   readonly id: string
   readonly url: string
@@ -12,19 +11,8 @@ export interface AnalysisQueueItem {
 }
 
 type AnalysisQueueResult =
-  | { readonly kind: "queued"; readonly itemId: string; readonly url: string }
-  | {
-      readonly kind: "done"
-      readonly itemId: string
-      readonly analysis: AnalysisResult
-    }
-  | {
-      readonly kind: "duplicate"
-      readonly itemId: string
-      readonly url: string
-    }
-  | { readonly kind: "error"; readonly url?: string; readonly message: string }
-
+  | { kind: "queued" | "duplicate"; itemId: string; url: string }
+  | { kind: "error"; url?: string; message: string }
 export interface AnalysisQueueSnapshot {
   readonly items: ReadonlyArray<AnalysisQueueItem>
   readonly activeItemId: string | null
@@ -51,61 +39,10 @@ export interface AnalysisQueue {
 const normalizeUrl = (value: string): string | undefined => {
   try {
     const parsed = new URL(value)
-
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return undefined
-    }
-
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined
     return parsed.href
   } catch {
     return undefined
-  }
-}
-
-const errorMessage = (error: Error) => error.message
-const noop = () => {}
-
-const clearTurnstileAuthorization = (
-  itemId: string,
-  turnstileTokens: Map<string, string>,
-  turnstileTokenRequests: Map<string, () => Promise<string | null>>
-) => {
-  turnstileTokens.delete(itemId)
-  turnstileTokenRequests.delete(itemId)
-}
-
-interface PreparedQueueEntry {
-  readonly item?: AnalysisQueueItem
-  readonly result: AnalysisQueueResult
-}
-
-const prepareQueueEntry = (
-  url: string,
-  items: ReadonlyArray<AnalysisQueueItem>,
-  createId: () => string
-): PreparedQueueEntry => {
-  const normalizedUrl = normalizeUrl(url)
-
-  if (!normalizedUrl) {
-    return {
-      result: { kind: "error", url, message: "Enter a valid media URL." },
-    }
-  }
-
-  const existingItem = items.find((item) => normalizeUrl(item.url) === normalizedUrl)
-
-  if (existingItem) {
-    return {
-      result: { kind: "duplicate", itemId: existingItem.id, url },
-    }
-  }
-
-  const itemId = createId()
-  const item: AnalysisQueueItem = { id: itemId, url, status: "queued" }
-
-  return {
-    item,
-    result: { kind: "queued", itemId, url },
   }
 }
 
@@ -115,7 +52,6 @@ export type QueueEvent =
   | { type: "success"; id: string; analysis: AnalysisResult }
   | { type: "failure"; id: string; message: string }
   | { type: "progress"; id: string; progress: AnalysisProgress }
-
 export function transitionQueue(state: AnalysisQueueSnapshot, event: QueueEvent): AnalysisQueueSnapshot {
   if (event.type === "add") {
     if (event.item.status !== "queued" || state.items.some((item) => item.id === event.item.id)) {
@@ -124,26 +60,14 @@ export function transitionQueue(state: AnalysisQueueSnapshot, event: QueueEvent)
     return { ...state, items: [...state.items, event.item] }
   }
   const items = state.items.flatMap((item): Array<AnalysisQueueItem> => {
-    if (item.id !== event.id) {
-      return [item]
-    }
-    if (event.type === "remove") {
-      return []
-    }
-    const queued: AnalysisQueueItem = {
-      id: item.id,
-      url: item.url,
-      status: "queued",
-    }
-    if (event.type === "retry" && item.status === "error") {
-      return [queued]
-    }
+    if (item.id !== event.id) return [item]
+    if (event.type === "remove") return []
+    const queued: AnalysisQueueItem = { id: item.id, url: item.url, status: "queued" }
+    if (event.type === "retry" && item.status === "error") return [queued]
     if (event.type === "start" && item.status === "queued" && !state.activeItemId) {
       return [{ ...queued, status: "analyzing" }]
     }
-    if (item.status !== "analyzing") {
-      return [item]
-    }
+    if (item.status !== "analyzing") return [item]
     switch (event.type) {
       case "success":
         return [{ ...queued, status: "done", analysis: event.analysis }]
@@ -159,261 +83,137 @@ export function transitionQueue(state: AnalysisQueueSnapshot, event: QueueEvent)
     }
     return [item]
   })
-  return {
-    items,
-    activeItemId: items.find((item) => item.status === "analyzing")?.id ?? null,
-  }
+  return { items, activeItemId: items.find((item) => item.status === "analyzing")?.id ?? null }
 }
 
-export const createAnalysisQueue = (
+export function createAnalysisQueue(
   session: AnalysisSession,
   createId: () => string = () => crypto.randomUUID()
-): AnalysisQueue => {
+): AnalysisQueue {
   let snapshot: AnalysisQueueSnapshot = { items: [], activeItemId: null }
-  let isProcessing = false
-  let isDisposed = false
-  let isConnected = false
   const listeners = new Set<() => void>()
-  const canceledItems = new Set<string>()
-  const turnstileTokens = new Map<string, string>()
-  const turnstileTokenRequests = new Map<string, () => Promise<string | null>>()
-
-  const storeTurnstileAuthorization = (input: {
-    readonly itemId: string
-    readonly turnstileToken?: string
-    readonly requestTurnstileToken?: () => Promise<string | null>
-    readonly assignToken: boolean
-  }) => {
-    if (input.assignToken && input.turnstileToken) {
-      turnstileTokens.set(input.itemId, input.turnstileToken)
-    }
-
-    if (input.requestTurnstileToken) {
-      turnstileTokenRequests.set(input.itemId, input.requestTurnstileToken)
-    }
-
-    return input.assignToken && Boolean(input.turnstileToken)
-  }
-
-  const publish = (next: AnalysisQueueSnapshot) => {
-    if (isDisposed) {
-      return
-    }
-
+  type Challenge = Parameters<AnalysisSession["analyze"]>[2]
+  const authorization = new Map<string, { token?: string; challenge?: Challenge }>()
+  let unsubscribe: (() => void) | undefined
+  let running = false
+  let disposed = false
+  function publish(next: AnalysisQueueSnapshot) {
     snapshot = next
-
     for (const listener of listeners) {
       listener()
     }
   }
-
-  const dispatch = (event: QueueEvent) => publish(transitionQueue(snapshot, event))
-  const handleSessionChange = () => {
-    const { activeItemId } = snapshot
-
-    if (!activeItemId) {
-      return
-    }
-
-    const sessionSnapshot: AnalysisSessionSnapshot = session.getSnapshot()
-
-    if (sessionSnapshot.phase === "analyzing" && sessionSnapshot.progress) {
-      dispatch({
-        type: "progress",
-        id: activeItemId,
-        progress: sessionSnapshot.progress,
-      })
-    }
+  function dispatch(event: QueueEvent) {
+    publish(transitionQueue(snapshot, event))
   }
-
-  let unsubscribeSession = noop
-
-  const runNext = async (): Promise<AnalysisQueueResult | undefined> => {
-    const item = snapshot.items.find((candidate) => candidate.status === "queued")
-
-    if (!item || isDisposed) {
-      return undefined
-    }
-
-    dispatch({ type: "start", id: item.id })
-    try {
-      const analysis = await session.analyze(
-        item.url,
-        turnstileTokens.get(item.id),
-        turnstileTokenRequests.get(item.id)
-      )
-
-      clearTurnstileAuthorization(item.id, turnstileTokens, turnstileTokenRequests)
-
-      if (canceledItems.delete(item.id)) {
-        return undefined
-      }
-
-      dispatch({ type: "success", id: item.id, analysis })
-      return { kind: "done", itemId: item.id, analysis }
-    } catch (error) {
-      clearTurnstileAuthorization(item.id, turnstileTokens, turnstileTokenRequests)
-
-      if (canceledItems.delete(item.id)) {
-        return undefined
-      }
-
-      const failure = error instanceof Error ? error : new Error("Analysis failed.")
-
-      const message = errorMessage(failure)
-      dispatch({ type: "failure", id: item.id, message })
-      return { kind: "error", url: item.url, message }
-    }
+  function nextItem() {
+    return disposed ? undefined : snapshot.items.find((item) => item.status === "queued")
   }
-
-  const connected = () => !isDisposed
-  const processQueue = async () => {
-    if (isProcessing || isDisposed) {
-      return
-    }
-    isProcessing = true
+  async function processQueue() {
+    if (running) return
+    running = true
     try {
-      while (connected() && snapshot.items.some((item) => item.status === "queued")) {
-        await runNext()
+      for (let item = nextItem(); item; item = nextItem()) {
+        const { id, url } = item
+        const auth = authorization.get(id)
+        dispatch({ type: "start", id })
+        if (snapshot.activeItemId !== id) continue
+        try {
+          const analysis = await session.analyze(url, auth?.token, auth?.challenge)
+          if (snapshot.activeItemId === id) {
+            dispatch({ type: "success", id, analysis })
+          }
+        } catch (error) {
+          if (snapshot.activeItemId === id) {
+            dispatch({ type: "failure", id, message: error instanceof Error ? error.message : "Analysis failed." })
+          }
+        } finally {
+          if (authorization.get(id) === auth) {
+            authorization.delete(id)
+          }
+        }
       }
     } finally {
-      isProcessing = false
+      running = false
     }
   }
-
-  const add = (rawUrls: string, turnstileToken?: string, requestTurnstileToken?: () => Promise<string | null>) => {
-    const urls = rawUrls
-      .split(/\r?\n/u)
-      .map((url) => url.trim())
-      .filter(Boolean)
-
-    if (urls.length === 0) {
-      const emptyInput: AnalysisQueueResult = {
-        kind: "error",
-        message: "Enter a media URL.",
-      }
-
-      return [emptyInput]
-    }
-
-    let pending = snapshot
-    const results: Array<AnalysisQueueResult> = []
-    let tokenAssigned = false
-
-    for (const url of urls) {
-      const entry = prepareQueueEntry(url, pending.items, createId)
-      results.push(entry.result)
-
-      if (!entry.item) {
-        continue
-      }
-
-      pending = transitionQueue(pending, { type: "add", item: entry.item })
-
-      tokenAssigned =
-        storeTurnstileAuthorization({
-          itemId: entry.item.id,
-          turnstileToken,
-          requestTurnstileToken,
-          assignToken: !tokenAssigned,
-        }) || tokenAssigned
-    }
-
-    if (pending !== snapshot) {
-      publish(pending)
-      void processQueue()
-    }
-
-    return results
-  }
-
-  const retry = (itemId: string, turnstileToken?: string, requestTurnstileToken?: () => Promise<string | null>) => {
-    const item = snapshot.items.find((candidate) => candidate.id === itemId)
-
-    if (!item || item.status !== "error") {
-      const unavailable: AnalysisQueueResult = {
-        kind: "error",
-        message: "This analysis cannot be retried.",
-      }
-
-      return unavailable
-    }
-
-    if (turnstileToken) {
-      turnstileTokens.set(itemId, turnstileToken)
-    }
-
-    if (requestTurnstileToken) {
-      turnstileTokenRequests.set(itemId, requestTurnstileToken)
-    }
-
-    dispatch({ type: "retry", id: itemId })
-    void processQueue()
-
-    const queuedResult: AnalysisQueueResult = {
-      kind: "queued",
-      itemId,
-      url: item.url,
-    }
-
-    return queuedResult
-  }
-
-  const remove = (itemId: string) => {
-    const item = snapshot.items.find((candidate) => candidate.id === itemId)
-
-    if (!item) {
-      return false
-    }
-
-    const isActive = snapshot.activeItemId === itemId
-    turnstileTokens.delete(itemId)
-    turnstileTokenRequests.delete(itemId)
-
-    if (isActive) {
-      canceledItems.add(itemId)
-      session.cancel()
-    }
-
-    dispatch({ type: "remove", id: itemId })
-    return true
-  }
-
   return {
     getSnapshot: () => snapshot,
-    subscribe: (listener) => {
+    subscribe(listener) {
       listeners.add(listener)
-
       return () => listeners.delete(listener)
     },
-    add,
-    retry,
-    remove,
-    activate() {
-      if (isConnected) {
-        return
+    add(raw, token, challenge) {
+      const urls = raw
+        .split(/\r?\n/u)
+        .map((line) => line.trim())
+        .filter(Boolean)
+      if (!urls.length) return [{ kind: "error", message: "Enter a media URL." }]
+      const known = new Map(snapshot.items.map((item) => [normalizeUrl(item.url), item.id]))
+      let next = snapshot
+      const results = urls.map((url): AnalysisQueueResult => {
+        const canonical = normalizeUrl(url)
+        if (!canonical) {
+          return { kind: "error", url, message: "Enter a valid media URL." }
+        }
+        const duplicate = known.get(canonical)
+        if (duplicate) return { kind: "duplicate", url, itemId: duplicate }
+        const id = createId()
+        known.set(canonical, id)
+        authorization.set(id, { token, challenge })
+        token = undefined
+        next = transitionQueue(next, { type: "add", item: { id, url, status: "queued" } })
+        return { kind: "queued", itemId: id, url }
+      })
+      if (next !== snapshot) {
+        publish(next)
+        void processQueue()
       }
-
-      isDisposed = false
-      isConnected = true
-      unsubscribeSession = session.subscribe(handleSessionChange)
+      return results
+    },
+    retry(id, token, challenge) {
+      const item = snapshot.items.find((entry) => entry.id === id)
+      if (item?.status !== "error") {
+        return { kind: "error", message: "This analysis cannot be retried." }
+      }
+      authorization.set(id, { token, challenge })
+      dispatch({ type: "retry", id })
+      void processQueue()
+      return { kind: "queued", itemId: id, url: item.url }
+    },
+    remove(id) {
+      if (!snapshot.items.some((item) => item.id === id)) return false
+      authorization.delete(id)
+      const active = snapshot.activeItemId === id
+      dispatch({ type: "remove", id })
+      if (active) {
+        session.cancel()
+      }
+      return true
+    },
+    activate() {
+      if (unsubscribe) return
+      disposed = false
+      unsubscribe = session.subscribe(() => {
+        const id = snapshot.activeItemId
+        const state = session.getSnapshot()
+        if (id && state.phase === "analyzing" && state.progress) {
+          dispatch({ type: "progress", id, progress: state.progress })
+        }
+      })
       void processQueue()
     },
     dispose() {
-      if (snapshot.activeItemId) {
-        const active = snapshot.activeItemId
-        canceledItems.add(active)
-        dispatch({ type: "cancel", id: active })
+      disposed = true
+      unsubscribe?.()
+      unsubscribe = undefined
+      const id = snapshot.activeItemId
+      if (id) {
+        const challenge = authorization.get(id)?.challenge
+        authorization.set(id, { challenge })
+        dispatch({ type: "cancel", id })
       }
-      isDisposed = true
-      isConnected = false
-      unsubscribeSession()
-      unsubscribeSession = noop
-
       session.cancel()
-
-      turnstileTokens.clear()
-      turnstileTokenRequests.clear()
     },
   }
 }

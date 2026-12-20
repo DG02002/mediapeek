@@ -17,12 +17,6 @@ it("requires separate AD and CC tokens and a positive width for SD", () => {
     { seed: 43 }
   )
   for (const Width of [undefined, 0, -1]) {
-    expect(
-      getMediaBadges({
-        videoTracks: [{ Width }],
-        audioTracks: [],
-        textTracks: [],
-      })
-    ).not.toContain("sd")
+    expect(getMediaBadges({ videoTracks: [{ Width }], audioTracks: [], textTracks: [] })).not.toContain("sd")
   }
 })

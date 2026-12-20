@@ -5,10 +5,7 @@ import type { ChapterReport } from "~/modules/reports/media-report"
 import { SectionHeading } from "./section-heading"
 
 export const ChapterSection = memo(function ChapterSection({ chapters }: { chapters: ReadonlyArray<ChapterReport> }) {
-  if (chapters.length === 0) {
-    return null
-  }
-
+  if (chapters.length === 0) return null
   return (
     <section className="space-y-4">
       <SectionHeading title="Chapters" />

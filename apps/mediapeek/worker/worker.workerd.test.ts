@@ -10,13 +10,7 @@ const bindings = {
   ANALYZE_RATE_LIMITER: { limit: async () => ({ success: true }) },
   ANALYZER: {
     analyzeStream: async ({ requestId }: AnalysisRequest) =>
-      new Response(
-        JSON.stringify({
-          type: "success",
-          requestId,
-          results: { json: "{}" },
-        }) + "\n"
-      ).body!,
+      new Response(JSON.stringify({ type: "success", requestId, results: { json: "{}" } }) + "\n").body!,
   },
 }
 it("uses POST only, bounds input, and asks for verification only when enabled", async () => {
@@ -31,22 +25,14 @@ it("uses POST only, bounds input, and asks for verification only when enabled", 
     TURNSTILE_SITE_KEY: "public",
   })
   expect(challenge.status).toBe(403)
-  expect(await challenge.json()).toMatchObject({
-    turnstileSiteKey: "public",
-    error: { code: "AUTH_REQUIRED" },
-  })
-  expect(await (await worker.fetch(post(), bindings)).json()).toMatchObject({
-    success: true,
-    results: { json: "{}" },
-  })
+  expect(await challenge.json()).toMatchObject({ turnstileSiteKey: "public", error: { code: "AUTH_REQUIRED" } })
+  expect(await (await worker.fetch(post(), bindings)).json()).toMatchObject({ success: true, results: { json: "{}" } })
 })
 it("propagates cancellation from the client stream to RPC exactly once", async () => {
   const cancel = vi.fn()
   const response = await worker.fetch(post({ accept: "application/x-ndjson" }), {
     ...bindings,
-    ANALYZER: {
-      analyzeStream: async () => new ReadableStream<Uint8Array>({ cancel }),
-    },
+    ANALYZER: { analyzeStream: async () => new ReadableStream<Uint8Array>({ cancel }) },
   })
   await response.body?.cancel()
   expect(cancel).toHaveBeenCalledOnce()

@@ -12,10 +12,7 @@ export const AudioSection = memo(function AudioSection({
   audioTracks: ReadonlyArray<AudioTrackReport>
   showOriginalTitles: boolean
 }) {
-  if (audioTracks.length === 0) {
-    return null
-  }
-
+  if (audioTracks.length === 0) return null
   return (
     <section className="space-y-4">
       <SectionHeading title="Audio" />

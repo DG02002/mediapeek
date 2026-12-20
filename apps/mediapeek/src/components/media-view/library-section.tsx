@@ -11,10 +11,7 @@ interface LibrarySectionProps {
 }
 
 export const LibrarySection = memo(function LibrarySection({ library, badges }: LibrarySectionProps) {
-  if (!library) {
-    return null
-  }
-
+  if (!library) return null
   return (
     <section aria-label="Metadata Engine" className="mt-8 space-y-6">
       <SectionHeading title="Metadata Engine" />
@@ -124,7 +121,6 @@ export const LibrarySection = memo(function LibrarySection({ library, badges }: 
           </div>
         </div>
       </div>
-
       <TrademarkNotice badges={badges} />
     </section>
   )

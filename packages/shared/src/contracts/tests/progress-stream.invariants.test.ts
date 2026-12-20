@@ -12,11 +12,9 @@ it("settles exactly once on the first terminal event and never writes after sett
     "upstreamAbort",
     "upstreamError",
   ]
-  const queue: Array<{
-    state: StreamState
-    settlements: number
-    terminals: number
-  }> = [{ state: "open", settlements: 0, terminals: 0 }]
+  const queue: Array<{ state: StreamState; settlements: number; terminals: number }> = [
+    { state: "open", settlements: 0, terminals: 0 },
+  ]
   const visited = new Set<StreamState>()
   for (const current of queue) {
     if (visited.has(current.state)) {

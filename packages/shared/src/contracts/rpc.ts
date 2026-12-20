@@ -1,4 +1,5 @@
 import type { AnalysisOutputId } from "../analysis-output-formats"
+
 export interface AnalysisRequest {
   requestId: string
   url: string

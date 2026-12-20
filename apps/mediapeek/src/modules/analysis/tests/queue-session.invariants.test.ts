@@ -23,11 +23,7 @@ it("keeps exactly the active item analyzing across all two-item transitions", ()
         { type: "retry", id },
         { type: "cancel", id },
         { type: "failure", id, message: "failed" },
-        {
-          type: "progress",
-          id,
-          progress: { title: "Loading", message: "Reading" },
-        },
+        { type: "progress", id, progress: { title: "Loading", message: "Reading" } },
         { type: "success", id, analysis: { url, outputs: { json: "{}" } } },
         { type: "remove", id },
       ]

@@ -3,7 +3,6 @@ import { cleanup } from "@testing-library/react"
 import { afterEach } from "vitest"
 
 const noop = () => undefined
-
 const createMatchMediaList = (media: string): MediaQueryList => ({
   matches: media === "(min-width: 768px)",
   media,
@@ -20,9 +19,5 @@ Object.defineProperty(window, "matchMedia", {
   value: (media: string) => createMatchMediaList(media),
 })
 
-Object.defineProperty(window, "scrollTo", {
-  configurable: true,
-  value: noop,
-})
-
+Object.defineProperty(window, "scrollTo", { configurable: true, value: noop })
 afterEach(cleanup)

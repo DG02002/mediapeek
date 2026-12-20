@@ -87,9 +87,7 @@ const createMockZipWithDirectory = (): Uint8Array => {
 
 const initialUrl = "https://example.com/video.mp4"
 const probe = (size: number) =>
-  new Response(null, {
-    headers: { "content-length": String(size), "accept-ranges": "bytes" },
-  })
+  new Response(null, { headers: { "content-length": String(size), "accept-ranges": "bytes" } })
 const range = (body: Uint8Array, total: number, start = 0) =>
   new Response(body.slice(), {
     status: 206,
@@ -103,11 +101,7 @@ it("prefers GET size and filename even after HTML HEAD", async () => {
   const response = range(new Uint8Array(4), 4_373_212_360)
   response.headers.set("content-disposition", 'attachment; filename="movie.mkv"')
   vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(
-      new Response(null, {
-        headers: { "content-type": "text/html", "content-length": "5" },
-      })
-    )
+    .mockResolvedValueOnce(new Response(null, { headers: { "content-type": "text/html", "content-length": "5" } }))
     .mockResolvedValueOnce(response)
   expect(await fetchMediaChunk({ initialUrl })).toMatchObject({
     fileSize: 4_373_212_360,
@@ -136,10 +130,7 @@ it("cancels the body of a fallback probe", async () => {
   vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(new Response(null, { status: 405 }))
     .mockResolvedValueOnce(
-      new Response(new ReadableStream({ cancel }), {
-        status: 206,
-        headers: { "content-range": "bytes 0-0/1" },
-      })
+      new Response(new ReadableStream({ cancel }), { status: 206, headers: { "content-range": "bytes 0-0/1" } })
     )
     .mockResolvedValueOnce(range(new Uint8Array(1), 1))
   await fetchMediaChunk({ initialUrl })
@@ -175,9 +166,7 @@ it.each([true, false])("cancels oversized reads, estimating only archive tails (
     .mockResolvedValueOnce(probe(999))
     .mockResolvedValueOnce(range(prefix, 999))
     .mockResolvedValueOnce(new Response(oversized.body, { status: 206 }))
-  const result = await fetchMediaChunk({
-    initialUrl: archive ? "https://example.com/archive.zip" : initialUrl,
-  })
+  const result = await fetchMediaChunk({ initialUrl: archive ? "https://example.com/archive.zip" : initialUrl })
   if (archive) {
     expect(result.archiveEntry?.sizeStatus).toBe("estimated")
   } else {
@@ -197,10 +186,7 @@ it("serves exact bytes from cached aligned spans and records only remote misses"
     expect(await result.byteSource?.readChunk(4, offset)).toEqual(bytes.slice(offset, offset + 4))
   }
   expect(mock).toHaveBeenCalledTimes(3)
-  expect(result.diagnostics).toMatchObject({
-    seekFetchCount: 1,
-    seekBytesFetched: 20,
-  })
+  expect(result.diagnostics).toMatchObject({ seekFetchCount: 1, seekBytesFetched: 20 })
 })
 it("enforces the seek deadline", async () => {
   vi.spyOn(globalThis, "fetch")
@@ -233,13 +219,7 @@ const mockRangeResponse = async (_input: string | URL, init?: RequestInit) => {
 
 const sourceFor = (fileSize: number, signal?: AbortSignal) =>
   createRemoteByteSource(
-    {
-      url: initialUrl,
-      initialBuffer: new Uint8Array(4),
-      fileSize,
-      diagnostics: {},
-      signal,
-    },
+    { url: initialUrl, initialBuffer: new Uint8Array(4), fileSize, diagnostics: {}, signal },
     { safeMediaFetch: mockedSafeMediaFetch }
   )
 beforeEach(() => {
@@ -276,9 +256,7 @@ it("propagates caller cancellation to an in-flight range", async () => {
     (_url, init) =>
       new Promise<Response>((_resolve, reject) => {
         const signal = init?.signal
-        signal?.addEventListener("abort", () => reject(signal.reason), {
-          once: true,
-        })
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true })
         started.resolve()
       })
   )
@@ -310,9 +288,7 @@ it("matches a byte array across prefix and random seek reads", async () => {
             fileSize: bytes.length,
             diagnostics: {},
           },
-          {
-            safeMediaFetch: async () => new Response(bytes.slice(1), { status: 206 }),
-          }
+          { safeMediaFetch: async () => new Response(bytes.slice(1), { status: 206 }) }
         )
         await fc.asyncModelRun(() => ({ model: bytes, real: source }), reads)
       }

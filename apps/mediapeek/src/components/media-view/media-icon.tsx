@@ -33,7 +33,6 @@ const BADGE_ASPECT_RATIOS = new Map<string, number>(
 
 export const MediaIcon = ({ name, className }: { name: string; className?: string }) => {
   const aspectRatio = BADGE_ASPECT_RATIOS.get(name) ?? 26 / 15
-
   return (
     <div
       className={cn("bg-foreground inline-block", className)}

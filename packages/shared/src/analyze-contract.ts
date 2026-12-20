@@ -1,16 +1,12 @@
 export const ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN = "source_size_unknown"
 export const ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED = "archive_entry_truncated"
-
 export const ANALYZE_WARNING_FORMAT_GENERATION_FAILED = "format_generation_failed"
-
 export const warningCodes = [
   ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN,
   ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED,
   ANALYZE_WARNING_FORMAT_GENERATION_FAILED,
 ] as const
-
 export type AnalyzeWarningCode = (typeof warningCodes)[number]
-
 export const errorCodes = [
   "AUTH_REQUIRED",
   "AUTH_INVALID",
@@ -23,9 +19,7 @@ export const errorCodes = [
   "UPSTREAM_FETCH_FAILED",
   "INTERNAL_ERROR",
 ] as const
-
 export type AnalyzeErrorCode = (typeof errorCodes)[number]
-
 export interface AnalyzeError {
   code: AnalyzeErrorCode
   message: string

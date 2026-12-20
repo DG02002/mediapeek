@@ -92,14 +92,12 @@
   * {
     @apply border-border outline-ring/50;
   }
-
   body {
     @apply font-sans bg-background text-foreground;
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
   }
-
   html {
     @apply font-sans;
   }
@@ -113,7 +111,6 @@
       transform: scale(0.98);
     }
   }
-
   @keyframes fade-out {
     to {
       opacity: 0;
@@ -121,11 +118,9 @@
       transform: scale(0.98);
     }
   }
-
   ::view-transition-old(root) {
     animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both fade-out;
   }
-
   ::view-transition-new(root) {
     animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both fade-in;
   }
@@ -135,7 +130,6 @@
   from {
     mask-position: 150% 0;
   }
-
   to {
     mask-position: -150% 0;
   }
@@ -153,7 +147,6 @@
   from {
     background-position: 150% 0;
   }
-
   to {
     background-position: -150% 0;
   }
@@ -179,7 +172,6 @@
   100% {
     opacity: 0.75;
   }
-
   50% {
     opacity: 1;
   }
@@ -190,7 +182,6 @@
   100% {
     opacity: 0.8;
   }
-
   50% {
     opacity: 1;
   }
@@ -201,7 +192,6 @@
     mask-image: none;
     animation: clipboard-icon-opacity-pulse 3s ease-in-out infinite;
   }
-
   .shimmer {
     background-image: none;
     color: inherit;

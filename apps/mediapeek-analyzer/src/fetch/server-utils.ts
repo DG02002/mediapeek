@@ -1,9 +1,7 @@
 import { ValidationFailureError } from "./error-utils"
-
 export { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 
 const BLOCKED_HOSTS = new Set(["localhost", "localhost.localdomain", "ip6-localhost", "metadata.google.internal"])
-
 const EMULATION_HEADERS_INIT = {
   accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
@@ -23,20 +21,16 @@ const EMULATION_HEADERS_INIT = {
 
 export const validateUrl = (url: string) => {
   const parsedUrl = new URL(url)
-
   if (!["http:", "https:"].includes(parsedUrl.protocol)) {
     throw new ValidationFailureError("Invalid URL: Only HTTP and HTTPS sources are supported.")
   }
-
   if (parsedUrl.username || parsedUrl.password) {
     throw new ValidationFailureError("Invalid URL: Embedded credentials are not allowed.")
   }
-
   const host = parsedUrl.hostname
     .toLowerCase()
     .replaceAll(/^\[|\]$/g, "")
     .replace(/\.+$/, "")
-
   if (host.endsWith(".localhost") || BLOCKED_HOSTS.has(host) || isBlockedIpLiteral(host)) {
     throw new ValidationFailureError("Invalid URL: Access to local, private, or reserved resources is denied.")
   }
@@ -44,21 +38,11 @@ export const validateUrl = (url: string) => {
 
 const isBlockedIpv4 = (host: string) => {
   const parts = host.split(".")
-
-  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) {
-    return false
-  }
-
+  if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) return false
   const octets = parts.map(Number)
-
-  if (octets.some((part) => part > 255)) {
-    return false
-  }
-
+  if (octets.some((part) => part > 255)) return false
   const value = octets.reduce((result, octet) => (result << 8) + octet, 0) >>> 0
-
   const inRange = (network: number, bits: number) => bits === 0 || value >>> (32 - bits) === network >>> (32 - bits)
-
   return [
     [0x00_00_00_00, 8],
     [0x0a_00_00_00, 8],
@@ -80,61 +64,34 @@ const isBlockedIpv4 = (host: string) => {
 const expandIpv6Groups = (raw: string) =>
   raw
     ? raw.split(":").flatMap((part) => {
-        if (!part.includes(".")) {
-          return [part]
-        }
-
+        if (!part.includes(".")) return [part]
         const octets = part.split(".").map(Number)
-
         if (octets.length !== 4 || octets.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
           return ["invalid"]
         }
-
         return [((octets[0] << 8) | octets[1]).toString(16), ((octets[2] << 8) | octets[3]).toString(16)]
       })
     : []
-
 const parseIpv6 = (host: string): bigint | null => {
-  if (!host.includes(":")) {
-    return null
-  }
-
+  if (!host.includes(":")) return null
   const [leftRaw, rightRaw = ""] = host.split("::")
-
-  if (host.split("::").length > 2) {
-    return null
-  }
-
+  if (host.split("::").length > 2) return null
   const left = expandIpv6Groups(leftRaw)
   const right = expandIpv6Groups(rightRaw)
   const missing = 8 - left.length - right.length
-
   if ((host.includes("::") && missing < 1) || (!host.includes("::") && missing !== 0)) {
     return null
   }
-
   const groups = [...left, ...Array.from({ length: missing }, () => "0"), ...right]
-
-  if (groups.some((group) => !/^[\da-f]{1,4}$/i.test(group))) {
-    return null
-  }
-
+  if (groups.some((group) => !/^[\da-f]{1,4}$/i.test(group))) return null
   return groups.reduce((value, group) => (value << 16n) | BigInt(`0x${group}`), 0n)
 }
 
 const isBlockedIpLiteral = (host: string) => {
-  if (isBlockedIpv4(host)) {
-    return true
-  }
-
+  if (isBlockedIpv4(host)) return true
   const value = parseIpv6(host)
-
-  if (value === null) {
-    return host.includes(":")
-  }
-
+  if (value === null) return host.includes(":")
   const prefix = (network: bigint, bits: bigint) => value >> (128n - bits) === network >> (128n - bits)
-
   return (
     !prefix(0x20_00n << 112n, 3n) ||
     prefix(0x20_01_0d_b8n << 96n, 32n) ||
@@ -146,16 +103,13 @@ const isBlockedIpLiteral = (host: string) => {
 
 export const getEmulationHeaders = (range?: string): Headers => {
   const headers = new Headers(EMULATION_HEADERS_INIT)
-
   if (range) {
     headers.set("Range", range)
   }
-
   return headers
 }
 
 export const isArchiveExtension = (filename: string): boolean => {
   const ext = filename.split(".").pop()?.toLowerCase() ?? ""
-
   return ["zip", "tar", "rar", "7z", "gz", "bz2", "xz"].includes(ext)
 }

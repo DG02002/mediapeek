@@ -49,12 +49,7 @@ it("decodes split UTF-8 and cancels an oversized open stream", async () => {
 it("cancels a blocked read on abort", async () => {
   const controller = new AbortController()
   const reader = new ReadableStream<Uint8Array>().getReader()
-  const result = readStreamBytesWithinLimit({
-    reader,
-    maxBytes: 8,
-    overflow: "reject",
-    signal: controller.signal,
-  })
+  const result = readStreamBytesWithinLimit({ reader, maxBytes: 8, overflow: "reject", signal: controller.signal })
   controller.abort()
   await expect(result).rejects.toBe(controller.signal.reason)
 })

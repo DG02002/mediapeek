@@ -14,11 +14,7 @@ const queueItemStatus: Record<AnalysisQueueItem["status"], string> = {
 
 const AnalysisQueueSection = () => {
   const { snapshot } = useAnalysisQueue()
-
-  if (snapshot.items.length === 0) {
-    return null
-  }
-
+  if (snapshot.items.length === 0) return null
   return (
     <section aria-labelledby="analysis-queue-title" className="space-y-2">
       <h2 id="analysis-queue-title" className="font-heading text-2xl font-bold">

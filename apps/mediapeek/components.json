@@ -3,13 +3,7 @@
   "style": "base-luma",
   "rsc": false,
   "tsx": true,
-  "tailwind": {
-    "config": "",
-    "css": "src/app.css",
-    "baseColor": "neutral",
-    "cssVariables": true,
-    "prefix": ""
-  },
+  "tailwind": { "config": "", "css": "src/app.css", "baseColor": "neutral", "cssVariables": true, "prefix": "" },
   "iconLibrary": "hugeicons",
   "aliases": {
     "components": "~/components",

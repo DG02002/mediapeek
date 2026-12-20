@@ -77,24 +77,12 @@ describe("exportMediaReportAsPng", () => {
     })
 
     await exportMediaReportAsPng(
-      {
-        element,
-        filename: "sample/report.mkv",
-        theme: "light",
-      },
-      {
-        capturePng: capturePngMock,
-      }
+      { element, filename: "sample/report.mkv", theme: "light" },
+      { capturePng: capturePngMock }
     )
     await exportMediaReportAsPng(
-      {
-        element,
-        filename: "sample/report.mkv",
-        theme: "dark",
-      },
-      {
-        capturePng: capturePngMock,
-      }
+      { element, filename: "sample/report.mkv", theme: "dark" },
+      { capturePng: capturePngMock }
     )
 
     expect(capturePngMock).toHaveBeenNthCalledWith(1, element, {

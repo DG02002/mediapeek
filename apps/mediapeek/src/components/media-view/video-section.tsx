@@ -12,10 +12,7 @@ export const VideoSection = memo(function VideoSection({
   videoTracks: ReadonlyArray<VideoTrackReport>
   archiveSizingWarning?: string
 }) {
-  if (videoTracks.length === 0) {
-    return null
-  }
-
+  if (videoTracks.length === 0) return null
   return (
     <section className="space-y-4">
       <SectionHeading title="Video" className="mb-2" headingClassName="mb-3" />

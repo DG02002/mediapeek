@@ -20,12 +20,7 @@ it("swaps the editable selector together with the report it controls", () => {
     analyzedAt: "2026",
     outputs: { text: "before" },
   }
-  const target = {
-    ...base,
-    id: "target",
-    filename: "b",
-    outputs: { text: "after" },
-  }
+  const target = { ...base, id: "target", filename: "b", outputs: { text: "after" } }
   render(<ReportCompare baseReport={base} reports={[base, target]} onClose={vi.fn()} />)
   expect(selectors()[0]).toHaveValue("base")
   expect(selectors()[1]).toHaveValue("target")
@@ -43,12 +38,7 @@ it("scopes a share link to one report even when URLs match", async () => {
     .mockResolvedValueOnce({ deleteUrl: "unused", url: "first" })
     .mockResolvedValueOnce({ deleteUrl: "unused", url: "second" })
   const { result, rerender } = renderHook(
-    ({ session }) =>
-      useMediaActions({
-        session,
-        url: "https://example.org/movie",
-        data: { text: "" },
-      }),
+    ({ session }) => useMediaActions({ session, url: "https://example.org/movie", data: { text: "" } }),
     { initialProps: { session: { output: async () => "" } } }
   )
   const share = () => result.current.getShareUrl("text", "Text")

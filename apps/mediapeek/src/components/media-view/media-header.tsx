@@ -11,7 +11,6 @@ export function MediaHeader({ report, ...options }: HeaderProps) {
   const { file } = report
   const displayFilename = file.displayName
   const displayArchiveName = file.archive?.name
-
   return (
     <div className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-50 -mx-4 flex flex-col gap-4 px-4 pt-4 pb-0 frosted transition-all md:-mx-8 md:px-8">
       <div className="flex flex-col items-start gap-2 md:gap-4">
@@ -36,13 +35,11 @@ export function MediaHeader({ report, ...options }: HeaderProps) {
               </span>
             </>
           )}
-
           <div className="border-border flex flex-wrap items-center gap-3 sm:flex-1 sm:border-l sm:pl-4">
             {report.badges.length > 0 &&
               report.badges.map((icon) => (
                 <MediaIcon key={icon} name={icon} className="h-5 opacity-90 transition-opacity hover:opacity-100" />
               ))}
-
             <div className="ml-auto flex items-center gap-2">
               <OptionsMenu {...options} filename={displayFilename} />{" "}
             </div>

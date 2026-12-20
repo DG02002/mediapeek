@@ -1,4 +1,5 @@
 import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
+
 export interface Gate {
   TURNSTILE_ENABLED?: string
   TURNSTILE_SITE_KEY?: string
@@ -18,15 +19,8 @@ export async function verify(request: Request, secret: string, token: string) {
   }
   const reader = response.body.getReader()
   try {
-    const bytes = await readStreamBytesWithinLimit({
-      reader,
-      maxBytes: 8192,
-      overflow: "reject",
-      signal,
-    })
-    if (!bytes) {
-      return false
-    }
+    const bytes = await readStreamBytesWithinLimit({ reader, maxBytes: 8192, overflow: "reject", signal })
+    if (!bytes) return false
     const result: unknown = JSON.parse(new TextDecoder().decode(bytes))
     return (
       !!result &&

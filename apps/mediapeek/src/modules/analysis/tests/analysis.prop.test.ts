@@ -11,17 +11,9 @@ const success = (results: Record<string, string> = initialAnalysis.outputs) =>
   Response.json({ success: true, results, requestId: "result" })
 const stream = (text: string) =>
   new Response(text, {
-    headers: {
-      "Content-Type": ANALYZE_PROGRESS_STREAM_CONTENT_TYPE.toUpperCase() + "; charset=utf-8",
-    },
+    headers: { "Content-Type": ANALYZE_PROGRESS_STREAM_CONTENT_TYPE.toUpperCase() + "; charset=utf-8" },
   })
-const progress = {
-  type: "progress",
-  stage: "analysis_started",
-  title: "Parsing",
-  message: "Loading",
-  requestId: "one",
-}
+const progress = { type: "progress", stage: "analysis_started", title: "Parsing", message: "Loading", requestId: "one" }
 const terminal = {
   type: "success",
   requestId: "one",
@@ -48,10 +40,7 @@ it("preserves progress, warnings and unicode outputs across arbitrary stream bou
       const session = createBrowserAnalysisSession()
       const snapshots: Array<unknown> = []
       session.subscribe(() => snapshots.push(session.getSnapshot()))
-      expect(await session.analyze(url)).toMatchObject({
-        outputs: { text: "🎬" + text },
-        warnings: terminal.warnings,
-      })
+      expect(await session.analyze(url)).toMatchObject({ outputs: { text: "🎬" + text }, warnings: terminal.warnings })
       expect(snapshots).toContainEqual({
         phase: "analyzing",
         url,
@@ -102,9 +91,7 @@ it.each(["dispose", "cancel", "deadline"])("aborts pending requests on %s", asyn
     (_input, init) =>
       new Promise<Response>((_resolve, reject) => {
         const signal = init?.signal
-        signal?.addEventListener("abort", () => reject(signal.reason), {
-          once: true,
-        })
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true })
         started.resolve()
       })
   )
@@ -125,9 +112,7 @@ it.each(["dispose", "cancel", "deadline"])("aborts pending requests on %s", asyn
   } else {
     session.cancel()
   }
-  await expect(request).rejects.toMatchObject({
-    name: action === "deadline" ? "TimeoutError" : "AbortError",
-  })
+  await expect(request).rejects.toMatchObject({ name: action === "deadline" ? "TimeoutError" : "AbortError" })
 })
 
 it("serializes accepted URLs, removes the active item atomically and retries the next failure", async () => {
@@ -139,9 +124,7 @@ it("serializes accepted URLs, removes the active item atomically and retries the
       (_input, init) =>
         new Promise<Response>((_resolve, reject) => {
           const signal = init?.signal
-          signal?.addEventListener("abort", () => reject(signal.reason), {
-            once: true,
-          })
+          signal?.addEventListener("abort", () => reject(signal.reason), { once: true })
         })
     )
     .mockResolvedValueOnce(
@@ -149,11 +132,7 @@ it("serializes accepted URLs, removes the active item atomically and retries the
         {
           success: false,
           requestId: "invalid",
-          error: {
-            code: "VALIDATION_FAILED",
-            message: "Invalid",
-            retryable: false,
-          },
+          error: { code: "VALIDATION_FAILED", message: "Invalid", retryable: false },
         },
         { status: 400 }
       )
@@ -213,9 +192,7 @@ it("merges concurrent lazy outputs and caches empty values in either completion 
           second.resolve(success({ xml }))
         }
         expect(await Promise.all([a, b])).toEqual([text, xml])
-        expect(session.getSnapshot()).toMatchObject({
-          analysis: { outputs: { json: "{}", text, xml } },
-        })
+        expect(session.getSnapshot()).toMatchObject({ analysis: { outputs: { json: "{}", text, xml } } })
         expect(await session.output("text")).toBe(text)
         expect(fetchSpy).toHaveBeenCalledTimes(2)
       } finally {
@@ -263,10 +240,7 @@ it("preserves queue membership through arbitrary removals and effect replays", (
   fc.assert(
     fc.property(fc.commands([command], { maxCommands: 25 }), (commands) => {
       const pending = Promise.withResolvers<typeof initialAnalysis>()
-      const queue = createAnalysisQueue({
-        ...createBrowserAnalysisSession(),
-        analyze: () => pending.promise,
-      })
+      const queue = createAnalysisQueue({ ...createBrowserAnalysisSession(), analyze: () => pending.promise })
       queue.activate()
       try {
         fc.modelRun(() => ({ model: { urls: [] }, real: queue }), commands)

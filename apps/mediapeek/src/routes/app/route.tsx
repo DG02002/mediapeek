@@ -18,6 +18,4 @@ function AppLayout() {
   )
 }
 
-export const Route = createFileRoute("/app")({
-  component: AppLayout,
-})
+export const Route = createFileRoute("/app")({ component: AppLayout })

@@ -32,18 +32,13 @@ const formats: ReadonlyArray<{ id: AnalysisOutputId; label: string }> = [
   { id: "xml", label: "XML" },
   { id: "html", label: "HTML" },
 ]
-
 const copyShareLinkToClipboard = async (url: string) => {
   try {
     await navigator.clipboard.writeText(url)
     toast.success("Link Copied")
-
     return true
   } catch {
-    toast.error("Copy Failed", {
-      description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE,
-    })
-
+    toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
     return false
   }
 }
@@ -62,13 +57,7 @@ export function OptionsMenu({
   onExportPng,
   isExportingPng,
 }: OptionsMenuProps) {
-  const { handleCopy, getShareUrl } = useMediaActions({
-    data,
-    url,
-    session,
-    requestTurnstileToken,
-  })
-
+  const { handleCopy, getShareUrl } = useMediaActions({ data, url, session, requestTurnstileToken })
   const [open, setOpen] = useState(false)
   const [link, setLink] = useState<{ url: string; label: string } | null>(null)
   const [sharing, setSharing] = useState(false)

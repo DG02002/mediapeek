@@ -37,13 +37,8 @@ function parseRequest(bytes: Uint8Array) {
     return
   }
   const url = new URL(input.url)
-  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
-    return
-  }
-  return {
-    url: url.href,
-    formats: analysisOutputFormats.parse("format" in input ? input.format : undefined),
-  }
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return
+  return { url: url.href, formats: analysisOutputFormats.parse("format" in input ? input.format : undefined) }
 }
 
 export default {
@@ -55,9 +50,7 @@ export default {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)])
     let settled = false
     function settle(status: number) {
-      if (settled) {
-        return
-      }
+      if (settled) return
       settled = true
       console.log(
         JSON.stringify({
@@ -90,37 +83,20 @@ export default {
         if (!limiter) {
           return json({ ok: false, reason: "ANALYZE_RATE_LIMITER_MISSING" }, 503)
         }
-        return json({
-          ok: true,
-          commit: env.COMMIT_HASH,
-          version: env.SERVICE_VERSION,
-        })
+        return json({ ok: true, commit: env.COMMIT_HASH, version: env.SERVICE_VERSION })
       }
-      if (path !== "/resource/analyze") {
-        return fail(404, "VALIDATION_FAILED", "Unknown route.")
-      }
-      if (request.method !== "POST") {
-        return fail(405, "VALIDATION_FAILED", "Use POST.")
-      }
-      if (!limiter) {
-        return fail(503, "INTERNAL_ERROR", "Analysis unavailable.")
-      }
-      const limit = await limiter.limit({
-        key: request.headers.get("cf-connecting-ip") ?? "unknown",
-      })
+      if (path !== "/resource/analyze") return fail(404, "VALIDATION_FAILED", "Unknown route.")
+      if (request.method !== "POST") return fail(405, "VALIDATION_FAILED", "Use POST.")
+      if (!limiter) return fail(503, "INTERNAL_ERROR", "Analysis unavailable.")
+      const limit = await limiter.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" })
       if (!limit.success) {
         return fail(429, "RATE_LIMITED", "Too many requests. Try again in a minute.")
       }
-      if (!request.body) {
-        return fail(400, "VALIDATION_FAILED", "Missing request body.")
-      }
+      if (!request.body) return fail(400, "VALIDATION_FAILED", "Missing request body.")
       const reader = request.body.getReader()
-      const bytes = await readStreamBytesWithinLimit({
-        reader,
-        maxBytes: 8192,
-        overflow: "reject",
-        signal,
-      }).finally(() => reader.releaseLock())
+      const bytes = await readStreamBytesWithinLimit({ reader, maxBytes: 8192, overflow: "reject", signal }).finally(
+        () => reader.releaseLock()
+      )
       if (!bytes) {
         return fail(413, "VALIDATION_FAILED", "Request exceeds 8 KiB.")
       }
@@ -138,9 +114,7 @@ export default {
           return fail(503, "INTERNAL_ERROR", "Verification unavailable.")
         }
         const token = request.headers.get("cf-turnstile-response")
-        if (!token) {
-          return fail(403, "AUTH_REQUIRED", "Verify to continue.")
-        }
+        if (!token) return fail(403, "AUTH_REQUIRED", "Verify to continue.")
         if (!(await verify(request, env.TURNSTILE_SECRET_KEY, token))) {
           return fail(403, "AUTH_INVALID", "Verification failed.")
         }
@@ -200,19 +174,12 @@ export default {
             await source.cancel(reason)
           },
         })
-        return new Response(body, {
-          headers: {
-            ...headers,
-            "content-type": ANALYZE_PROGRESS_STREAM_CONTENT_TYPE,
-          },
-        })
+        return new Response(body, { headers: { ...headers, "content-type": ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } })
       }
       const results: Array<Exclude<AnalyzeStreamEvent, { type: "progress" }>> = []
       try {
         await readLines(source, (line) => {
-          if (!line.trim()) {
-            return
-          }
+          if (!line.trim()) return
           const event: unknown = JSON.parse(line)
           if (!isStreamEvent(event) || event.requestId !== requestId || results.length) {
             throw new Error("Invalid analyzer event")
@@ -243,16 +210,9 @@ export default {
           message
         )
       }
-      return json({
-        success: true,
-        requestId,
-        results: event.results,
-        warnings: event.warnings,
-      })
+      return json({ success: true, requestId, results: event.results, warnings: event.warnings })
     } catch {
-      if (request.signal.aborted) {
-        return fail(499, "CLIENT_ABORTED", "Analysis cancelled.")
-      }
+      if (request.signal.aborted) return fail(499, "CLIENT_ABORTED", "Analysis cancelled.")
       if (signal.aborted) {
         return fail(504, "UPSTREAM_FETCH_FAILED", "Analysis timed out.")
       }

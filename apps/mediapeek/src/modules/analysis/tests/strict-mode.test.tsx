@@ -5,13 +5,9 @@ import { expect, it, vi } from "vitest"
 import { AnalysisQueueProvider, useAnalysisQueue } from "../use-analysis-queue"
 
 it("continues publishing after React replays the queue effects", async () => {
-  const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-    Response.json({
-      success: true,
-      requestId: "one",
-      results: { json: "{}" },
-    })
-  )
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ success: true, requestId: "one", results: { json: "{}" } }))
   try {
     const { result } = renderHook(useAnalysisQueue, {
       wrapper: ({ children }) => (

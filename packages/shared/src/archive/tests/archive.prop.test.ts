@@ -153,18 +153,9 @@ const createTarHeader = (name: string, type: string, size: number) => {
 
 describe("inspectArchiveEntry", () => {
   it("returns the first real stored zip file with verified local-header size", () => {
-    const dir = createLocalZipEntry({
-      name: "Folder/",
-      compressedSize: 0,
-      uncompressedSize: 0,
-      isDirectory: true,
-    })
+    const dir = createLocalZipEntry({ name: "Folder/", compressedSize: 0, uncompressedSize: 0, isDirectory: true })
 
-    const file = createLocalZipEntry({
-      name: "Folder/Movie.mkv",
-      compressedSize: 32,
-      uncompressedSize: 64,
-    })
+    const file = createLocalZipEntry({ name: "Folder/Movie.mkv", compressedSize: 32, uncompressedSize: 64 })
 
     const archive = concat(dir.header, file.header, file.payload)
     const result = inspectArchiveEntry(archive)
@@ -221,9 +212,7 @@ describe("inspectArchiveEntry", () => {
       }),
     ])
 
-    const result = inspectArchiveEntry(concat(file.header, file.payload), {
-      tailBuffer: tail,
-    })
+    const result = inspectArchiveEntry(concat(file.header, file.payload), { tailBuffer: tail })
 
     expect(result).toMatchObject({
       name: "Movie.mkv",
@@ -246,11 +235,7 @@ describe("inspectArchiveEntry", () => {
 
     const result = inspectArchiveEntry(concat(file.header, file.payload))
 
-    expect(result).toMatchObject({
-      name: "Movie.mkv",
-      sizeStatus: "estimated",
-      sizeSource: "unknown",
-    })
+    expect(result).toMatchObject({ name: "Movie.mkv", sizeStatus: "estimated", sizeSource: "unknown" })
     expect(ARCHIVE_SIZING_WARNING).toContain("may be inaccurate")
   })
 
@@ -282,12 +267,7 @@ it("retains the local payload position when resolving ZIP64 descriptor sizes pas
     fc.property(fc.nat(), fc.nat(), (id, extra) => {
       const name = "🎧" + String(id) + ".flac"
       const uncompressedSize = 2 ** 33 + extra
-      const { header } = createLocalZipEntry({
-        name,
-        compressedSize: 1,
-        uncompressedSize,
-        useDataDescriptor: true,
-      })
+      const { header } = createLocalZipEntry({ name, compressedSize: 1, uncompressedSize, useDataDescriptor: true })
       const fake = new Uint8Array(46)
       fake.set([80, 75, 1, 2])
       fake.set([255, 255], 28)
@@ -299,11 +279,7 @@ it("retains the local payload position when resolving ZIP64 descriptor sizes pas
         useZip64: true,
       })
       entry[8] = 8
-      expect(
-        inspectArchiveEntry(header, {
-          tailBuffer: createZipTail([fake, entry]),
-        })
-      ).toMatchObject({
+      expect(inspectArchiveEntry(header, { tailBuffer: createZipTail([fake, entry]) })).toMatchObject({
         name,
         dataOffset: header.length,
         uncompressedSize,
@@ -319,10 +295,7 @@ it("recognizes base-256 sizes, USTAR prefixes and local PAX records", () => {
   header[124] = 128
   header[131] = 2
   header.set(new TextEncoder().encode("disk"), 345)
-  expect(inspectArchiveEntry(header)).toMatchObject({
-    name: "disk/track",
-    uncompressedSize: 2 ** 33,
-  })
+  expect(inspectArchiveEntry(header)).toMatchObject({ name: "disk/track", uncompressedSize: 2 ** 33 })
   const record = new TextEncoder().encode("17 path=clip.mkv\n11 size=42\n")
   const payload = new Uint8Array(512)
   payload.set(record)

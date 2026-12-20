@@ -35,7 +35,6 @@ export function Header({ className, sticky = true }: HeaderProps) {
             <p className="truncate text-lg font-semibold tracking-tight">MediaPeek</p>
           </div>
         </Link>
-
         <div className="ml-auto flex items-center gap-2">
           <ModeToggle />
         </div>

@@ -45,25 +45,19 @@ export function Modal({
   const id = useId()
   useLayoutEffect(() => {
     const dialog = ref.current
-    if (!open || !dialog) {
-      return
-    }
+    if (!open || !dialog) return
     dialog.showModal()
     initialFocus?.current?.focus()
     return () => dialog.close()
   }, [open, initialFocus])
-  if (!open) {
-    return null
-  }
+  if (!open) return null
   return (
     <dialog
       ref={ref}
       aria-labelledby={id}
       onCancel={() => onOpenChange(false)}
       onClick={(event) => {
-        if (event.target !== event.currentTarget) {
-          return
-        }
+        if (event.target !== event.currentTarget) return
         const box = event.currentTarget.getBoundingClientRect()
         if (
           event.clientX < box.left ||

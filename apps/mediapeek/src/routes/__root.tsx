@@ -6,6 +6,7 @@ import { Header } from "~/components/header"
 import { Toaster } from "~/components/notifications"
 import { RouteAnnouncer } from "~/components/route-announcer"
 import { ThemeProvider } from "~/components/theme-provider"
+
 const NotFoundPage = () => (
   <div className="flex min-h-screen flex-col font-sans">
     <Header />
@@ -30,10 +31,8 @@ function App() {
   return (
     <ThemeProvider>
       {createPortal(<HeadContent />, document.head)}
-
       <Outlet />
       <Toaster />
-
       <RouteAnnouncer />
     </ThemeProvider>
   )

@@ -11,9 +11,7 @@
     "esModuleInterop": true,
     "moduleDetection": "force",
     "jsx": "react-jsx",
-    "paths": {
-      "@mediapeek/shared/*": ["./packages/shared/src/*"]
-    },
+    "paths": { "@mediapeek/shared/*": ["./packages/shared/src/*"] },
     "composite": true,
     "declaration": true,
     "declarationMap": true

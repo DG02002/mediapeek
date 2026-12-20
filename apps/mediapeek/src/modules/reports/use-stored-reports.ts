@@ -7,8 +7,6 @@ export const useStoredReports = (store: StoredReportsStore = reportStorageStore)
   useEffect(() => {
     void store.list()
   }, [store])
-
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
-
   return snapshot
 }

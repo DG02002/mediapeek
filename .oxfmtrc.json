@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "semi": false,
+  "objectWrap": "collapse",
   "singleQuote": false,
   "printWidth": 120,
   "trailingComma": "es5",

@@ -5,6 +5,7 @@ import { StrictMode } from "react"
 import { getRouter } from "./router"
 
 import "./app.css"
+
 const root = document.getElementById("root")
 if (!root) {
   throw new Error("Missing app root")

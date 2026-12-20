@@ -48,23 +48,12 @@ describe("filename-resolution", () => {
 
   it("prefers Title over Movie from MediaInfo metadata", () => {
     expect(
-      getMediaInfoMetadataFilename({
-        Title: "placeholder-title-token",
-        Movie: "placeholder-movie-token",
-      })
-    ).toEqual({
-      filename: "placeholder-title-token",
-      source: "mediainfo-title",
-    })
+      getMediaInfoMetadataFilename({ Title: "placeholder-title-token", Movie: "placeholder-movie-token" })
+    ).toEqual({ filename: "placeholder-title-token", source: "mediainfo-title" })
   })
 
   it("falls back to Movie when Title is not usable", () => {
-    expect(
-      getMediaInfoMetadataFilename({
-        Title: "   ",
-        Movie: "placeholder-movie-token",
-      })
-    ).toEqual({
+    expect(getMediaInfoMetadataFilename({ Title: "   ", Movie: "placeholder-movie-token" })).toEqual({
       filename: "placeholder-movie-token",
       source: "mediainfo-movie",
     })

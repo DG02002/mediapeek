@@ -9,18 +9,13 @@ interface TurnstileTokenDialogProps {
 }
 
 export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerified }: TurnstileTokenDialogProps) => {
-  if (!verification.enabled) {
-    return null
-  }
-
+  if (!verification.enabled) return null
   const { inputRef, widgetRef, isOpen, setIsOpen, settle } = verification
-
   const clearInput = () => {
     if (inputRef.current) {
       inputRef.current.value = ""
     }
   }
-
   return (
     <>
       <input type="hidden" name="cf-turnstile-response" ref={inputRef} />
@@ -30,7 +25,6 @@ export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerifi
         widgetRef={widgetRef}
         onOpenChange={(open) => {
           setIsOpen(open)
-
           if (!open) {
             settle(null)
             onCancel?.()
@@ -40,7 +34,6 @@ export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerifi
           if (inputRef.current) {
             inputRef.current.value = token
           }
-
           settle(token)
           setIsOpen(false)
           onVerified?.(token)

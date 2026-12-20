@@ -12,30 +12,19 @@ export default defineConfig({
       { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
       { find: /^react-dom$/, replacement: "preact/compat" },
       { find: /^react$/, replacement: "preact/compat" },
-      {
-        find: /^react\/jsx(-dev)?-runtime$/,
-        replacement: "preact/jsx-runtime",
-      },
+      { find: /^react\/jsx(-dev)?-runtime$/, replacement: "preact/jsx-runtime" },
     ],
   },
   build: { target: "es2024", cssTarget: "es2024" },
   plugins: [
     cloudflare({
       auxiliaryWorkers: [
-        {
-          config: {
-            ...analyzer.worker,
-            entrypoint: "../mediapeek-analyzer/src/index.ts",
-          },
-          devOnly: true,
-        },
+        { config: { ...analyzer.worker, entrypoint: "../mediapeek-analyzer/src/index.ts" }, devOnly: true },
       ],
     }),
     tanstackRouter({ autoCodeSplitting: true }),
     viteReact(),
     tailwindcss(),
   ],
-  define: {
-    __BUILD_NUMBER__: JSON.stringify(new Date().toISOString().slice(0, 10)),
-  },
+  define: { __BUILD_NUMBER__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
 })

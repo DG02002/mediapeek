@@ -59,11 +59,7 @@ const LABEL_MAP = new Map<string, string>(
 
 function formatLabel(key: string) {
   const label = LABEL_MAP.get(key)
-
-  if (label) {
-    return label
-  }
-
+  if (label) return label
   return key
     .replaceAll("_", " ") // Replace underscores with spaces
     .replaceAll(/([A-Z]+)/g, " $1") // Space before upper case sequences
@@ -74,45 +70,21 @@ function formatLabel(key: string) {
 
 function getItemDisplayText(item: MediaStructureValue): string | null {
   const classifier = getString(item, "Classifier")
-
-  if (classifier) {
-    return classifier
-  }
-
+  if (classifier) return classifier
   const type = getString(item, "Type")
-
-  if (type) {
-    return type
-  }
-
+  if (type) return type
   const langString = getString(item, "Language_String")
-
-  if (langString) {
-    return langString
-  }
-
+  if (langString) return langString
   return null
 }
 
 function getHeaderSubtitle(data: MediaStructureValue): string | null {
   const langString = getString(data, "Language_String")
-
-  if (langString) {
-    return langString
-  }
-
+  if (langString) return langString
   const formatProfile = getString(data, "Format_Profile")
-
-  if (formatProfile) {
-    return formatProfile
-  }
-
+  if (formatProfile) return formatProfile
   const channelMode = getString(data, "ChannelMode")
-
-  if (channelMode) {
-    return channelMode
-  }
-
+  if (channelMode) return channelMode
   return null
 }
 
@@ -137,29 +109,19 @@ interface StructureBlockProps {
 
 const getKeyedItems = (items: MediaStructureArray) => {
   const duplicateCounts = new Map<string, number>()
-
   return items.map((item, index) => {
     const serialized = JSON.stringify(item)
     const duplicateCount = duplicateCounts.get(serialized) ?? 0
     duplicateCounts.set(serialized, duplicateCount + 1)
-
-    return {
-      item,
-      key: serialized + ":" + String(duplicateCount),
-      position: index + 1,
-    }
+    return { item, key: serialized + ":" + String(duplicateCount), position: index + 1 }
   })
 }
 
 const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) {
-  if (!isMediaStructureValue(data) || !data) {
-    return null
-  }
-
+  if (!isMediaStructureValue(data) || !data) return null
   if (isArray(data)) {
     if (data.length > 1) {
       const keyedItems = getKeyedItems(data)
-
       return (
         <div className="flex w-full max-w-full flex-col gap-3">
           {label && (
@@ -172,7 +134,6 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
           <div>
             {keyedItems.map(({ item, key, position }) => {
               const displayText = getItemDisplayText(item)
-
               return (
                 <details open key={key} className="border-b py-2">
                   <summary className="cursor-pointer">
@@ -181,7 +142,6 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
                       {displayText && <span className="truncate font-semibold normal-case">{displayText}</span>}
                     </div>
                   </summary>
-
                   <div className="pt-2 pl-1">
                     <StructureBlock data={item} depth={depth + 1} />
                   </div>
@@ -192,18 +152,14 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
         </div>
       )
     }
-
     if (data.length === 1) {
       return <StructureBlock data={data[0]} label={label} depth={depth} />
     }
-
     return null
   }
-
   if (isRecord(data)) {
     const { primitives, complex } = partitionEntries(data)
     const headerSubtitle = getHeaderSubtitle(data)
-
     return (
       <div className="flex flex-col gap-4">
         {label && (
@@ -214,14 +170,10 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
             )}
           </div>
         )}
-
         {primitives.length > 0 && (
           <div className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2 md:grid-cols-4 md:gap-4">
             {primitives.map(([key, val]) => {
-              if (shouldHideKey(key, val)) {
-                return null
-              }
-
+              if (shouldHideKey(key, val)) return null
               return (
                 <div key={key} className="flex min-w-0 flex-col">
                   <span className="text-muted-foreground/70 truncate text-xs tracking-wider uppercase">
@@ -235,7 +187,6 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
             })}
           </div>
         )}
-
         {complex.length > 0 && (
           <div className="mt-2 flex flex-col gap-6">
             {complex.length > 1 ? (
@@ -245,7 +196,6 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
                     <summary className="cursor-pointer">
                       <span className="font-semibold">{formatLabel(key)}</span>
                     </summary>
-
                     <div className="pt-2 pl-1">
                       <StructureBlock data={val} depth={depth + 1} />
                     </div>
@@ -262,7 +212,6 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
       </div>
     )
   }
-
   return null
 }
 

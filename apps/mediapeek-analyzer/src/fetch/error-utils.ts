@@ -16,23 +16,8 @@ export class AnalyzerReadTimeoutError extends UpstreamFetchError {
 }
 
 export type AnalyzerFailure = UpstreamFetchError | ValidationFailureError | CpuBudgetExceededError | RateLimitedError
-
 export const isAnalyzerFailure = (error: unknown): error is AnalyzerFailure =>
   error instanceof UpstreamFetchError ||
   error instanceof ValidationFailureError ||
   error instanceof CpuBudgetExceededError ||
   error instanceof RateLimitedError
-
-export class DiagnosticsError<T> extends Error {
-  public diagnostics: T
-
-  constructor(message: string, diagnostics: T, cause?: unknown) {
-    super(message)
-    this.name = "DiagnosticsError"
-    this.diagnostics = diagnostics
-
-    if (cause !== undefined) {
-      this.cause = cause
-    }
-  }
-}

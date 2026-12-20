@@ -5,7 +5,6 @@ import {
 } from "~/constants"
 
 export type MediaPngExportTheme = "light" | "dark"
-
 interface MediaPngExportRequest {
   element: HTMLElement
   filename: string
@@ -27,7 +26,6 @@ const getDownloadFilename = (filename: string, theme: MediaPngExportRequest["the
     .replaceAll(/\s+/g, " ")
     .trim()
     .replace(/\.+$/, "")
-
   return `${safeFilename || "media-report"}-${theme}.png`
 }
 
@@ -36,14 +34,10 @@ const capturePngWithModernScreenshot = async (
   options: MediaPngCaptureOptions
 ): Promise<string> => {
   const { domToPng } = await import("modern-screenshot")
-
   return domToPng(element, options)
 }
 
-const defaultMediaPngExportDependencies: MediaPngExportDependencies = {
-  capturePng: capturePngWithModernScreenshot,
-}
-
+const defaultMediaPngExportDependencies: MediaPngExportDependencies = { capturePng: capturePngWithModernScreenshot }
 const downloadDataUrl = (dataUrl: string, filename: string) => {
   const link = document.createElement("a")
   link.href = dataUrl
@@ -61,11 +55,9 @@ export const exportMediaReportAsPng = async (
   if ("fonts" in document) {
     await document.fonts.ready
   }
-
   const dataUrl = await dependencies.capturePng(element, {
     backgroundColor: theme === "dark" ? MEDIA_EXPORT_DARK_BACKGROUND_COLOR : MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
     scale: MEDIA_EXPORT_SCALE,
   })
-
   downloadDataUrl(dataUrl, getDownloadFilename(filename, theme))
 }

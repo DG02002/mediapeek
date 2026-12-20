@@ -1,5 +1,4 @@
 export type LineDiffRowKind = "context" | "added" | "removed"
-
 export interface LineDiffRow {
   readonly kind: LineDiffRowKind
   readonly beforeNumber: number | null
@@ -13,7 +12,6 @@ interface CollapsedDiffGap {
 }
 
 export type CollapsedDiffRow = LineDiffRow | CollapsedDiffGap
-
 export interface SideBySideDiffRow {
   readonly kind: "context" | "change" | "gap"
   readonly before: LineDiffRow | null
@@ -31,9 +29,7 @@ export interface CollapseOptions {
 
 const DEFAULT_MAX_DIFF_LINES = 5000
 const DEFAULT_COLLAPSE_CONTEXT = 3
-
 const splitLines = (content: string) => (content === "" ? [] : content.replace(/\r?\n$/, "").split(/\r?\n/))
-
 export const diffLines = (before: string, after: string, options: LineDiffOptions = {}): ReadonlyArray<LineDiffRow> => {
   const left = splitLines(before)
   const right = splitLines(after)
@@ -48,12 +44,7 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     if (kind !== "removed") {
       y++
     }
-    rows.push({
-      kind,
-      text,
-      beforeNumber: kind === "added" ? null : x,
-      afterNumber: kind === "removed" ? null : y,
-    })
+    rows.push({ kind, text, beforeNumber: kind === "added" ? null : x, afterNumber: kind === "removed" ? null : y })
   }
   const replace = (endX: number, endY: number) => {
     while (x < endX) {
@@ -68,7 +59,6 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     replace(left.length, right.length)
     return rows
   }
-
   // Meet the forward and reverse Myers frontiers on a shortest edit path.
   // Reuse both vectors across subdivisions instead of storing the edit history.
   const origin = Math.ceil((left.length + right.length) / 2) + 1
@@ -149,18 +139,10 @@ export const collapseDiffLines = (
 ): ReadonlyArray<CollapsedDiffRow> => {
   const context = options.context ?? DEFAULT_COLLAPSE_CONTEXT
   const hasChanges = rows.some((row) => row.kind !== "context")
-
-  if (!hasChanges) {
-    return rows
-  }
-
+  if (!hasChanges) return rows
   const keep = Array.from({ length: rows.length }, () => false)
-
   rows.forEach((row, index) => {
-    if (row.kind === "context") {
-      return
-    }
-
+    if (row.kind === "context") return
     for (
       let neighbor = Math.max(0, index - context);
       neighbor <= Math.min(rows.length - 1, index + context);
@@ -169,17 +151,14 @@ export const collapseDiffLines = (
       keep[neighbor] = true
     }
   })
-
   const collapsed: Array<CollapsedDiffRow> = []
   let hiddenRun = 0
-
   const flushHiddenRun = () => {
     if (hiddenRun > 0) {
       collapsed.push({ kind: "gap", hiddenCount: hiddenRun })
       hiddenRun = 0
     }
   }
-
   rows.forEach((row, index) => {
     if (keep[index]) {
       flushHiddenRun()
@@ -188,9 +167,7 @@ export const collapseDiffLines = (
       hiddenRun += 1
     }
   })
-
   flushHiddenRun()
-
   return collapsed
 }
 
@@ -207,19 +184,15 @@ const collectSideBySideChangeGroup = (
   const beforeRows: Array<LineDiffRow> = []
   const afterRows: Array<LineDiffRow> = []
   let nextIndex = startIndex
-
   while (nextIndex < rows.length && rows[nextIndex].kind !== "context" && rows[nextIndex].kind !== "gap") {
     const row = rows[nextIndex]
-
     if (row.kind === "removed") {
       beforeRows.push(row)
     } else if (row.kind === "added") {
       afterRows.push(row)
     }
-
     nextIndex += 1
   }
-
   return { beforeRows, afterRows, nextIndex }
 }
 
@@ -229,28 +202,16 @@ const pairSideBySideChangeGroup = (group: SideBySideChangeGroup): ReadonlyArray<
     before: group.beforeRows[index] ?? null,
     after: group.afterRows[index] ?? null,
   }))
-
 export const toSideBySideDiffRows = (rows: ReadonlyArray<CollapsedDiffRow>): ReadonlyArray<SideBySideDiffRow> => {
   const sideBySideRows: Array<SideBySideDiffRow> = []
   let index = 0
-
   while (index < rows.length) {
     const row = rows[index]
-
     if (row.kind === "gap") {
-      sideBySideRows.push({
-        kind: "gap",
-        before: null,
-        after: null,
-        hiddenCount: row.hiddenCount,
-      })
+      sideBySideRows.push({ kind: "gap", before: null, after: null, hiddenCount: row.hiddenCount })
       index += 1
     } else if (row.kind === "context") {
-      sideBySideRows.push({
-        kind: "context",
-        before: row,
-        after: row,
-      })
+      sideBySideRows.push({ kind: "context", before: row, after: row })
       index += 1
     } else {
       const group = collectSideBySideChangeGroup(rows, index)
@@ -258,6 +219,5 @@ export const toSideBySideDiffRows = (rows: ReadonlyArray<CollapsedDiffRow>): Rea
       index = group.nextIndex
     }
   }
-
   return sideBySideRows
 }

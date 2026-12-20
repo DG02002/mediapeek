@@ -22,24 +22,18 @@ export const AudioTrackRow = memo(function AudioTrackRow({
   showOriginalTitles,
 }: AudioTrackRowProps) {
   const title = showOriginalTitles ? track.title : track.displayTitle
-
   const channelsStr =
     formatAudioChannels(track.channels, track.channelPositions) || track.channelsText || track.channels
-
   let channels = channelsStr ?? ""
-
   if (track.objectCount > 0) {
     channels += ` with ${String(track.objectCount)} Objects`
   }
-
   const commercial = cleanMetadataString(track.formatCommercialIfAny)
   const info = track.formatInfo
   const rawFormat = cleanMetadataString(track.formatName)
   const { codecInfo } = track
-
   const format = getFirstDefinedFormat(codecInfo, commercial, info, rawFormat)
   const subFormat = commercial && info ? info : undefined
-
   return (
     <div className="bg-muted/10 border-muted/20 hover:bg-muted/20 flex flex-col items-start gap-2 rounded-lg border p-4 transition-colors sm:flex-row sm:gap-4">
       <div className="flex w-full items-start justify-between sm:hidden">
@@ -48,11 +42,9 @@ export const AudioTrackRow = memo(function AudioTrackRow({
           <TrackBadges isDefault={track.isDefault} isForced={track.isForced} />
         </div>
       </div>
-
       {showTrackNumber && (
         <span className="text-muted-foreground hidden pt-0.5 text-xs font-medium sm:block">{trackNumber}</span>
       )}
-
       <div className="flex w-full flex-1 flex-col gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-start justify-between gap-2">
@@ -64,7 +56,6 @@ export const AudioTrackRow = memo(function AudioTrackRow({
               <TrackBadges isDefault={track.isDefault} isForced={track.isForced} />
             </div>
           </div>
-
           <div className="flex flex-col">
             <div className="flex flex-col gap-0.5">
               <span className="text-foreground/90 text-sm font-medium">
@@ -77,13 +68,11 @@ export const AudioTrackRow = memo(function AudioTrackRow({
                 <span className="text-muted-foreground font-mono text-xs">{track.channelLayout}</span>
               )}
             </div>
-
             <div className="text-muted-foreground flex items-center gap-2 text-xs">
               <TrackTitle title={title} />
             </div>
           </div>
         </div>
-
         <AudioTechDetails track={track} />
         <AudioStreamStructure track={track} />
       </div>

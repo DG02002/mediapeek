@@ -4,16 +4,10 @@ import { defineConfig } from "oxlint"
 export default defineConfig({
   extends: [cloudflare],
   env: { ...cloudflare.env, browser: true, node: true },
-  options: {
-    typeAware: true,
-    denyWarnings: true,
-    reportUnusedDisableDirectives: "error",
-  },
+  options: { typeAware: true, denyWarnings: true, reportUnusedDisableDirectives: "error" },
   plugins: ["typescript", "unicorn", "react", "jsx-a11y", "oxc", "import", "promise", "vitest"],
   jsPlugins: ["@shadcn/lint"],
-  settings: {
-    shadcn: { ui: "~/components/ui" },
-  },
+  settings: { shadcn: { ui: "~/components/ui" } },
   ignorePatterns: [
     ...cloudflare.ignorePatterns,
     ".agent/**",
@@ -31,6 +25,7 @@ export default defineConfig({
     "coverage/**",
   ],
   rules: {
+    curly: ["error", "multi-line"],
     "no-warning-comments": ["error", { terms: ["todo", "fixme", "hack", "xxx"], location: "start" }],
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
@@ -54,14 +49,8 @@ export default defineConfig({
     "vitest/no-disabled-tests": "error",
   },
   overrides: [
-    {
-      files: ["apps/mediapeek/worker/index.ts"],
-      rules: { "no-console": ["error", { allow: ["log"] }] },
-    },
-    {
-      files: ["apps/mediapeek/src/lib/client-logger.ts"],
-      rules: { "no-console": ["error", { allow: ["error"] }] },
-    },
+    { files: ["apps/mediapeek/worker/index.ts"], rules: { "no-console": ["error", { allow: ["log"] }] } },
+    { files: ["apps/mediapeek/src/lib/client-logger.ts"], rules: { "no-console": ["error", { allow: ["error"] }] } },
     {
       files: ["apps/mediapeek/src/**/*.{ts,tsx}"],
       rules: {

@@ -77,48 +77,18 @@ describe("toSideBySideDiffRows", () => {
     expect(toSideBySideDiffRows(rows)).toEqual([
       {
         kind: "change",
-        before: {
-          kind: "removed",
-          beforeNumber: 1,
-          afterNumber: null,
-          text: "before one",
-        },
-        after: {
-          kind: "added",
-          beforeNumber: null,
-          afterNumber: 1,
-          text: "after one",
-        },
+        before: { kind: "removed", beforeNumber: 1, afterNumber: null, text: "before one" },
+        after: { kind: "added", beforeNumber: null, afterNumber: 1, text: "after one" },
       },
       {
         kind: "context",
-        before: {
-          kind: "context",
-          beforeNumber: 2,
-          afterNumber: 2,
-          text: "stays",
-        },
-        after: {
-          kind: "context",
-          beforeNumber: 2,
-          afterNumber: 2,
-          text: "stays",
-        },
+        before: { kind: "context", beforeNumber: 2, afterNumber: 2, text: "stays" },
+        after: { kind: "context", beforeNumber: 2, afterNumber: 2, text: "stays" },
       },
       {
         kind: "change",
-        before: {
-          kind: "removed",
-          beforeNumber: 3,
-          afterNumber: null,
-          text: "before two",
-        },
-        after: {
-          kind: "added",
-          beforeNumber: null,
-          afterNumber: 3,
-          text: "after two",
-        },
+        before: { kind: "removed", beforeNumber: 3, afterNumber: null, text: "before two" },
+        after: { kind: "added", beforeNumber: null, afterNumber: 3, text: "after two" },
       },
     ])
   })
@@ -129,29 +99,10 @@ describe("toSideBySideDiffRows", () => {
     expect(toSideBySideDiffRows(rows)).toEqual([
       {
         kind: "context",
-        before: {
-          kind: "context",
-          beforeNumber: 1,
-          afterNumber: 1,
-          text: "one",
-        },
-        after: {
-          kind: "context",
-          beforeNumber: 1,
-          afterNumber: 1,
-          text: "one",
-        },
+        before: { kind: "context", beforeNumber: 1, afterNumber: 1, text: "one" },
+        after: { kind: "context", beforeNumber: 1, afterNumber: 1, text: "one" },
       },
-      {
-        kind: "change",
-        before: {
-          kind: "removed",
-          beforeNumber: 2,
-          afterNumber: null,
-          text: "two",
-        },
-        after: null,
-      },
+      { kind: "change", before: { kind: "removed", beforeNumber: 2, afterNumber: null, text: "two" }, after: null },
     ])
   })
 })
@@ -159,9 +110,7 @@ describe("toSideBySideDiffRows", () => {
 import fc from "fast-check"
 
 it("reconstructs both inputs with a shortest edit script across newline conventions", () => {
-  const lines = fc.array(fc.constantFrom("alpha", "beta", "gamma", "δ"), {
-    maxLength: 40,
-  })
+  const lines = fc.array(fc.constantFrom("alpha", "beta", "gamma", "δ"), { maxLength: 40 })
   fc.assert(
     fc.property(lines, lines, (left, right) => {
       const rows = diffLines(left.join("\r\n"), right.join("\n"))

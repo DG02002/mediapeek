@@ -9,11 +9,7 @@ export interface HomeDemoFixture {
   sourceUrl: string
   inspectedAt: string
   highlights: Array<DemoHighlight>
-  results: {
-    object: MediaInfoJSON
-    json: string
-    text: string
-  }
+  results: { object: MediaInfoJSON; json: string; text: string }
 }
 
 const sampleObjectResult: MediaInfoJSON = {
@@ -47,19 +43,10 @@ const sampleObjectResult: MediaInfoJSON = {
         BitRate_String: "768 kb/s",
         Language: "English",
       },
-      {
-        "@type": "Text",
-        Format: "utf8",
-        Language: "English",
-        Title: "CC",
-      },
+      { "@type": "Text", Format: "utf8", Language: "English", Title: "CC" },
     ],
   },
-  creatingLibrary: {
-    name: "MediaInfoLib",
-    version: "24.12",
-    url: "https://mediaarea.net/MediaInfo",
-  },
+  creatingLibrary: { name: "MediaInfoLib", version: "24.12", url: "https://mediaarea.net/MediaInfo" },
 }
 
 const sampleTextResult = [
@@ -81,7 +68,6 @@ const sampleTextResult = [
   "Channels                                 : 6 channels",
   "Sampling rate                            : 48.0 kHz",
 ].join("\n")
-
 export const homeDemoFixture: HomeDemoFixture = {
   sourceUrl: "https://cdn.example.com/public/media/MediaPeek-Demo-Pack.zip#Demo-Showcase-Clip.mkv",
   inspectedAt: "2026-02-15T13:30:00Z",
@@ -92,9 +78,5 @@ export const homeDemoFixture: HomeDemoFixture = {
     { label: "Audio", value: "Dolby Atmos (E-AC-3 JOC)" },
     { label: "Duration", value: "2 min 14 s" },
   ],
-  results: {
-    object: sampleObjectResult,
-    json: JSON.stringify(sampleObjectResult, null, 2),
-    text: sampleTextResult,
-  },
+  results: { object: sampleObjectResult, json: JSON.stringify(sampleObjectResult, null, 2), text: sampleTextResult },
 }

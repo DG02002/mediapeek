@@ -1,89 +1,41 @@
-import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
+import type { AnalysisRequest } from "@mediapeek/shared/contracts/rpc"
 
-import { fetchMediaChunk } from "./fetch/media-fetch.server"
 import type { FetchDiagnostics } from "./fetch/media-fetch.server"
-import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
+import { fetchMediaChunk } from "./fetch/media-fetch.server"
 import type { MediaInfoDiagnostics } from "./mediainfo/mediainfo.server"
+import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
 
-export interface AnalysisExecutionInput {
-  readonly url: string
-  readonly formats: ReadonlyArray<AnalysisOutputId>
-  readonly cpuBudgetMs: number
-  readonly signal: AbortSignal
-  readonly reportProgress?: AnalyzeProgressReporter
+type Input = Pick<AnalysisRequest, "url" | "formats"> & {
+  signal: AbortSignal
+  cpuBudgetMs: number
+  reportProgress: AnalyzeProgressReporter
 }
-
-export interface AnalysisExecutionResult {
-  readonly fileSize?: number
-  readonly results: Record<string, string>
-  readonly diagnostics: {
-    readonly fetch: FetchDiagnostics
-    readonly analysis: MediaInfoDiagnostics
-  }
-  readonly resolvedFilename: string
-  readonly resolvedFilenameSource: string
-  readonly cpuBudgetRemainingMs: number
-}
-
-export interface AnalysisExecutionDependencies {
-  readonly fetchMediaChunk: typeof fetchMediaChunk
-  readonly analyzeMediaBuffer: typeof analyzeMediaBuffer
-}
-
-const defaultAnalysisExecutionDependencies: AnalysisExecutionDependencies = {
-  fetchMediaChunk,
-  analyzeMediaBuffer,
-}
-
-const createAnalysisExecutor =
-  (dependencies: AnalysisExecutionDependencies = defaultAnalysisExecutionDependencies) =>
-  async ({
-    url,
-    formats,
+export async function executeAnalysis({
+  url,
+  formats,
+  signal,
+  cpuBudgetMs,
+  reportProgress,
+}: Input): Promise<{
+  results: Record<string, string>
+  diagnostics: { fetch: FetchDiagnostics; analysis: MediaInfoDiagnostics }
+}> {
+  signal.throwIfAborted()
+  await reportProgress("request_received", "Analyzer Started", "Checking the source.")
+  const source = await fetchMediaChunk({ initialUrl: url, reportProgress, signal })
+  signal.throwIfAborted()
+  const { results, diagnostics } = await analyzeMediaBuffer({
+    fileBuffer: source.buffer,
+    fileSize: source.fileSize,
+    filename: source.filename,
+    filenameSource: source.filenameSource,
+    requestedFormats: formats,
     cpuBudgetMs,
-    signal,
+    archiveEntry: source.archiveEntry,
+    remoteReadChunk: source.byteSource?.readChunk,
     reportProgress,
-  }: AnalysisExecutionInput): Promise<AnalysisExecutionResult> => {
-    signal.throwIfAborted()
-    await reportProgress?.(
-      "request_received",
-      "Analyzer Started",
-      "The analyzer accepted the request and is beginning the source fetch."
-    )
-
-    const source = await dependencies.fetchMediaChunk({
-      initialUrl: url,
-      reportProgress,
-      signal,
-    })
-
-    signal.throwIfAborted()
-
-    const analysis = await dependencies.analyzeMediaBuffer({
-      fileBuffer: source.buffer,
-      fileSize: source.fileSize,
-      filename: source.filename,
-      filenameSource: source.filenameSource,
-      requestedFormats: formats,
-      cpuBudgetMs,
-      archiveEntry: source.archiveEntry,
-      remoteReadChunk: source.byteSource?.readChunk,
-      reportProgress,
-      signal,
-    })
-
-    return {
-      fileSize: source.fileSize,
-      results: analysis.results,
-      diagnostics: {
-        fetch: source.diagnostics,
-        analysis: analysis.diagnostics,
-      },
-      resolvedFilename: analysis.resolvedFilename,
-      resolvedFilenameSource: analysis.resolvedFilenameSource,
-      cpuBudgetRemainingMs: Math.max(0, cpuBudgetMs - analysis.diagnostics.totalAnalysisTimeMs),
-    }
-  }
-
-export const executeAnalysis = createAnalysisExecutor()
+    signal,
+  })
+  return { results, diagnostics: { fetch: source.diagnostics, analysis: diagnostics } }
+}

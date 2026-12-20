@@ -16,17 +16,12 @@ export const AudioStreamStructure = memo(function AudioStreamStructure({ track }
       ].filter(({ data }) => data.length > 0),
     [track.presentations, track.signalGroups]
   )
-
-  if (Object.keys(track.globalStructure).length === 0 && structures.length === 0) {
-    return null
-  }
-
+  if (Object.keys(track.globalStructure).length === 0 && structures.length === 0) return null
   return (
     <div className="mt-4 flex w-full flex-col gap-6">
       {Object.keys(track.globalStructure).length > 0 && (
         <StructureBlock data={track.globalStructure} label="Extra" depth={0} />
       )}
-
       {structures.map(({ key, data }) => (
         <StructureBlock key={key} data={data} label={`${key}s`} depth={0} />
       ))}

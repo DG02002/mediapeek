@@ -14,15 +14,10 @@ export function ReportsSection() {
   const { reports } = reportsSnapshot
   const [deleteTarget, setDeleteTarget] = useState<StoredReport | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-
   const handleDeleteConfirm = async () => {
-    if (!deleteTarget) {
-      return
-    }
-
+    if (!deleteTarget) return
     const report = deleteTarget
     setDeleteTarget(null)
-
     try {
       await reportStorageStore.delete(report.id)
       setMessage(`Deleted ${report.filename}.`)
@@ -30,7 +25,6 @@ export function ReportsSection() {
       setMessage(error instanceof Error ? error.message : "Unable to delete the report.")
     }
   }
-
   return (
     <section
       aria-labelledby={reports.length > 0 ? "recent-title" : undefined}
@@ -42,41 +36,29 @@ export function ReportsSection() {
           Recent
         </h2>
       )}
-
       {(message ?? reportsSnapshot.error) && (
         <p role="status" className="text-muted-foreground text-sm">
           {message ?? reportsSnapshot.error}
         </p>
       )}
-
       {reportsSnapshot.isLoading && reports.length === 0 && (
         <p className="text-muted-foreground text-sm">Loading your reports…</p>
       )}
-
       {reports.length > 0 && (
         <ol className="flex flex-col divide-y divide-border/70">
           {reports.map((report) => (
             <ReportRow
               key={report.id}
               report={report}
-              onOpen={() =>
-                void navigate({
-                  to: "/app/item/$itemId",
-                  params: { itemId: report.id },
-                })
-              }
+              onOpen={() => void navigate({ to: "/app/item/$itemId", params: { itemId: report.id } })}
               onCompare={() => {
-                void navigate({
-                  to: "/app/compare",
-                  search: { item: [report.id] },
-                })
+                void navigate({ to: "/app/compare", search: { item: [report.id] } })
               }}
               onDelete={() => setDeleteTarget(report)}
             />
           ))}
         </ol>
       )}
-
       <Modal open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title="Delete this report?">
         <p>{deleteTarget?.filename} will be removed from this browser. This cannot be undone.</p>
         <div className="flex justify-end gap-2">

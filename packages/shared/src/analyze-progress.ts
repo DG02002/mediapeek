@@ -16,15 +16,12 @@ const stages = [
   "analysis_started",
   "analysis_completed",
 ] as const
-
 export type AnalyzeProgressStage = (typeof stages)[number]
-
 export type AnalyzeProgressReporter = (
   stage: AnalyzeProgressStage,
   title: string,
   message: string
 ) => Promise<void> | void
-
 export type AnalyzeStreamProgressEvent = {
   type: "progress"
   requestId: string
@@ -32,15 +29,8 @@ export type AnalyzeStreamProgressEvent = {
   title: string
   message: string
 }
-export type AnalyzeStreamSuccessEvent = {
-  type: "success"
-  requestId: string
-} & Outputs
-export type AnalyzeStreamErrorEvent = {
-  type: "error"
-  requestId: string
-  error: AnalyzeError
-}
+export type AnalyzeStreamSuccessEvent = { type: "success"; requestId: string } & Outputs
+export type AnalyzeStreamErrorEvent = { type: "error"; requestId: string; error: AnalyzeError }
 export type AnalyzeStreamEvent = AnalyzeStreamProgressEvent | AnalyzeStreamSuccessEvent | AnalyzeStreamErrorEvent
 export function isStreamEvent(value: unknown): value is AnalyzeStreamEvent {
   if (!record(value) || !("requestId" in value) || !("type" in value) || typeof value.requestId !== "string") {

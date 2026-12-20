@@ -20,11 +20,7 @@ export function AnalysisWarningBanner({ warnings }: { warnings?: ReadonlyArray<A
       id: `${warning}-${String(index)}`,
       message: ANALYSIS_WARNING_COPY[warning],
     })) ?? []
-
-  if (messages.length === 0) {
-    return null
-  }
-
+  if (messages.length === 0) return null
   return (
     <div
       role="note"

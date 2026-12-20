@@ -41,16 +41,11 @@ describe("safeMediaFetch redirects", () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
-        new Response(new ReadableStream({ cancel }), {
-          status: 302,
-          headers: { location: "/next" },
-        })
+        new Response(new ReadableStream({ cancel }), { status: 302, headers: { location: "/next" } })
       )
       .mockResolvedValueOnce(new Response("media", { status: 200 }))
 
-    const response = await safeMediaFetch("https://example.com/start", {
-      headers: { range: "bytes=0-9" },
-    })
+    const response = await safeMediaFetch("https://example.com/start", { headers: { range: "bytes=0-9" } })
 
     expect(await response.text()).toBe("media")
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -66,10 +61,7 @@ describe("safeMediaFetch redirects", () => {
 
   it("rejects private redirects and missing locations", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(null, {
-        status: 302,
-        headers: { location: "http://127.0.0.1/admin" },
-      })
+      new Response(null, { status: 302, headers: { location: "http://127.0.0.1/admin" } })
     )
     await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/private, or reserved/)
     vi.restoreAllMocks()
@@ -217,11 +209,7 @@ describe("resolveSource", () => {
 
   it("leaves direct HTTP media targets unchanged", () => {
     const sourceUrl = "https://media.example.com/video.mp4?token=abc"
-    expect(resolveSource(sourceUrl)).toMatchObject({
-      status: "resolved",
-      provider: "direct",
-      targetUrl: sourceUrl,
-    })
+    expect(resolveSource(sourceUrl)).toMatchObject({ status: "resolved", provider: "direct", targetUrl: sourceUrl })
   })
 })
 
@@ -240,9 +228,7 @@ it("bounds redirect chains and cancels each intermediate response", async () => 
         })
       })
       try {
-        const response = safeMediaFetch("https://example.com/start", {
-          method: "HEAD",
-        })
+        const response = safeMediaFetch("https://example.com/start", { method: "HEAD" })
         if (statuses.length > 5) {
           await expect(response).rejects.toThrow(/Too many/)
         } else {

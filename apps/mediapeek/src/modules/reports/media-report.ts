@@ -27,10 +27,7 @@ interface MediaFileReport {
   readonly displayName: string
   readonly duration?: string
   readonly size?: string
-  readonly archive?: {
-    readonly name: string
-    readonly sizing: ArchiveSizingReport
-  }
+  readonly archive?: { readonly name: string; readonly sizing: ArchiveSizingReport }
 }
 
 export type VideoTrackReport = ReturnType<typeof toVideoTrackReport>
@@ -57,28 +54,20 @@ export interface MediaReport {
   readonly chapters: ReadonlyArray<ChapterReport>
   readonly accessibility: MediaAccessibilityReport
   readonly badges: ReadonlyArray<string>
-  readonly engine?: {
-    readonly name: string
-    readonly version: string
-    readonly url: string
-  }
+  readonly engine?: { readonly name: string; readonly version: string; readonly url: string }
 }
 
 export type MediaReportParseResult =
   | MediaReportParseSuccess
   | { readonly ok: false; readonly error: MediaReportParseError }
-
 interface MediaReportParseSuccess {
   readonly ok: true
   readonly report: MediaReport
 }
 
 type RawRecord = MediaStructureObject
-
 type RawValue = MediaStructureValue
-
 type NormalizedValue = RawValue | undefined
-
 interface MutableRawRecord {
   [key: string]: RawValue
 }
@@ -87,47 +76,29 @@ const normalizeValue = (value: RawValue): NormalizedValue => {
   if (isMediaStructureArray(value)) {
     return value.map(normalizeValue).filter((item): item is RawValue => item !== undefined && item !== "")
   }
-
-  if (!isMediaStructureRecord(value)) {
-    return value === "" ? undefined : value
-  }
-
-  if ("#value" in value) {
-    return normalizeValue(value["#value"])
-  }
-
+  if (!isMediaStructureRecord(value)) return value === "" ? undefined : value
+  if ("#value" in value) return normalizeValue(value["#value"])
   const normalized: MutableRawRecord = {}
-
   for (const [key, child] of Object.entries(value)) {
     const normalizedChild = normalizeValue(child)
-
     if (normalizedChild !== undefined && normalizedChild !== "") {
       normalized[key] = normalizedChild
     }
   }
-
   return normalized
 }
 
 const text = (record: RawRecord | MediaTrackJSON | undefined, ...keys: Array<string>) => {
   for (const key of keys) {
     const value = record?.[key]
-
-    if (isMediaStructureString(value) && value.trim()) {
-      return value
-    }
-
-    if (isMediaStructureNumber(value) && Number.isFinite(value)) {
-      return String(value)
-    }
+    if (isMediaStructureString(value) && value.trim()) return value
+    if (isMediaStructureNumber(value) && Number.isFinite(value)) return String(value)
   }
-
   return undefined
 }
 
 const trackKey = (kind: string, track: MediaTrackJSON, index: number) =>
   `${kind}:${text(track, "@typeorder", "ID", "UniqueID") ?? String(index + 1)}`
-
 const format = (track: MediaTrackJSON) => ({
   name: text(track, "Format"),
   info: text(track, "Format_Info", "Format/Info"),
@@ -136,12 +107,9 @@ const format = (track: MediaTrackJSON) => ({
 })
 
 const language = (track: MediaTrackJSON) => text(track, "Language_String", "Language") ?? "Unknown"
-
 const yes = (track: MediaTrackJSON, key: string) => text(track, key)?.toLowerCase() === "yes"
-
 const audioStructure = (track: MediaTrackJSON) => {
   const extra = isMediaStructureRecord(track.extra) ? track.extra : {}
-
   const globalKeys = [
     "SignalGroupCount",
     "DrcSets_Count",
@@ -153,56 +121,28 @@ const audioStructure = (track: MediaTrackJSON) => {
     "ChannelMode",
     "BedChannelConfiguration",
   ]
-
   const globalStructure = Object.fromEntries(
     globalKeys.flatMap((key) => (!Object.hasOwn(extra, key) ? [] : [[key, extra[key]]]))
   )
-
   const presentations = isMediaStructureArray(extra.Presentation) ? extra.Presentation : []
-
   const signalGroups = isMediaStructureArray(extra.SignalGroup) ? extra.SignalGroup : []
-
   const dynamicObjectCount = Number(text(extra, "NumberOfDynamicObjects") ?? 0)
   let signalObjectCount = 0
-
   for (const group of signalGroups) {
-    if (!isMediaStructureRecord(group) || text(group, "Type") !== "Object") {
-      continue
-    }
-
+    if (!isMediaStructureRecord(group) || text(group, "Type") !== "Object") continue
     signalObjectCount += Number(text(group, "NumberOfObjects") ?? 0)
   }
-
-  return {
-    extra,
-    globalStructure,
-    presentations,
-    signalGroups,
-    objectCount: dynamicObjectCount || signalObjectCount,
-  }
+  return { extra, globalStructure, presentations, signalGroups, objectCount: dynamicObjectCount || signalObjectCount }
 }
 
 const parseChapters = (track: MediaTrackJSON | undefined): Array<ChapterReport> => {
   const extra = isMediaStructureRecord(track?.extra) ? track.extra : undefined
-
-  if (!extra) {
-    return []
-  }
-
+  if (!extra) return []
   return Object.entries(extra)
     .flatMap(([key, value]) => {
       const match = /^_(\d{2})_(\d{2})_(\d{2})_(\d{3})$/.exec(key)
-
-      if (!match || !isMediaStructureString(value)) {
-        return []
-      }
-
-      return [
-        {
-          time: `${match[1]}:${match[2]}:${match[3]}.${match[4]}`,
-          name: value.replace(/^[a-z]{2}:/, ""),
-        },
-      ]
+      if (!match || !isMediaStructureString(value)) return []
+      return [{ time: `${match[1]}:${match[2]}:${match[3]}.${match[4]}`, name: value.replace(/^[a-z]{2}:/, "") }]
     })
     .toSorted((first, second) => first.time.localeCompare(second.time))
 }
@@ -210,7 +150,6 @@ const parseChapters = (track: MediaTrackJSON | undefined): Array<ChapterReport> 
 const basename = (sourceUrl: string) => {
   try {
     const { pathname } = new URL(sourceUrl)
-
     return decodeURIComponent(pathname.split("/").pop() ?? "") || "Unknown"
   } catch {
     return "Unknown"
@@ -219,24 +158,18 @@ const basename = (sourceUrl: string) => {
 
 const displayName = (value: string | undefined, sourceUrl: string) => {
   const name = value?.split("/").pop()?.split("\\").pop() ?? value
-
   return name && isValidFilename(name) ? name : basename(sourceUrl)
 }
 
 const createFileReport = (general: MediaTrackJSON | undefined, sourceUrl: string): MediaFileReport => {
   const archiveName = text(general, "Archive_Name")
   const archiveStatus = text(general, "Archive_Sizing_Status")
-
   const fileBase = {
     displayName: displayName(text(general, "CompleteName", "File_Name"), sourceUrl),
     duration: text(general, "Duration_String", "Duration/String", "Duration"),
     size: text(general, "FileSize_String", "FileSize/String", "FileSize"),
   }
-
-  if (!archiveName) {
-    return fileBase
-  }
-
+  if (!archiveName) return fileBase
   const archiveSizingSource = (["zip-local-header", "zip-central-directory", "tar-header", "unknown"] as const).find(
     (value) => value === text(general, "Archive_Sizing_Source")
   )
@@ -258,7 +191,6 @@ const toAudioTrackReport = (track: MediaTrackJSON, index: number) => {
   const trackLanguage = language(track)
   const title = text(track, "Title")
   const displayTitle = cleanAudioTrackTitle(title, track, trackLanguage)
-
   return {
     displayTitle: displayTitle ?? undefined,
     key: trackKey("audio", track, index),
@@ -318,7 +250,6 @@ const toSubtitleTrackReport = (track: MediaTrackJSON, index: number) => {
   const trackLanguage = language(track)
   const title = text(track, "Title")
   const displayTitle = cleanSubtitleTrackTitle(title, track, trackLanguage)
-
   return {
     displayTitle: displayTitle ?? undefined,
     key: trackKey("subtitle", track, index),
@@ -404,11 +335,9 @@ const createContainerReport = (general: MediaTrackJSON) => ({
 
 const createEngineReport = (document: RawRecord) => {
   const library = isMediaStructureRecord(document.creatingLibrary) ? document.creatingLibrary : undefined
-
   const name = text(library, "name")
   const version = text(library, "version")
   const url = text(library, "url")
-
   return name && version && url ? { name, version, url } : undefined
 }
 
@@ -418,13 +347,9 @@ const createMediaReport = (
   sourceUrl: string
 ): MediaReportParseSuccess => {
   const tracks = groupTrackRecords(records)
-
   const accessibility = getAccessibilityFeatures(tracks.audios, tracks.subtitles, tracks.general)
-
   const container = tracks.general ? createContainerReport(tracks.general) : undefined
-
   const engine = createEngineReport(document)
-
   const report = {
     file: createFileReport(tracks.general, sourceUrl),
     videos: tracks.videos.map(toVideoTrackReport),
@@ -443,67 +368,33 @@ const createMediaReport = (
       generalTrack: tracks.general,
     }),
   }
-
-  if (container && engine) {
-    return { ok: true, report: { ...report, container, engine } }
-  }
-
-  if (container) {
-    return { ok: true, report: { ...report, container } }
-  }
-
-  if (engine) {
-    return { ok: true, report: { ...report, engine } }
-  }
-
+  if (container && engine) return { ok: true, report: { ...report, container, engine } }
+  if (container) return { ok: true, report: { ...report, container } }
+  if (engine) return { ok: true, report: { ...report, engine } }
   return { ok: true, report }
 }
 
 const invalidDocument = (): MediaReportParseResult => ({
   ok: false,
-  error: {
-    code: "invalid-document",
-    message: "Analysis JSON does not contain media tracks.",
-  },
+  error: { code: "invalid-document", message: "Analysis JSON does not contain media tracks." },
 })
 
 export const parseMediaReport = ({ json, sourceUrl }: { json: string; sourceUrl: string }): MediaReportParseResult => {
   if (!json.trim()) {
-    return {
-      ok: false,
-      error: {
-        code: "missing-json",
-        message: "No JSON analysis is available.",
-      },
-    }
+    return { ok: false, error: { code: "missing-json", message: "No JSON analysis is available." } }
   }
-
   let parsedJson: unknown
-
   try {
     parsedJson = JSON.parse(json)
   } catch {
-    return {
-      ok: false,
-      error: { code: "invalid-json", message: "Analysis JSON is malformed." },
-    }
+    return { ok: false, error: { code: "invalid-json", message: "Analysis JSON is malformed." } }
   }
-
-  if (!isMediaStructureValue(parsedJson)) {
-    return invalidDocument()
-  }
+  if (!isMediaStructureValue(parsedJson)) return invalidDocument()
   const document = normalizeValue(parsedJson)
-  if (!isMediaStructureRecord(document)) {
-    return invalidDocument()
-  }
-
+  if (!isMediaStructureRecord(document)) return invalidDocument()
   const media = isMediaStructureRecord(document.media) ? document.media : null
   const tracks = media?.track
-
-  if (!isMediaStructureArray(tracks)) {
-    return invalidDocument()
-  }
-
+  if (!isMediaStructureArray(tracks)) return invalidDocument()
   const records = tracks.filter(
     (track): track is typeof track & MediaTrackJSON =>
       isMediaStructureRecord(track) &&

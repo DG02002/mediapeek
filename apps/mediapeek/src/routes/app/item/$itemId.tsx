@@ -27,9 +27,7 @@ const RecentReportsLink = () => (
 
 const useAnalysisSessionSnapshot = (session: AnalysisSession) => {
   const subscribe = useCallback((listener: () => void) => session.subscribe(listener), [session])
-
   const getSnapshot = useCallback(() => session.getSnapshot(), [session])
-
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
@@ -38,16 +36,11 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
   const { itemId } = Route.useParams()
   const navigate = useNavigate()
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
-
   const session = useMemo(() => createBrowserAnalysisSession({ initialAnalysis: analysis }), [analysis])
-
   useEffect(() => () => session.cancel(), [session])
-
   const sessionSnapshot = useAnalysisSessionSnapshot(session)
   const turnstile = useTurnstileVerification()
-
   const currentAnalysis = sessionSnapshot.phase === "ready" ? sessionSnapshot.analysis : analysis
-
   return (
     <section className="flex w-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -58,11 +51,7 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
           requestTurnstileToken={turnstile.requestToken}
           onSaved={(report) => {
             queue.remove(itemId)
-            void navigate({
-              to: "/app/item/$itemId",
-              params: { itemId: report.id },
-              replace: true,
-            })
+            void navigate({ to: "/app/item/$itemId", params: { itemId: report.id }, replace: true })
           }}
         />
       </div>
@@ -98,11 +87,9 @@ const AnalysisProgressPage = ({
   readonly onCancel: () => void
 }) => {
   const title = isActive ? (item.progress?.title ?? "Analyzing media") : "Waiting for the current analysis to finish"
-
   const message = isActive
     ? (item.progress?.message ?? "Connecting to the analyzer.")
     : "Your analysis will start shortly."
-
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <RecentReportsLink />
@@ -123,11 +110,9 @@ const AnalysisProgressPage = ({
 
 const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => {
   const { queue, requestTurnstileToken: requestQueueTurnstileToken } = useAnalysisQueue()
-
   const navigate = useNavigate()
   const [retryError, setRetryError] = useState<string | null>(null)
   const turnstile = useTurnstileVerification()
-
   const retry = async () => {
     const result = queue.retry(item.id, undefined, requestQueueTurnstileToken)
     if (result.kind === "error") {
@@ -136,7 +121,6 @@ const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => 
       setRetryError(null)
     }
   }
-
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <RecentReportsLink />
@@ -184,13 +168,7 @@ const UnavailableReportPage = () => (
     <p className="text-muted-foreground text-sm">
       This analysis is no longer active and no saved report matches this URL.
     </p>
-    <Link
-      to="/app"
-      className={buttonVariants({
-        variant: "outline",
-        className: "self-start",
-      })}
-    >
+    <Link to="/app" className={buttonVariants({ variant: "outline", className: "self-start" })}>
       <Icon icon={ArrowLeft01Icon} size={16} />
       Back to MediaPeek
     </Link>
@@ -206,21 +184,15 @@ const AppItemRouteContent = ({
 }) => {
   const navigate = useNavigate()
   const { queue, snapshot } = useAnalysisQueue()
-
   const queueItem = snapshot.items.find((item) => item.id === itemId)
-
   const storedReport = storedReports.reports.find((report) => report.id === itemId)
-
   const activeItem = snapshot.items.find((item) => item.id === snapshot.activeItemId)
-
   if (queueItem?.status === "done" && queueItem.analysis) {
     return <AnalysisResultPage key={queueItem.id} analysis={queueItem.analysis} />
   }
-
   if (storedReport) {
     return <StoredReportPage key={storedReport.id} report={storedReport} />
   }
-
   if (queueItem?.status === "queued" || queueItem?.status === "analyzing") {
     return (
       <AnalysisProgressPage
@@ -233,22 +205,14 @@ const AppItemRouteContent = ({
       />
     )
   }
-
-  if (queueItem?.status === "error") {
-    return <AnalysisFailurePage item={queueItem} />
-  }
-
-  if (storedReports.isLoading) {
-    return <MediaSkeleton />
-  }
-
+  if (queueItem?.status === "error") return <AnalysisFailurePage item={queueItem} />
+  if (storedReports.isLoading) return <MediaSkeleton />
   return <UnavailableReportPage />
 }
 
 function AppItemPage() {
   const { itemId } = Route.useParams()
   const storedReports = useStoredReports()
-
   return <AppItemRouteContent itemId={itemId} storedReports={storedReports} />
 }
 

@@ -15,7 +15,6 @@ export function StoredReportView({ report }: { report: StoredReport }) {
       }),
     [report]
   )
-
   return (
     <MediaView
       data={report.outputs}

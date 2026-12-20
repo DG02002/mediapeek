@@ -15,7 +15,6 @@ interface MediaReportExportProps {
 export const MediaReportExport = memo(
   forwardRef<HTMLDivElement, MediaReportExportProps>(({ report, showOriginalTitles, theme }, ref) => {
     const { file, badges } = report
-
     return (
       <div
         ref={ref}
@@ -40,7 +39,6 @@ export const MediaReportExport = memo(
             )}
             <h1 className="text-3xl font-bold tracking-tight break-all">{file.displayName}</h1>
           </div>
-
           <div className="flex items-start justify-between gap-8">
             <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
               {file.duration && <span>{file.duration}</span>}
@@ -55,7 +53,6 @@ export const MediaReportExport = memo(
             )}
           </div>
         </header>
-
         <MediaReportSections report={report} showOriginalTitles={showOriginalTitles} className="space-y-8" />
       </div>
     )

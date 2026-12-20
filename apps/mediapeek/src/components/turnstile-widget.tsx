@@ -17,9 +17,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
   ({ siteKey, onVerify, onError, onExpire }, ref) => {
     const containerRef = useRef<HTMLDivElement>(null)
     const widgetIdRef = useRef<string | null>(null)
-
     const [isVerified, setIsVerified] = useState(false)
-
     const verify = useEffectEvent(onVerify)
     const fail = useEffectEvent(onError)
     const expire = useEffectEvent(() => onExpire?.())
@@ -33,17 +31,13 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     }))
     useEffect(() => {
       const container = containerRef.current
-      if (!container) {
-        return
-      }
+      if (!container) return
       let active = true
       const existing = document.querySelector<HTMLScriptElement>("#turnstile-script")
       const script = existing ?? document.createElement("script")
       const timeout = window.setTimeout(error, TURNSTILE_SCRIPT_LOAD_TIMEOUT_MS)
       function error() {
-        if (!active) {
-          return
-        }
+        if (!active) return
         active = false
         window.clearTimeout(timeout)
         if (!window.turnstile) {
@@ -52,9 +46,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
         fail()
       }
       function render() {
-        if (!active) {
-          return
-        }
+        if (!active) return
         window.clearTimeout(timeout)
         if (!window.turnstile || !container) {
           error()

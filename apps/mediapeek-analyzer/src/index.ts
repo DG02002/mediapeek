@@ -11,44 +11,22 @@ import {
   UpstreamFetchError,
   RateLimitedError,
   CpuBudgetExceededError,
-  DiagnosticsError,
 } from "./fetch/error-utils"
 
-function failure(cause: unknown): AnalyzeError {
-  const error = cause instanceof DiagnosticsError ? cause.cause : cause
+function failure(error: unknown): AnalyzeError {
   if (error instanceof ValidationFailureError) {
-    return {
-      code: "VALIDATION_FAILED",
-      message: error.message,
-      retryable: false,
-    }
+    return { code: "VALIDATION_FAILED", message: error.message, retryable: false }
   }
   if (error instanceof RateLimitedError) {
-    return {
-      code: "RATE_LIMITED",
-      message: "The source is rate limiting requests.",
-      retryable: true,
-    }
+    return { code: "RATE_LIMITED", message: "The source is rate limiting requests.", retryable: true }
   }
   if (error instanceof CpuBudgetExceededError) {
-    return {
-      code: "CPU_BUDGET_EXCEEDED",
-      message: "Analysis timed out.",
-      retryable: true,
-    }
+    return { code: "CPU_BUDGET_EXCEEDED", message: "Analysis timed out.", retryable: true }
   }
   if (error instanceof UpstreamFetchError) {
-    return {
-      code: "UPSTREAM_FETCH_FAILED",
-      message: error.message,
-      retryable: true,
-    }
+    return { code: "UPSTREAM_FETCH_FAILED", message: error.message, retryable: true }
   }
-  return {
-    code: "INTERNAL_ERROR",
-    message: "Unable to analyze this file.",
-    retryable: false,
-  }
+  return { code: "INTERNAL_ERROR", message: "Unable to analyze this file.", retryable: false }
 }
 
 export default class AnalyzerService extends WorkerEntrypoint {

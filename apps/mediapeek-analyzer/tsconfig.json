@@ -2,10 +2,7 @@
   "extends": "@mediapeek/config-typescript/base",
   "compilerOptions": {
     "types": ["vitest/globals", "@cloudflare/vitest-plugin/types", "vite/client", "node", "@cloudflare/workers-types"],
-    "paths": {
-      "~/*": ["./src/*"],
-      "@mediapeek/shared/*": ["../../packages/shared/src/*"]
-    },
+    "paths": { "~/*": ["./src/*"], "@mediapeek/shared/*": ["../../packages/shared/src/*"] },
     "target": "ES2024",
     "module": "ESNext",
     "lib": ["ESNext"],

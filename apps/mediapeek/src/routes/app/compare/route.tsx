@@ -10,13 +10,8 @@ function AppComparePage() {
   const { item: itemIds } = Route.useSearch()
   const navigate = useNavigate()
   const reportsSnapshot = useStoredReports()
-
   const baseReport = reportsSnapshot.reports.find((report) => report.id === itemIds[0])
-
-  if (reportsSnapshot.isLoading) {
-    return <MediaSkeleton />
-  }
-
+  if (reportsSnapshot.isLoading) return <MediaSkeleton />
   if (!baseReport) {
     return (
       <section className="mx-auto flex w-full max-w-3xl flex-col gap-4">
@@ -24,19 +19,12 @@ function AppComparePage() {
         <p className="text-muted-foreground text-sm">
           Select Compare from a saved report’s menu to start a comparison.
         </p>
-        <Link
-          to="/app"
-          className={buttonVariants({
-            variant: "outline",
-            className: "self-start",
-          })}
-        >
+        <Link to="/app" className={buttonVariants({ variant: "outline", className: "self-start" })}>
           Recent reports
         </Link>
       </section>
     )
   }
-
   return (
     <ReportCompare
       baseReport={baseReport}

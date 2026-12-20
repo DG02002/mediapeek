@@ -1,9 +1,7 @@
 import { Skeleton } from "~/components/controls"
 
 const videoFieldKeys = ["video-field-one", "video-field-two", "video-field-three", "video-field-four"]
-
 const audioTrackKeys = ["audio-track-one", "audio-track-two"]
-
 export function MediaSkeleton() {
   return (
     <div className="mt-8 w-full space-y-6 pb-20">
@@ -23,7 +21,6 @@ export function MediaSkeleton() {
         </div>
         <Skeleton className="h-px w-full" />{" "}
       </div>
-
       <div className="space-y-4">
         <Skeleton className="h-6 w-16" />{" "}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -35,7 +32,6 @@ export function MediaSkeleton() {
         </div>
         <Skeleton className="h-px w-full" />
       </div>
-
       <div className="space-y-4">
         <Skeleton className="h-6 w-16" />
         <div className="space-y-3">

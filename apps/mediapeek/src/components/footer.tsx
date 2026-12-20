@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
 const CURRENT_YEAR = new Date().getFullYear()
-
 const policyLinks = [
   { label: "Terms", to: "/terms" },
   { label: "Privacy", to: "/privacy" },
@@ -9,7 +8,6 @@ const policyLinks = [
   { label: "Usage", to: "/usage" },
   { label: "Open-source licenses", to: "/licenses" },
 ] as const
-
 export function Footer() {
   return (
     <footer className="border-t">

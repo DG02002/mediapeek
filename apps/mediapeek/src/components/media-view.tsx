@@ -18,7 +18,6 @@ import { MediaReportSections } from "./media-view/media-report-sections"
 import { useMediaPngExport } from "./media-view/use-media-png-export"
 
 type MediaViewData = Partial<Record<string, string>>
-
 interface MediaViewProps {
   data: MediaViewData
   url: string
@@ -39,9 +38,7 @@ function TextOutput({
   const [full, setFull] = useState(false)
   const output = data.text ?? text
   useEffect(() => {
-    if (!allowLazyTextOutput || output !== undefined || error !== undefined) {
-      return
-    }
+    if (!allowLazyTextOutput || output !== undefined || error !== undefined) return
     const lifetime = new AbortController()
     void session.output("text", requestTurnstileToken).then(
       (value) => {
@@ -136,7 +133,6 @@ export function MediaView(props: MediaViewProps) {
   const { handleExportPng, isExportingPng, mediaReportExportRef, exportTheme } = useMediaPngExport(
     parsedReport.ok ? parsedReport.report.file.displayName : "Unknown"
   )
-
   if (!parsedReport.ok) {
     return (
       <div role="alert" className="text-destructive rounded-lg border border-destructive/25 bg-destructive/10 p-4">
@@ -149,9 +145,7 @@ export function MediaView(props: MediaViewProps) {
       </div>
     )
   }
-
   const { report } = parsedReport
-
   return (
     <div ref={containerRef} className="animate-in fade-in mx-auto w-full max-w-5xl space-y-6 pb-20">
       <AnalysisWarningBanner warnings={warnings} />
@@ -170,7 +164,6 @@ export function MediaView(props: MediaViewProps) {
           isExportingPng={isExportingPng}
         />
       )}
-
       {isTextView ? (
         <TextOutput {...props} session={session} />
       ) : (
@@ -180,7 +173,6 @@ export function MediaView(props: MediaViewProps) {
           className="animate-in fade-in space-y-6 duration-300"
         />
       )}
-
       {report.container && exportTheme && (
         <MediaReportExport
           theme={exportTheme}

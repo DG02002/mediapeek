@@ -1,134 +1,32 @@
-import { memo, useMemo } from "react"
-import type { ReactNode } from "react"
-
 import { cleanBitrateString, cleanMetadataString } from "~/lib/formatters"
 import type { AudioTrackReport } from "~/modules/reports/media-report"
 
-import { MediaDetailItem } from "./media-detail-item"
+import { Details, profile } from "./media-detail-item"
 
-interface AudioTechDetailsProps {
-  track: AudioTrackReport
-}
-
-interface DetailItem {
-  label: string
-  value: string | ReactNode | undefined
-  sub?: string
-}
-
-export const AudioTechDetails = memo(function AudioTechDetails({ track }: AudioTechDetailsProps) {
-  const details: Array<DetailItem> = useMemo(() => {
-    return [
-      {
-        label: "Format",
-        value: track.formatText ?? track.formatCommercial ?? track.formatName,
-      },
-      {
-        label: "Format Settings",
-        value: [track.formatEndianness, track.formatSign].filter(Boolean).join(" / "),
-      },
-      {
-        label: "Format Profile",
-        value: [
-          track.formatProfile,
-          track.formatLevel && `@L${track.formatLevel}`,
-          track.formatTier && `@${track.formatTier}`,
-        ]
-          .filter(Boolean)
-          .join(""),
-      },
-      {
-        label: "Format Mode",
-        value: track.formatMode,
-      },
-      {
-        label: "Bitrate",
-        value: cleanBitrateString(track.bitrate ?? track.maximumBitrate ?? ""),
-
-        sub: track.bitrateModeText ?? track.bitrateMode,
-      },
-      {
-        label: "Sample Rate",
-
-        value: track.samplingRateText ?? (track.samplingRate ? `${track.samplingRate} Hz` : undefined),
-      },
-      {
-        label: "Bit Depth",
-        value: track.bitDepthText ?? (track.bitDepth ? `${track.bitDepth}-bit` : undefined),
-      },
-      {
-        label: "Delay",
-        value: (() => {
-          const d = track.delay
-          const sd = track.sourceDelay
-
-          if (d && d !== "0" && d !== "0.000") {
-            return `${d}ms`
-          }
-
-          if (sd && sd !== "0" && sd !== "0.000") {
-            return `${sd}ms`
-          }
-
-          return undefined
-        })(),
-        sub: (() => {
-          const d = track.delay
-          const sd = track.sourceDelay
-
-          if ((!d || d === "0" || d === "0.000") && sd && sd !== "0" && sd !== "0.000") {
-            return track.sourceDelaySource
-          }
-
-          return undefined
-        })(),
-      },
-      {
-        label: "Dialogue Intelligence",
-        value: track.dialogueNormalization,
-      },
-      {
-        label: "Compression",
-
-        value: track.compressionModeText ?? cleanMetadataString(track.compressionMode),
-      },
-      {
-        label: "Encoded Library",
-
-        value: track.encodedLibraryText ?? track.encodedLibrary,
-      },
-      {
-        label: "Service Kind",
-
-        value: track.serviceKindText ?? track.serviceKind,
-      },
-      {
-        label: "Codec Configuration Box",
-        value: track.codecConfigurationBox,
-      },
-    ].filter((item) => item.value)
-  }, [track])
-
-  if (details.length === 0) {
-    return null
-  }
-
+export function AudioTechDetails({ track }: { track: AudioTrackReport }) {
+  const delay = [track.delay, track.sourceDelay].find((value) => value && value !== "0" && value !== "0.000")
   return (
-    <div className="grid grid-cols-2 gap-x-2 gap-y-3 md:grid-cols-4 md:gap-4">
-      {details.map((item, idx) => (
-        <MediaDetailItem
-          key={`${item.label}-${String(idx)}`}
-          label={item.label}
-          value={
-            <>
-              {item.value}
-              {item.sub && (
-                <span className="text-muted-foreground/60 ml-1.5 font-sans text-xs font-normal">{item.sub}</span>
-              )}
-            </>
-          }
-        />
-      ))}
-    </div>
+    <Details
+      className="grid grid-cols-2 gap-x-2 gap-y-3 md:grid-cols-4 md:gap-4"
+      rows={[
+        ["Format", track.formatText ?? track.formatCommercial ?? track.formatName],
+        ["Format Settings", [track.formatEndianness, track.formatSign].filter(Boolean).join(" / ")],
+        ["Format Profile", profile(track)],
+        ["Format Mode", track.formatMode],
+        [
+          "Bitrate",
+          cleanBitrateString(track.bitrate ?? track.maximumBitrate ?? ""),
+          track.bitrateModeText ?? track.bitrateMode,
+        ],
+        ["Sample Rate", track.samplingRateText ?? (track.samplingRate && track.samplingRate + " Hz")],
+        ["Bit Depth", track.bitDepthText ?? (track.bitDepth && track.bitDepth + "-bit")],
+        ["Delay", delay && delay + "ms", delay && delay !== track.delay && track.sourceDelaySource],
+        ["Dialogue Intelligence", track.dialogueNormalization],
+        ["Compression", track.compressionModeText ?? cleanMetadataString(track.compressionMode)],
+        ["Encoded Library", track.encodedLibraryText ?? track.encodedLibrary],
+        ["Service Kind", track.serviceKindText ?? track.serviceKind],
+        ["Codec Configuration Box", track.codecConfigurationBox],
+      ]}
+    />
   )
-})
+}

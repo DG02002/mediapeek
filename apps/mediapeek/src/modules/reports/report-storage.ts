@@ -1,10 +1,10 @@
 import type { AnalysisOutputResults } from "@mediapeek/shared/analysis-output-formats"
 import { record, validWarnings } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
+
 const DATABASE_NAME = "mediapeek"
 const DATABASE_VERSION = 1
 const REPORT_STORE_NAME = "reports"
-
 export interface StoredReport {
   id: string
   sourceUrl: string
@@ -14,7 +14,6 @@ export interface StoredReport {
   warnings?: ReadonlyArray<AnalyzeWarningCode>
 }
 type NewStoredReport = Omit<StoredReport, "id">
-
 export interface StoredReportsSnapshot {
   readonly reports: ReadonlyArray<StoredReport>
   readonly isLoading: boolean
@@ -30,98 +29,49 @@ export interface StoredReportsStore {
   delete: (id: string) => Promise<void>
 }
 
-const openReportDatabase = () =>
-  new Promise<IDBDatabase>((resolve, reject) => {
+let connection: Promise<IDBDatabase> | undefined
+function openDatabase() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
-
     let blocked = false
-    request.addEventListener("blocked", () => {
+    request.onblocked = () => {
       blocked = true
       reject(new Error("Close other MediaPeek tabs and reopen saved reports."))
-    })
-    request.addEventListener("upgradeneeded", () => {
-      const database = request.result
-
-      if (!database.objectStoreNames.contains(REPORT_STORE_NAME)) {
-        const reports = database.createObjectStore(REPORT_STORE_NAME, {
-          keyPath: "id",
-        })
-
-        reports.createIndex("analyzedAt", "analyzedAt", { unique: false })
+    }
+    request.onupgradeneeded = () => {
+      const db = request.result
+      if (!db.objectStoreNames.contains(REPORT_STORE_NAME)) {
+        db.createObjectStore(REPORT_STORE_NAME, { keyPath: "id" }).createIndex("analyzedAt", "analyzedAt")
       }
-    })
-
-    request.addEventListener("error", () => reject(request.error ?? new Error("Unable to open saved reports.")), {
-      once: true,
-    })
-
-    request.addEventListener(
-      "success",
-      () => {
-        const database = request.result
-        if (blocked) {
-          database.close()
-          return
-        }
-        const reset = () => {
-          database.close()
-          connection = undefined
-        }
-        database.addEventListener("versionchange", reset)
-        database.addEventListener("close", reset)
-        resolve(database)
-      },
-      { once: true }
-    )
+    }
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const db = request.result
+      if (blocked) {
+        db.close()
+        return
+      }
+      db.onclose = db.onversionchange = () => {
+        db.close()
+        connection = undefined
+      }
+      resolve(db)
+    }
   })
-let connection: Promise<IDBDatabase> | undefined
-const waitForRequest = <Value>(request: IDBRequest<Value>) =>
-  new Promise<Value>((resolve, reject) => {
-    request.addEventListener("success", () => resolve(request.result), {
-      once: true,
-    })
-    request.addEventListener("error", () => reject(request.error ?? new Error("The report storage request failed.")), {
-      once: true,
-    })
-  })
-
-const waitForTransaction = (transaction: IDBTransaction) =>
-  new Promise<void>((resolve, reject) => {
-    transaction.addEventListener("complete", () => resolve(), { once: true })
-    transaction.addEventListener(
-      "abort",
-      () => reject(transaction.error ?? new Error("Saving the report was aborted.")),
-      { once: true }
-    )
-    transaction.addEventListener("error", () => reject(transaction.error ?? new Error("Unable to save the report.")), {
-      once: true,
-    })
-  })
-
-const withReportStore = async <Value>(
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => Promise<Value>
-): Promise<Value> => {
-  connection ??= openReportDatabase().catch((error: unknown) => {
+}
+async function transact<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>) {
+  connection ??= openDatabase().catch((error: unknown) => {
     connection = undefined
     throw error
   })
-  const database = await connection
-  const transaction = database.transaction(REPORT_STORE_NAME, mode)
-  const completed = waitForTransaction(transaction)
-
-  try {
-    const value = await run(transaction.objectStore(REPORT_STORE_NAME))
-    await completed
-
-    return value
-  } catch (error) {
-    await completed.catch(() => undefined)
-
-    throw error
-  }
+  const db = await connection
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction(REPORT_STORE_NAME, mode)
+    const request = run(tx.objectStore(REPORT_STORE_NAME))
+    tx.oncomplete = () => resolve(request.result)
+    tx.onabort = () => reject(tx.error ?? new Error("Report storage transaction aborted."))
+  })
 }
-
 function validReport(value: unknown): value is StoredReport {
   return (
     record(value) &&
@@ -139,107 +89,52 @@ function validReport(value: unknown): value is StoredReport {
     (!("warnings" in value) || validWarnings(value.warnings))
   )
 }
-const readReports = async (): Promise<ReadonlyArray<StoredReport>> =>
-  withReportStore("readonly", async (store) => {
-    const values = await waitForRequest<Array<unknown>>(store.getAll())
-
-    return values.filter(validReport).toSorted((first, second) => second.analyzedAt.localeCompare(first.analyzedAt))
-  })
-
-const saveReportToDatabase = async (report: NewStoredReport): Promise<StoredReport> => {
-  const stored: StoredReport = {
-    ...report,
-    id: crypto.randomUUID(),
-  }
-
-  return withReportStore("readwrite", async (store) => {
-    await waitForRequest(store.add(stored))
-
-    return stored
-  })
-}
-
-const deleteReportFromDatabase = async (id: string): Promise<void> =>
-  withReportStore("readwrite", async (store) => {
-    await waitForRequest(store.delete(id))
-  })
-
-const SERVER_SNAPSHOT: StoredReportsSnapshot = {
-  reports: [],
-  isLoading: true,
-  error: null,
-}
-
+const SERVER_SNAPSHOT: StoredReportsSnapshot = { reports: [], isLoading: true, error: null }
 const toStorageErrorMessage = (cause: unknown) =>
   cause instanceof Error ? cause.message : "Unable to read saved reports."
-
 let snapshot = SERVER_SNAPSHOT
 let latestListRequest = 0
 const listeners = new Set<() => void>()
-
-const publish = (nextSnapshot: StoredReportsSnapshot) => {
-  snapshot = nextSnapshot
-
+function publish(reports: ReadonlyArray<StoredReport>, error: string | null = null) {
+  snapshot = { reports, isLoading: false, error }
   for (const listener of listeners) {
     listener()
   }
 }
-
-const list = async () => {
-  const requestId = ++latestListRequest
-  publish({ ...snapshot, error: null })
-
+const newestFirst = (a: StoredReport, b: StoredReport) => b.analyzedAt.localeCompare(a.analyzedAt)
+async function list() {
+  const id = ++latestListRequest
   try {
-    const reports = await readReports()
-
-    if (requestId === latestListRequest) {
-      publish({ reports, isLoading: false, error: null })
+    const rows: Array<unknown> = await transact("readonly", (store) => store.getAll())
+    if (id === latestListRequest) {
+      publish(rows.filter(validReport).sort(newestFirst))
     }
   } catch (error) {
-    if (requestId === latestListRequest) {
-      publish({
-        ...snapshot,
-        isLoading: false,
-        error: toStorageErrorMessage(error),
-      })
+    if (id === latestListRequest) {
+      publish(snapshot.reports, toStorageErrorMessage(error))
     }
   }
 }
-
-const save = async (report: NewStoredReport) => {
+async function save(report: NewStoredReport) {
   if (snapshot.isLoading || snapshot.error) {
     await list()
   }
-  const stored = await saveReportToDatabase(report)
-
+  const stored = { ...report, id: crypto.randomUUID() }
+  await transact("readwrite", (store) => store.add(stored))
   latestListRequest++
-  publish({
-    reports: [stored, ...snapshot.reports.filter((report) => report.id !== stored.id)].sort((first, second) =>
-      second.analyzedAt.localeCompare(first.analyzedAt)
-    ),
-    isLoading: false,
-    error: null,
-  })
+  publish([stored, ...snapshot.reports].sort(newestFirst))
   return stored
 }
-
-const remove = async (id: string) => {
-  await deleteReportFromDatabase(id)
+async function remove(id: string) {
+  await transact("readwrite", (store) => store.delete(id))
   latestListRequest++
-  publish({
-    ...snapshot,
-    reports: snapshot.reports.filter((report) => report.id !== id),
-    isLoading: false,
-    error: null,
-  })
+  publish(snapshot.reports.filter((report) => report.id !== id))
 }
-
 export const reportStorageStore: StoredReportsStore = {
   getServerSnapshot: () => SERVER_SNAPSHOT,
   getSnapshot: () => snapshot,
   subscribe: (listener) => {
     listeners.add(listener)
-
     return () => listeners.delete(listener)
   },
   list,
