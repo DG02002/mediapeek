@@ -8,11 +8,7 @@ export type ArchiveCompression = "stored" | "deflate" | "other"
 
 export type ArchiveSizingStatus = "verified" | "estimated"
 
-export type ArchiveSizingSource =
-  | "zip-local-header"
-  | "zip-central-directory"
-  | "tar-header"
-  | "unknown"
+export type ArchiveSizingSource = "zip-local-header" | "zip-central-directory" | "tar-header" | "unknown"
 
 export const ARCHIVE_SIZING_WARNING =
   "Archive-backed analysis could not verify the inner file size. File size and bitrate may be inaccurate."
@@ -85,11 +81,7 @@ interface ZipLocalHeader {
 }
 
 const isZip = (buffer: Uint8Array) =>
-  buffer.byteLength > 4 &&
-  buffer[0] === 0x50 &&
-  buffer[1] === 0x4b &&
-  buffer[2] === 0x03 &&
-  buffer[3] === 0x04
+  buffer.byteLength > 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04
 
 const isTar = (buffer: Uint8Array) => {
   if (buffer.byteLength <= 262) {
@@ -101,8 +93,7 @@ const isTar = (buffer: Uint8Array) => {
   return ustarMagic === "ustar"
 }
 
-const endsWithSlash = (value: string) =>
-  value.slice(Math.max(0, value.length - 1)) === "/"
+const endsWithSlash = (value: string) => value.slice(Math.max(0, value.length - 1)) === "/"
 
 const readZip64Value = (data: Uint8Array, offset: number) => {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
@@ -142,10 +133,7 @@ const readZip64ExtraValues = ({
   return result
 }
 
-const parseZipExtraInfo = (
-  extra: Uint8Array,
-  requirements: ZipExtraRequirements
-): ZipExtraInfo => {
+const parseZipExtraInfo = (extra: Uint8Array, requirements: ZipExtraRequirements): ZipExtraInfo => {
   const view = new DataView(extra.buffer, extra.byteOffset, extra.byteLength)
   let offset = 0
 
@@ -230,10 +218,7 @@ const createZipEntry = ({
   }
 }
 
-const parseCentralDirectoryHeader = (
-  buffer: Uint8Array,
-  offset: number
-): ZipCentralDirectoryHeader | null => {
+const parseCentralDirectoryHeader = (buffer: Uint8Array, offset: number): ZipCentralDirectoryHeader | null => {
   if (offset + 46 > buffer.byteLength) {
     return null
   }
@@ -261,10 +246,7 @@ const parseCentralDirectoryHeader = (
   }
 }
 
-const parseCentralDirectoryEntry = (
-  buffer: Uint8Array,
-  offset: number
-): ParsedZipEntry | null => {
+const parseCentralDirectoryEntry = (buffer: Uint8Array, offset: number): ParsedZipEntry | null => {
   const header = parseCentralDirectoryHeader(buffer, offset)
 
   if (!header) {
@@ -274,15 +256,10 @@ const parseCentralDirectoryEntry = (
   const { fields } = header
   const zip64 = parseZipExtraInfo(header.extra, fields)
 
-  const compressedSize =
-    fields.compressedSize32 === 0xff_ff_ff_ff
-      ? zip64.compressedSize
-      : fields.compressedSize32
+  const compressedSize = fields.compressedSize32 === 0xff_ff_ff_ff ? zip64.compressedSize : fields.compressedSize32
 
   const uncompressedSize =
-    fields.uncompressedSize32 === 0xff_ff_ff_ff
-      ? zip64.uncompressedSize
-      : fields.uncompressedSize32
+    fields.uncompressedSize32 === 0xff_ff_ff_ff ? zip64.uncompressedSize : fields.uncompressedSize32
 
   return {
     entry: createZipEntry({
@@ -297,24 +274,13 @@ const parseCentralDirectoryEntry = (
   }
 }
 
-const findZipCentralDirectoryEntry = (
-  tailBuffer: Uint8Array,
-  name: string
-): ArchiveEntryInspection | null => {
-  const view = new DataView(
-    tailBuffer.buffer,
-    tailBuffer.byteOffset,
-    tailBuffer.byteLength
-  )
+const findZipCentralDirectoryEntry = (tailBuffer: Uint8Array, name: string): ArchiveEntryInspection | null => {
+  const view = new DataView(tailBuffer.buffer, tailBuffer.byteOffset, tailBuffer.byteLength)
 
   // Directory offsets are absolute but this buffer may contain only the tail.
   let start = 0
   let end = tailBuffer.length
-  for (
-    let position = end - 22;
-    position >= Math.max(0, end - 65_557);
-    position--
-  ) {
+  for (let position = end - 22; position >= Math.max(0, end - 65_557); position--) {
     if (
       view.getUint32(position, true) !== 0x06_05_4b_50 ||
       position + 22 + view.getUint16(position + 20, true) !== end
@@ -323,10 +289,7 @@ const findZipCentralDirectoryEntry = (
     }
     end = position
     let size = view.getUint32(position + 12, true)
-    if (
-      position >= 20 &&
-      view.getUint32(position - 20, true) === 0x07_06_4b_50
-    ) {
+    if (position >= 20 && view.getUint32(position - 20, true) === 0x07_06_4b_50) {
       for (let record = position - 76; record >= 0; record--) {
         if (
           view.getUint32(record, true) !== 0x06_06_4b_50 ||
@@ -366,10 +329,7 @@ const findZipCentralDirectoryEntry = (
   return null
 }
 
-const readLocalZipHeader = (
-  buffer: Uint8Array,
-  offset: number
-): ZipLocalHeader | null => {
+const readLocalZipHeader = (buffer: Uint8Array, offset: number): ZipLocalHeader | null => {
   if (offset + 30 > buffer.byteLength) {
     return null
   }
@@ -406,10 +366,7 @@ const readLocalZipHeader = (
   }
 }
 
-const parseLocalZipEntry = (
-  buffer: Uint8Array,
-  offset: number
-): ParsedZipEntry | null => {
+const parseLocalZipEntry = (buffer: Uint8Array, offset: number): ParsedZipEntry | null => {
   const header = readLocalZipHeader(buffer, offset)
 
   if (!header) {
@@ -425,15 +382,10 @@ const parseLocalZipEntry = (
     needsOffset: false,
   })
 
-  const compressedSize =
-    header.compressedSize32 === 0xff_ff_ff_ff
-      ? zip64.compressedSize
-      : header.compressedSize32
+  const compressedSize = header.compressedSize32 === 0xff_ff_ff_ff ? zip64.compressedSize : header.compressedSize32
 
   const uncompressedSize =
-    header.uncompressedSize32 === 0xff_ff_ff_ff
-      ? zip64.uncompressedSize
-      : header.uncompressedSize32
+    header.uncompressedSize32 === 0xff_ff_ff_ff ? zip64.uncompressedSize : header.uncompressedSize32
 
   const hasDataDescriptor = (header.flags & 0x08) !== 0
 
@@ -463,15 +415,9 @@ const verifyZipEntrySize = (
     return entry
   }
 
-  const centralDirectoryEntry = findZipCentralDirectoryEntry(
-    tailBuffer,
-    entry.name
-  )
+  const centralDirectoryEntry = findZipCentralDirectoryEntry(tailBuffer, entry.name)
 
-  if (
-    centralDirectoryEntry?.uncompressedSize === undefined ||
-    centralDirectoryEntry.compressedSize === undefined
-  ) {
+  if (centralDirectoryEntry?.uncompressedSize === undefined || centralDirectoryEntry.compressedSize === undefined) {
     return entry
   }
 
@@ -484,10 +430,7 @@ const verifyZipEntrySize = (
   }
 }
 
-const inspectZipArchiveEntry = (
-  buffer: Uint8Array,
-  tailBuffer?: Uint8Array
-): ArchiveEntryInspection | null => {
+const inspectZipArchiveEntry = (buffer: Uint8Array, tailBuffer?: Uint8Array): ArchiveEntryInspection | null => {
   let offset = 0
 
   while (offset + 30 <= buffer.byteLength) {
@@ -528,9 +471,7 @@ const readTarSize = (buffer: Uint8Array, offset: number) => {
   }
   const sizeStr = readTarString(buffer, offset + 124, 12).trim()
 
-  return /^[0-7]*$/.test(sizeStr)
-    ? Number.parseInt(sizeStr || "0", 8)
-    : Number.NaN
+  return /^[0-7]*$/.test(sizeStr) ? Number.parseInt(sizeStr || "0", 8) : Number.NaN
 }
 
 interface TarEntryHeader {
@@ -542,17 +483,12 @@ interface TarEntryHeader {
   name: string
 }
 
-const readTarEntryHeader = (
-  buffer: Uint8Array,
-  offset: number,
-  nextNameOverride: string | null
-): TarEntryHeader => {
+const readTarEntryHeader = (buffer: Uint8Array, offset: number, nextNameOverride: string | null): TarEntryHeader => {
   const typeFlag = String.fromCharCode(buffer[offset + 156] ?? 0)
   const size = readTarSize(buffer, offset)
   const dataOffset = offset + 512
   const paddedSize = Math.ceil(size / 512) * 512
-  const prefix =
-    buffer[offset + 262] === 0 ? readTarString(buffer, offset + 345, 155) : ""
+  const prefix = buffer[offset + 262] === 0 ? readTarString(buffer, offset + 345, 155) : ""
   const basename = readTarString(buffer, offset, 100)
   const defaultName = prefix ? prefix + "/" + basename : basename
 
@@ -566,10 +502,7 @@ const readTarEntryHeader = (
   }
 }
 
-const readTarLongName = (
-  buffer: Uint8Array,
-  header: TarEntryHeader
-): { name: string; nextOffset: number } | null => {
+const readTarLongName = (buffer: Uint8Array, header: TarEntryHeader): { name: string; nextOffset: number } | null => {
   if (header.dataOffset + header.size > buffer.byteLength) {
     return null
   }
@@ -590,12 +523,7 @@ function readPax(data: Uint8Array) {
     }
     const length = Number(decoder.decode(data.subarray(start, space)))
     const end = start + length
-    if (
-      !Number.isSafeInteger(length) ||
-      end <= space + 2 ||
-      end > data.length ||
-      data[end - 1] !== 10
-    ) {
+    if (!Number.isSafeInteger(length) || end <= space + 2 || end > data.length || data[end - 1] !== 10) {
       return null
     }
     const field = decoder.decode(data.subarray(space + 1, end - 1))
@@ -609,9 +537,7 @@ function readPax(data: Uint8Array) {
   return fields
 }
 
-const inspectTarArchiveEntry = (
-  buffer: Uint8Array
-): ArchiveEntryInspection | null => {
+const inspectTarArchiveEntry = (buffer: Uint8Array): ArchiveEntryInspection | null => {
   let offset = 0
   let nextNameOverride: string | null = null
   let nextSize: number | undefined
@@ -625,9 +551,7 @@ const inspectTarArchiveEntry = (
       if (header.dataOffset + header.size > buffer.length) {
         return null
       }
-      const fields = readPax(
-        buffer.subarray(header.dataOffset, header.dataOffset + header.size)
-      )
+      const fields = readPax(buffer.subarray(header.dataOffset, header.dataOffset + header.size))
       if (!fields) {
         return null
       }
@@ -665,11 +589,7 @@ const inspectTarArchiveEntry = (
 
     const size = nextSize ?? header.size
     nextSize = undefined
-    if (
-      ["0", "\0", "7"].includes(header.typeFlag) &&
-      header.name &&
-      !endsWithSlash(header.name)
-    ) {
+    if (["0", "\0", "7"].includes(header.typeFlag) && header.name && !endsWithSlash(header.name)) {
       return {
         name: header.name,
         archiveKind: "tar",
@@ -707,5 +627,4 @@ export const inspectArchiveEntry = (
   return null
 }
 
-export const extractFirstFileFromArchive = (buffer: Uint8Array) =>
-  inspectArchiveEntry(buffer)?.name ?? null
+export const extractFirstFileFromArchive = (buffer: Uint8Array) => inspectArchiveEntry(buffer)?.name ?? null

@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  ARCHIVE_SIZING_WARNING,
-  extractFirstFileFromArchive,
-  inspectArchiveEntry,
-} from "../index"
+import { ARCHIVE_SIZING_WARNING, extractFirstFileFromArchive, inspectArchiveEntry } from "../index"
 
 const writeUint64LE = (view: DataView, offset: number, value: number) => {
   view.setUint32(offset, value >>> 0, true)
@@ -59,11 +55,7 @@ interface CentralDirectoryEntryOptions {
 const writeZip64Extra = (
   view: DataView,
   nameByteLength: number,
-  {
-    uncompressedSize,
-    compressedSize,
-    localHeaderOffset,
-  }: CentralDirectoryEntryOptions
+  { uncompressedSize, compressedSize, localHeaderOffset }: CentralDirectoryEntryOptions
 ) => {
   view.setUint16(46 + nameByteLength, 0x00_01, true)
   view.setUint16(46 + nameByteLength + 2, 24, true)
@@ -116,10 +108,7 @@ const createCentralDirectoryEntry = (options: CentralDirectoryEntryOptions) => {
 }
 
 const createZipTail = (entries: Array<Uint8Array>) => {
-  const totalEntriesLength = entries.reduce(
-    (sum, entry) => sum + entry.length,
-    0
-  )
+  const totalEntriesLength = entries.reduce((sum, entry) => sum + entry.length, 0)
 
   const tail = new Uint8Array(totalEntriesLength + 22)
   let offset = 0
@@ -155,12 +144,7 @@ const concat = (...parts: Array<Uint8Array>) => {
 const createTarHeader = (name: string, type: string, size: number) => {
   const header = new Uint8Array(512)
   header.set(new TextEncoder().encode(name), 0)
-  header.set(
-    new TextEncoder().encode(
-      `${"00000000000".slice(size.toString(8).length)}${size.toString(8)} `
-    ),
-    124
-  )
+  header.set(new TextEncoder().encode(`${"00000000000".slice(size.toString(8).length)}${size.toString(8)} `), 124)
   header.set(new TextEncoder().encode(type), 156)
   header.set(new TextEncoder().encode("ustar"), 257)
 
@@ -275,12 +259,7 @@ describe("inspectArchiveEntry", () => {
     const fileHeader = createTarHeader("Folder/Movie.mkv", "0", 1024)
     const filePayload = new Uint8Array(1024)
 
-    const tar = concat(
-      dirHeader,
-      fileHeader,
-      filePayload,
-      new Uint8Array(512 * 2)
-    )
+    const tar = concat(dirHeader, fileHeader, filePayload, new Uint8Array(512 * 2))
 
     const result = inspectArchiveEntry(tar)
 
@@ -347,9 +326,9 @@ it("recognizes base-256 sizes, USTAR prefixes and local PAX records", () => {
   const record = new TextEncoder().encode("17 path=clip.mkv\n11 size=42\n")
   const payload = new Uint8Array(512)
   payload.set(record)
-  expect(
-    inspectArchiveEntry(
-      concat(createTarHeader("Pax", "x", record.length), payload, header)
-    )
-  ).toMatchObject({ name: "clip.mkv", uncompressedSize: 42, dataOffset: 1536 })
+  expect(inspectArchiveEntry(concat(createTarHeader("Pax", "x", record.length), payload, header))).toMatchObject({
+    name: "clip.mkv",
+    uncompressedSize: 42,
+    dataOffset: 1536,
+  })
 })

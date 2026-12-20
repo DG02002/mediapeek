@@ -83,8 +83,7 @@ const sampleTextResult = [
 ].join("\n")
 
 export const homeDemoFixture: HomeDemoFixture = {
-  sourceUrl:
-    "https://cdn.example.com/public/media/MediaPeek-Demo-Pack.zip#Demo-Showcase-Clip.mkv",
+  sourceUrl: "https://cdn.example.com/public/media/MediaPeek-Demo-Pack.zip#Demo-Showcase-Clip.mkv",
   inspectedAt: "2026-02-15T13:30:00Z",
   highlights: [
     { label: "Container", value: "Matroska" },

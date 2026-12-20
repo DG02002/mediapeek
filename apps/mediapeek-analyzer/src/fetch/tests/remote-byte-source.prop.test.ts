@@ -94,23 +94,14 @@ const range = (body: Uint8Array, total: number, start = 0) =>
   new Response(body.slice(), {
     status: 206,
     headers: {
-      "content-range":
-        "bytes " +
-        String(start) +
-        "-" +
-        String(start + body.length - 1) +
-        "/" +
-        String(total),
+      "content-range": "bytes " + String(start) + "-" + String(start + body.length - 1) + "/" + String(total),
     },
   })
 afterEach(() => vi.restoreAllMocks())
 
 it("prefers GET size and filename even after HTML HEAD", async () => {
   const response = range(new Uint8Array(4), 4_373_212_360)
-  response.headers.set(
-    "content-disposition",
-    'attachment; filename="movie.mkv"'
-  )
+  response.headers.set("content-disposition", 'attachment; filename="movie.mkv"')
   vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(
       new Response(null, {
@@ -137,12 +128,8 @@ it("never requests a negative range for an empty source", async () => {
     .spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(probe(0))
     .mockResolvedValueOnce(new Response(null, { status: 416 }))
-  await expect(fetchMediaChunk({ initialUrl })).rejects.toBeInstanceOf(
-    ValidationFailureError
-  )
-  expect(new Headers(mock.mock.calls[1][1]?.headers).get("range")).toMatch(
-    /^bytes=0-\d+$/
-  )
+  await expect(fetchMediaChunk({ initialUrl })).rejects.toBeInstanceOf(ValidationFailureError)
+  expect(new Headers(mock.mock.calls[1][1]?.headers).get("range")).toMatch(/^bytes=0-\d+$/)
 })
 it("cancels the body of a fallback probe", async () => {
   const cancel = vi.fn()
@@ -181,28 +168,23 @@ it("distinguishes stored ZIP contents from a truncated prefix", async () => {
   expect(partial.diagnostics.archiveEntryTruncated).toBe(true)
   expect(partial.buffer.length).toBe(MAX_INITIAL_READ_BYTES - offset)
 })
-it.each([true, false])(
-  "cancels oversized reads, estimating only archive tails (archive %s)",
-  async (archive) => {
-    const oversized = createOversizedResponseBody()
-    const prefix = archive ? createZipFileHeader(true) : new Uint8Array(10)
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(probe(999))
-      .mockResolvedValueOnce(range(prefix, 999))
-      .mockResolvedValueOnce(new Response(oversized.body, { status: 206 }))
-    const result = await fetchMediaChunk({
-      initialUrl: archive ? "https://example.com/archive.zip" : initialUrl,
-    })
-    if (archive) {
-      expect(result.archiveEntry?.sizeStatus).toBe("estimated")
-    } else {
-      await expect(result.byteSource?.readChunk(4, 20)).rejects.toBeInstanceOf(
-        UpstreamFetchError
-      )
-    }
-    expect(oversized.cancel).toHaveBeenCalledOnce()
+it.each([true, false])("cancels oversized reads, estimating only archive tails (archive %s)", async (archive) => {
+  const oversized = createOversizedResponseBody()
+  const prefix = archive ? createZipFileHeader(true) : new Uint8Array(10)
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(probe(999))
+    .mockResolvedValueOnce(range(prefix, 999))
+    .mockResolvedValueOnce(new Response(oversized.body, { status: 206 }))
+  const result = await fetchMediaChunk({
+    initialUrl: archive ? "https://example.com/archive.zip" : initialUrl,
+  })
+  if (archive) {
+    expect(result.archiveEntry?.sizeStatus).toBe("estimated")
+  } else {
+    await expect(result.byteSource?.readChunk(4, 20)).rejects.toBeInstanceOf(UpstreamFetchError)
   }
-)
+  expect(oversized.cancel).toHaveBeenCalledOnce()
+})
 it("serves exact bytes from cached aligned spans and records only remote misses", async () => {
   const bytes = Uint8Array.from({ length: 30 }, (_, index) => index)
   const mock = vi
@@ -212,9 +194,7 @@ it("serves exact bytes from cached aligned spans and records only remote misses"
     .mockResolvedValueOnce(range(bytes.slice(10), 30, 10))
   const result = await fetchMediaChunk({ initialUrl })
   for (const offset of [2, 8, 20, 24]) {
-    expect(await result.byteSource?.readChunk(4, offset)).toEqual(
-      bytes.slice(offset, offset + 4)
-    )
+    expect(await result.byteSource?.readChunk(4, offset)).toEqual(bytes.slice(offset, offset + 4))
   }
   expect(mock).toHaveBeenCalledTimes(3)
   expect(result.diagnostics).toMatchObject({
@@ -228,12 +208,8 @@ it("enforces the seek deadline", async () => {
     .mockResolvedValueOnce(range(new Uint8Array(10), 30))
     .mockResolvedValueOnce(range(new Uint8Array(20), 30, 10))
   const result = await fetchMediaChunk({ initialUrl })
-  vi.spyOn(AbortSignal, "timeout").mockReturnValue(
-    AbortSignal.abort(new DOMException("Timeout", "TimeoutError"))
-  )
-  await expect(result.byteSource?.readChunk(4, 20)).rejects.toBeInstanceOf(
-    UpstreamFetchError
-  )
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("Timeout", "TimeoutError")))
+  await expect(result.byteSource?.readChunk(4, 20)).rejects.toBeInstanceOf(UpstreamFetchError)
 })
 const REMOTE_RANGE_CHUNK_SIZE = 256 * 1024
 
@@ -271,8 +247,7 @@ beforeEach(() => {
 })
 it("evicts the least recently used remote span at 8 MB", async () => {
   const source = sourceFor(4 + 33 * REMOTE_RANGE_CHUNK_SIZE)
-  const read = (index: number) =>
-    source.readChunk(1, 5 + index * REMOTE_RANGE_CHUNK_SIZE)
+  const read = (index: number) => source.readChunk(1, 5 + index * REMOTE_RANGE_CHUNK_SIZE)
   for (let index = 0; index < 32; index++) {
     await read(index)
   }
@@ -283,28 +258,17 @@ it("evicts the least recently used remote span at 8 MB", async () => {
   await read(1)
   expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(34)
 })
-it.each([20, 500_000])(
-  "rejects shifted and truncated ranges without caching (size %i)",
-  async (size) => {
-    const source = sourceFor(size)
-    mockedSafeMediaFetch
-      .mockResolvedValueOnce(range(new Uint8Array(1), size, 4))
-      .mockResolvedValueOnce(
-        range(
-          new Uint8Array(Math.min(size - 4, REMOTE_RANGE_CHUNK_SIZE)),
-          size,
-          3
-        )
-      )
-    for (let attempt = 0; attempt < 2; attempt++) {
-      await expect(source.readChunk(1, 5)).rejects.toBeInstanceOf(
-        UpstreamFetchError
-      )
-    }
-    await expect(source.readChunk(1, 5)).resolves.toHaveLength(1)
-    expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(3)
+it.each([20, 500_000])("rejects shifted and truncated ranges without caching (size %i)", async (size) => {
+  const source = sourceFor(size)
+  mockedSafeMediaFetch
+    .mockResolvedValueOnce(range(new Uint8Array(1), size, 4))
+    .mockResolvedValueOnce(range(new Uint8Array(Math.min(size - 4, REMOTE_RANGE_CHUNK_SIZE)), size, 3))
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await expect(source.readChunk(1, 5)).rejects.toBeInstanceOf(UpstreamFetchError)
   }
-)
+  await expect(source.readChunk(1, 5)).resolves.toHaveLength(1)
+  expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(3)
+})
 it("propagates caller cancellation to an in-flight range", async () => {
   const controller = new AbortController()
   const started = Promise.withResolvers<void>()
@@ -327,20 +291,13 @@ it("propagates caller cancellation to an in-flight range", async () => {
 it("matches a byte array across prefix and random seek reads", async () => {
   const read = fc
     .tuple(fc.nat(300), fc.nat(300))
-    .map(
-      ([size, offset]): fc.AsyncCommand<
-        Uint8Array,
-        ReturnType<typeof createRemoteByteSource>
-      > => ({
-        check: () => true,
-        toString: () => "read " + String(size) + " at " + String(offset),
-        async run(bytes, source) {
-          expect(await source.readChunk(size, offset)).toEqual(
-            bytes.slice(offset, offset + size)
-          )
-        },
-      })
-    )
+    .map(([size, offset]): fc.AsyncCommand<Uint8Array, ReturnType<typeof createRemoteByteSource>> => ({
+      check: () => true,
+      toString: () => "read " + String(size) + " at " + String(offset),
+      async run(bytes, source) {
+        expect(await source.readChunk(size, offset)).toEqual(bytes.slice(offset, offset + size))
+      },
+    }))
   await fc.assert(
     fc.asyncProperty(
       fc.uint8Array({ minLength: 2, maxLength: 256 }),
@@ -354,8 +311,7 @@ it("matches a byte array across prefix and random seek reads", async () => {
             diagnostics: {},
           },
           {
-            safeMediaFetch: async () =>
-              new Response(bytes.slice(1), { status: 206 }),
+            safeMediaFetch: async () => new Response(bytes.slice(1), { status: 206 }),
           }
         )
         await fc.asyncModelRun(() => ({ model: bytes, real: source }), reads)

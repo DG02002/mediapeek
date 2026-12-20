@@ -1,5 +1,4 @@
-export const CLIPBOARD_ACCESS_BLOCKED_MESSAGE =
-  "Clipboard access was blocked. Try again."
+export const CLIPBOARD_ACCESS_BLOCKED_MESSAGE = "Clipboard access was blocked. Try again."
 
 export async function safeClipboardWrite(
   content: string | Promise<string>,
@@ -8,15 +7,9 @@ export async function safeClipboardWrite(
 ) {
   try {
     const clipboard = "clipboard" in navigator ? navigator.clipboard : undefined
-    if (
-      typeof content !== "string" &&
-      typeof ClipboardItem !== "undefined" &&
-      typeof clipboard?.write === "function"
-    ) {
+    if (typeof content !== "string" && typeof ClipboardItem !== "undefined" && typeof clipboard?.write === "function") {
       // Safari requires write() during the click, before lazy output generation completes.
-      const blob = content.then(
-        (text) => new Blob([text], { type: "text/plain" })
-      )
+      const blob = content.then((text) => new Blob([text], { type: "text/plain" }))
       await clipboard.write([new ClipboardItem({ "text/plain": blob })])
     } else {
       const text = await content
@@ -26,11 +19,7 @@ export async function safeClipboardWrite(
       await clipboard.writeText(text)
     }
   } catch (error) {
-    onError(
-      error instanceof Error
-        ? error
-        : new Error(CLIPBOARD_ACCESS_BLOCKED_MESSAGE, { cause: error })
-    )
+    onError(error instanceof Error ? error : new Error(CLIPBOARD_ACCESS_BLOCKED_MESSAGE, { cause: error }))
     return
   }
   onSuccess()

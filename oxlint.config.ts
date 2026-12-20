@@ -9,16 +9,7 @@ export default defineConfig({
     denyWarnings: true,
     reportUnusedDisableDirectives: "error",
   },
-  plugins: [
-    "typescript",
-    "unicorn",
-    "react",
-    "jsx-a11y",
-    "oxc",
-    "import",
-    "promise",
-    "vitest",
-  ],
+  plugins: ["typescript", "unicorn", "react", "jsx-a11y", "oxc", "import", "promise", "vitest"],
   jsPlugins: ["@shadcn/lint"],
   settings: {
     shadcn: { ui: "~/components/ui" },
@@ -33,7 +24,6 @@ export default defineConfig({
     ".plans/**",
     ".repos/**",
     "apps/mediapeek/src/components/ui/**",
-    "apps/mediapeek/src/lib/cn-tables.ts",
     "apps/mediapeek/src/routeTree.gen.ts",
     "**/mediainfo-bundle.js",
     ".cloudflare/**",
@@ -41,10 +31,7 @@ export default defineConfig({
     "coverage/**",
   ],
   rules: {
-    "no-warning-comments": [
-      "error",
-      { terms: ["todo", "fixme", "hack", "xxx"], location: "start" },
-    ],
+    "no-warning-comments": ["error", { terms: ["todo", "fixme", "hack", "xxx"], location: "start" }],
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
     "typescript/await-thenable": "error",

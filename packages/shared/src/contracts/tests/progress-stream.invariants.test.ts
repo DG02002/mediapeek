@@ -26,18 +26,12 @@ it("settles exactly once on the first terminal event and never writes after sett
     for (const event of events) {
       const next = advanceStream(current.state, event)
       const settlements = current.settlements + Number(next.settle)
-      const terminals =
-        current.terminals + Number(next.emit && event !== "progress")
+      const terminals = current.terminals + Number(next.emit && event !== "progress")
       const closed = current.state !== "open" || event !== "progress"
       expect(settlements).toBe(Number(closed))
       expect(terminals).toBeLessThanOrEqual(1)
-      expect(next.emit).toBe(
-        current.state === "open" &&
-          ["progress", "success", "error"].includes(event)
-      )
-      expect(next.state).toBe(
-        current.state === "open" && event !== "progress" ? event : current.state
-      )
+      expect(next.emit).toBe(current.state === "open" && ["progress", "success", "error"].includes(event))
+      expect(next.state).toBe(current.state === "open" && event !== "progress" ? event : current.state)
       queue.push({ state: next.state, settlements, terminals })
     }
   }

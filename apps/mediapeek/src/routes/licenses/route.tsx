@@ -11,8 +11,7 @@ function OpenSourceLicenses() {
     >
       <PolicySection title="MediaPeek">
         <p>
-          MediaPeek is released under the GNU General Public License, version
-          3.0. Read the{" "}
+          MediaPeek is released under the GNU General Public License, version 3.0. Read the{" "}
           <a
             href="https://github.com/DG02002/mediapeek/blob/main/LICENSE"
             target="_blank"
@@ -57,9 +56,8 @@ function OpenSourceLicenses() {
           >
             acknowledgments
           </a>{" "}
-          describe other named services and assets. This page is not a complete
-          inventory of every third-party package; package-level license files
-          and notices remain applicable.
+          describe other named services and assets. This page is not a complete inventory of every third-party package;
+          package-level license files and notices remain applicable.
         </p>
       </PolicySection>
     </PolicyLayout>
@@ -72,8 +70,7 @@ export const Route = createFileRoute("/licenses")({
       { title: "Open-source Licenses - MediaPeek" },
       {
         name: "description",
-        content:
-          "The MediaPeek project license and selected third-party attributions.",
+        content: "The MediaPeek project license and selected third-party attributions.",
       },
     ],
   }),

@@ -41,17 +41,9 @@ export type AnalyzeStreamErrorEvent = {
   requestId: string
   error: AnalyzeError
 }
-export type AnalyzeStreamEvent =
-  | AnalyzeStreamProgressEvent
-  | AnalyzeStreamSuccessEvent
-  | AnalyzeStreamErrorEvent
+export type AnalyzeStreamEvent = AnalyzeStreamProgressEvent | AnalyzeStreamSuccessEvent | AnalyzeStreamErrorEvent
 export function isStreamEvent(value: unknown): value is AnalyzeStreamEvent {
-  if (
-    !record(value) ||
-    !("requestId" in value) ||
-    !("type" in value) ||
-    typeof value.requestId !== "string"
-  ) {
+  if (!record(value) || !("requestId" in value) || !("type" in value) || typeof value.requestId !== "string") {
     return false
   }
   switch (value.type) {
@@ -72,5 +64,4 @@ export function isStreamEvent(value: unknown): value is AnalyzeStreamEvent {
       return false
   }
 }
-export const encodeAnalyzeStreamEvent = (event: AnalyzeStreamEvent) =>
-  JSON.stringify(event) + "\n"
+export const encodeAnalyzeStreamEvent = (event: AnalyzeStreamEvent) => JSON.stringify(event) + "\n"

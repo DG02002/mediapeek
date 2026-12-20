@@ -10,9 +10,8 @@ function UsagePolicy() {
     >
       <PolicySection title="Purpose and scope">
         <p>
-          MediaPeek analyzes technical metadata from media URLs you submit. This
-          Usage Policy applies to the public analysis service and should be read
-          with the{" "}
+          MediaPeek analyzes technical metadata from media URLs you submit. This Usage Policy applies to the public
+          analysis service and should be read with the{" "}
           <Link to="/terms" className="underline underline-offset-4">
             Terms of Use
           </Link>{" "}
@@ -23,22 +22,19 @@ function UsagePolicy() {
           .
         </p>
         <p>
-          MediaPeek has no accounts or sign-in. You are responsible for the URLs
-          you submit and for deciding whether to export or share the resulting
-          report.
+          MediaPeek has no accounts or sign-in. You are responsible for the URLs you submit and for deciding whether to
+          export or share the resulting report.
         </p>
       </PolicySection>
 
       <PolicySection title="Use URLs you are authorized to access">
         <p>
-          Submit only URLs you are authorized to access and analyze. Do not use
-          MediaPeek to bypass authentication or a source host&apos;s access
-          controls, or to request private or internal network resources.
+          Submit only URLs you are authorized to access and analyze. Do not use MediaPeek to bypass authentication or a
+          source host&apos;s access controls, or to request private or internal network resources.
         </p>
         <p>
-          MediaPeek applies outbound target checks and blocks local and private
-          network destinations. The source host can refuse requests or return
-          incomplete data. See the{" "}
+          MediaPeek applies outbound target checks and blocks local and private network destinations. The source host
+          can refuse requests or return incomplete data. See the{" "}
           <Link to="/privacy" className="underline underline-offset-4">
             Privacy Policy
           </Link>{" "}
@@ -48,16 +44,14 @@ function UsagePolicy() {
 
       <PolicySection title="Protect the service">
         <p>
-          Do not interfere with MediaPeek, evade its request limits, or probe
-          its security. The analyze endpoint applies admission control and may
-          reject requests that exceed its configured limit. Turnstile is a
-          separate feature that is disabled by default.
+          Do not interfere with MediaPeek, evade its request limits, or probe its security. The analyze endpoint applies
+          admission control and may reject requests that exceed its configured limit. Turnstile is a separate feature
+          that is disabled by default.
         </p>
         <p>
-          Do not use MediaPeek to access systems or data without authorization,
-          disrupt a source host, or violate the rights of other people. The
-          examples in this section are illustrative and do not change the
-          service limits described in the{" "}
+          Do not use MediaPeek to access systems or data without authorization, disrupt a source host, or violate the
+          rights of other people. The examples in this section are illustrative and do not change the service limits
+          described in the{" "}
           <Link to="/terms" className="underline underline-offset-4">
             Terms of Use
           </Link>
@@ -67,11 +61,9 @@ function UsagePolicy() {
 
       <PolicySection title="Reports and sharing">
         <p>
-          Saved Media Reports stay in your browser until you delete them or
-          clear the site&apos;s browser data. If you create a share link, the
-          selected output is encrypted in your browser and uploaded to
-          PrivateBin. Anyone with the complete link can read the report. Share
-          only reports you are authorized to disclose.
+          Saved Media Reports stay in your browser until you delete them or clear the site&apos;s browser data. If you
+          create a share link, the selected output is encrypted in your browser and uploaded to PrivateBin. Anyone with
+          the complete link can read the report. Share only reports you are authorized to disclose.
         </p>
       </PolicySection>
 
@@ -86,9 +78,8 @@ function UsagePolicy() {
           >
             MediaPeek GitHub issues page
           </a>
-          . Issues are public; do not include private URLs, credentials, or
-          personal information. Report suspected security vulnerabilities using
-          the{" "}
+          . Issues are public; do not include private URLs, credentials, or personal information. Report suspected
+          security vulnerabilities using the{" "}
           <a
             href="https://github.com/DG02002/mediapeek/security/advisories/new"
             target="_blank"
@@ -100,9 +91,8 @@ function UsagePolicy() {
           .
         </p>
         <p>
-          MediaPeek does not provide an account-based appeal flow. This draft
-          does not describe additional monitoring, suspension, or enforcement
-          processes. Product and legal review is required before publication.
+          MediaPeek does not provide an account-based appeal flow. This draft does not describe additional monitoring,
+          suspension, or enforcement processes. Product and legal review is required before publication.
         </p>
       </PolicySection>
 
@@ -126,9 +116,8 @@ function UsagePolicy() {
 
       <PolicySection title="Review before publication">
         <p>
-          Confirm the service operator and private contact for service or
-          security reports. Add enforcement actions or a review process only if
-          the product owner and legal reviewer approve them.
+          Confirm the service operator and private contact for service or security reports. Add enforcement actions or a
+          review process only if the product owner and legal reviewer approve them.
         </p>
       </PolicySection>
     </PolicyLayout>

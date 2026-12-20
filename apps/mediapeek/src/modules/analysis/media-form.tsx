@@ -1,18 +1,10 @@
-"use client"
-
 import { AlertCircleIcon, ArrowRight02Icon } from "@hugeicons/core-free-icons"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import type { ClipboardEvent, SyntheticEvent } from "react"
 
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
+import { Alert, Button } from "~/components/controls"
 import { Icon } from "~/components/ui/icon"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "~/components/ui/input-group"
 import { ClipboardAccessIcon } from "~/modules/analysis/clipboard-access-icon"
 import { ClipboardPermissionDialog } from "~/modules/analysis/clipboard-permission-dialog"
 import { useAnalysisQueue } from "~/modules/analysis/use-analysis-queue"
@@ -27,8 +19,7 @@ const getFormString = (formData: FormData, name: string) => {
 export function MediaForm() {
   const navigate = useNavigate()
 
-  const { queue, requestTurnstileToken: requestQueueTurnstileToken } =
-    useAnalysisQueue()
+  const { queue, requestTurnstileToken: requestQueueTurnstileToken } = useAnalysisQueue()
 
   const [formError, setFormError] = useState<string | null>(null)
   const [inputValue, setInputValue] = useState("")
@@ -43,9 +34,7 @@ export function MediaForm() {
   } = useClipboardUrl(undefined)
 
   const enqueueUrl = (url: string, turnstileToken?: string) => {
-    const outcome = queue
-      .add(url, turnstileToken, requestQueueTurnstileToken)
-      .at(0)
+    const outcome = queue.add(url, turnstileToken, requestQueueTurnstileToken).at(0)
 
     if (outcome?.kind === "queued") {
       setInputValue("")
@@ -68,9 +57,7 @@ export function MediaForm() {
       return
     }
 
-    setFormError(
-      outcome?.kind === "error" ? outcome.message : "Enter a media URL."
-    )
+    setFormError(outcome?.kind === "error" ? outcome.message : "Enter a media URL.")
   }
 
   const submitUrl = (rawUrl: string) => {
@@ -111,11 +98,7 @@ export function MediaForm() {
     <div className="mb-8 flex w-full flex-col">
       <div className="relative w-full">
         <div className="relative z-10 space-y-8">
-          <form
-            onSubmit={onSubmit}
-            className="relative flex flex-col gap-4"
-            noValidate
-          >
+          <form onSubmit={onSubmit} className="relative flex flex-col gap-4" noValidate>
             <div
               inert={!clipboardUrl}
               className={`grid transition-all duration-200 motion-reduce:transition-none ${clipboardUrl ? "grid-rows-1 opacity-100" : "collapsed-row opacity-0"}`}
@@ -142,11 +125,11 @@ export function MediaForm() {
             </div>
 
             {formError && (
-              <div className="mb-4 translate-y-0 opacity-100 transition-all duration-200 starting:-translate-y-2 starting:opacity-0">
+              <div className="mb-4 opacity-100 transition-all duration-200 rise-in starting:opacity-0">
                 <Alert id="media-url-error" variant="destructive">
                   <Icon icon={AlertCircleIcon} size={16} />
-                  <AlertTitle>Analysis could not start</AlertTitle>
-                  <AlertDescription>{formError}</AlertDescription>
+                  <strong>Analysis could not start</strong>
+                  <div>{formError}</div>
                 </Alert>
               </div>
             )}
@@ -154,8 +137,9 @@ export function MediaForm() {
             <label htmlFor="media-url" className="sr-only">
               Media URL
             </label>
-            <InputGroup className="h-13.5 w-full sm:flex-1">
-              <InputGroupInput
+            <div className="flex items-center rounded-full border bg-muted px-1 focus-group h-13.5 w-full sm:flex-1">
+              <input
+                className="min-w-0 flex-1 px-3 outline-none"
                 id="media-url"
                 name="url"
                 placeholder="https://example.com/video"
@@ -173,20 +157,19 @@ export function MediaForm() {
                 aria-describedby={formError ? "media-url-error" : undefined}
                 aria-invalid={Boolean(formError)}
               />
-              <InputGroupAddon align="inline-end">
-                {(clipboardPermission === "prompt" ||
-                  clipboardPermission === "denied") && (
-                  <InputGroupButton
+              <div className="flex gap-1">
+                {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (
+                  <Button
                     type="button"
                     onClick={() => setIsClipboardDialogOpen(true)}
                     title="Enable clipboard suggestions"
                     aria-label="Enable clipboard suggestions"
-                    className="size-11 active:scale-96"
+                    className="size-11 pressable"
                   >
                     <ClipboardAccessIcon className="size-6" />
-                  </InputGroupButton>
+                  </Button>
                 )}
-                <InputGroupButton
+                <Button
                   type="submit"
                   size="icon-xs"
                   variant="default"
@@ -195,14 +178,10 @@ export function MediaForm() {
                   aria-label="Analyze URL"
                   className="size-11"
                 >
-                  <Icon
-                    icon={ArrowRight02Icon}
-                    strokeWidth={2}
-                    className="size-6"
-                  />
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
+                  <Icon icon={ArrowRight02Icon} strokeWidth={2} className="size-6" />
+                </Button>
+              </div>
+            </div>
             <ClipboardPermissionDialog
               clipboardPermission={clipboardPermission}
               open={isClipboardDialogOpen}

@@ -14,9 +14,7 @@ export async function readStreamBytesWithinLimit({
   signal,
 }: ReadStreamBytesWithinLimitOptions): Promise<Uint8Array | null> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
-    throw new RangeError(
-      "The maximum response size must be a non-negative integer."
-    )
+    throw new RangeError("The maximum response size must be a non-negative integer.")
   }
   let chunk = firstChunk
   let size = 0
@@ -47,9 +45,7 @@ export async function readStreamBytesWithinLimit({
         return null
       }
       if (size + length > bytes.length) {
-        const grown = new Uint8Array(
-          Math.min(maxBytes, Math.max(size + length, bytes.length * 2))
-        )
+        const grown = new Uint8Array(Math.min(maxBytes, Math.max(size + length, bytes.length * 2)))
         grown.set(bytes)
         bytes = grown
       }
@@ -113,13 +109,7 @@ export async function readLines(
   }
 }
 
-export type StreamEvent =
-  | "progress"
-  | "success"
-  | "error"
-  | "cancel"
-  | "upstreamAbort"
-  | "upstreamError"
+export type StreamEvent = "progress" | "success" | "error" | "cancel" | "upstreamAbort" | "upstreamError"
 export type StreamState = "open" | Exclude<StreamEvent, "progress">
 
 export function advanceStream(state: StreamState, event: StreamEvent) {

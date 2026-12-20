@@ -3,11 +3,7 @@ import fc from "fast-check"
 import { it, expect, describe, afterEach, vi } from "vitest"
 
 import { MAX_PRIVATEBIN_RESPONSE_BYTES } from "~/constants"
-import {
-  cleanAudioTrackTitle,
-  cleanSubtitleTrackTitle,
-  getFirstDefinedFormat,
-} from "~/lib/formatters"
+import { cleanAudioTrackTitle, cleanSubtitleTrackTitle, getFirstDefinedFormat } from "~/lib/formatters"
 import { uploadToPrivateBin } from "~/modules/share/privatebin"
 
 import { parseMediaReport } from "../media-report"
@@ -16,9 +12,7 @@ import { reportStorageStore as store } from "../report-storage"
 it("retains every output across reload and publishes writes without loading flashes", async () => {
   await store.list()
   const loading: Array<boolean> = []
-  const unsubscribe = store.subscribe(() =>
-    loading.push(store.getSnapshot().isLoading)
-  )
+  const unsubscribe = store.subscribe(() => loading.push(store.getSnapshot().isLoading))
   try {
     await fc.assert(
       fc.asyncProperty(fc.string(), fc.string(), async (text, xml) => {
@@ -63,8 +57,7 @@ describe("Media report", () => {
               Archive_Name: "outer.zip",
               Archive_Sizing_Status: "estimated",
               Archive_Sizing_Source: "unknown",
-              Archive_Sizing_Warning:
-                "Archive-derived values may be inaccurate.",
+              Archive_Sizing_Warning: "Archive-derived values may be inaccurate.",
             },
             {
               "@type": "Video",
@@ -230,13 +223,7 @@ describe("track title cleanup", () => {
   })
 
   it("keeps meaningful subtitle labels after cleanup", () => {
-    expect(
-      cleanSubtitleTrackTitle(
-        "English SDH Subtitle",
-        { Format: "utf8" },
-        "English"
-      )
-    ).toBe("SDH")
+    expect(cleanSubtitleTrackTitle("English SDH Subtitle", { Format: "utf8" }, "English")).toBe("SDH")
   })
 })
 
@@ -255,13 +242,9 @@ describe("uploadToPrivateBin", () => {
       cancel,
     })
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(body, { status: 200 })
-    )
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(body, { status: 200 }))
 
-    await expect(uploadToPrivateBin("report data")).rejects.toThrow(
-      "PrivateBin response exceeded the maximum size."
-    )
+    await expect(uploadToPrivateBin("report data")).rejects.toThrow("PrivateBin response exceeded the maximum size.")
     expect(cancel).toHaveBeenCalledOnce()
   })
 
@@ -270,18 +253,14 @@ describe("uploadToPrivateBin", () => {
     const cancellation = new DOMException("Upload cancelled.", "AbortError")
     controller.abort(cancellation)
 
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (_input, init) => {
-        const signal = init?.signal
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (_input, init) => {
+      const signal = init?.signal
 
-        expect(signal?.aborted).toBe(true)
-        throw signal?.reason
-      })
+      expect(signal?.aborted).toBe(true)
+      throw signal?.reason
+    })
 
-    await expect(
-      uploadToPrivateBin("report data", controller.signal)
-    ).rejects.toThrow("Upload cancelled.")
+    await expect(uploadToPrivateBin("report data", controller.signal)).rejects.toThrow("Upload cancelled.")
     expect(fetchMock).toHaveBeenCalledOnce()
   })
 })
@@ -299,9 +278,7 @@ it("skips corrupt entries while retaining valid reports", async () => {
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
       const transaction = request.result.transaction("reports", "readwrite")
-      transaction
-        .objectStore("reports")
-        .put({ ...valid, id: "broken", outputs: { json: 42 } })
+      transaction.objectStore("reports").put({ ...valid, id: "broken", outputs: { json: 42 } })
       transaction.oncomplete = () => resolve()
       transaction.onabort = () => reject(transaction.error)
       request.result.close()
@@ -315,9 +292,7 @@ it("skips corrupt entries while retaining valid reports", async () => {
 it("rejects a PrivateBin failure even when an id is present", async () => {
   const mock = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(
-      Response.json({ status: 1, id: "bad", deletetoken: "bad" })
-    )
+    .mockResolvedValueOnce(Response.json({ status: 1, id: "bad", deletetoken: "bad" }))
   try {
     await expect(uploadToPrivateBin("text")).rejects.toThrow(/rejected/)
   } finally {

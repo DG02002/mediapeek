@@ -18,10 +18,7 @@ function PreviewPage() {
 
 export const Route = createFileRoute("/preview")({
   head: () => ({
-    meta: [
-      { title: "Preview - MediaPeek" },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
+    meta: [{ title: "Preview - MediaPeek" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: PreviewPage,
 })

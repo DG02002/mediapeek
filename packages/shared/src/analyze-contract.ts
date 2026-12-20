@@ -1,8 +1,7 @@
 export const ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN = "source_size_unknown"
 export const ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED = "archive_entry_truncated"
 
-export const ANALYZE_WARNING_FORMAT_GENERATION_FAILED =
-  "format_generation_failed"
+export const ANALYZE_WARNING_FORMAT_GENERATION_FAILED = "format_generation_failed"
 
 export const warningCodes = [
   ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN,
@@ -43,13 +42,9 @@ export type AnalyzeResponse = { requestId: string } & (
 export function record(value: unknown): value is object {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
-export function validWarnings(
-  value: unknown
-): value is ReadonlyArray<AnalyzeWarningCode> | undefined {
+export function validWarnings(value: unknown): value is ReadonlyArray<AnalyzeWarningCode> | undefined {
   return (
-    value === undefined ||
-    (Array.isArray(value) &&
-      value.every((item) => warningCodes.some((code) => code === item)))
+    value === undefined || (Array.isArray(value) && value.every((item) => warningCodes.some((code) => code === item)))
   )
 }
 export function validOutputs(value: object): boolean {

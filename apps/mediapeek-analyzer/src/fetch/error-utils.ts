@@ -15,11 +15,7 @@ export class AnalyzerReadTimeoutError extends UpstreamFetchError {
   }
 }
 
-export type AnalyzerFailure =
-  | UpstreamFetchError
-  | ValidationFailureError
-  | CpuBudgetExceededError
-  | RateLimitedError
+export type AnalyzerFailure = UpstreamFetchError | ValidationFailureError | CpuBudgetExceededError | RateLimitedError
 
 export const isAnalyzerFailure = (error: unknown): error is AnalyzerFailure =>
   error instanceof UpstreamFetchError ||

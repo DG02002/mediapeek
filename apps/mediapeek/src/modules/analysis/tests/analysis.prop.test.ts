@@ -12,8 +12,7 @@ const success = (results: Record<string, string> = initialAnalysis.outputs) =>
 const stream = (text: string) =>
   new Response(text, {
     headers: {
-      "Content-Type":
-        ANALYZE_PROGRESS_STREAM_CONTENT_TYPE.toUpperCase() + "; charset=utf-8",
+      "Content-Type": ANALYZE_PROGRESS_STREAM_CONTENT_TYPE.toUpperCase() + "; charset=utf-8",
     },
   })
 const progress = {
@@ -34,56 +33,42 @@ afterEach(() => vi.restoreAllMocks())
 it("preserves progress, warnings and unicode outputs across arbitrary stream boundaries", async () => {
   const fetchMock = vi.spyOn(globalThis, "fetch")
   await fc.assert(
-    fc.asyncProperty(
-      fc.string(),
-      fc.integer({ min: 1, max: 40 }),
-      async (text, size) => {
-        const events = [
-          { ...progress, stage: "future" },
-          progress,
-          { ...terminal, results: { text: "🎬" + text } },
-        ]
-        const bytes = new TextEncoder().encode(
-          events.map((event) => JSON.stringify(event)).join("\n")
-        )
-        const body = new ReadableStream<Uint8Array>({
-          start(controller) {
-            for (let i = 0; i < bytes.length; i += size) {
-              controller.enqueue(bytes.slice(i, i + size))
-            }
-            controller.close()
-          },
-        })
-        fetchMock.mockResolvedValueOnce(
-          new Response(body, { headers: stream("").headers })
-        )
-        const session = createBrowserAnalysisSession()
-        const snapshots: Array<unknown> = []
-        session.subscribe(() => snapshots.push(session.getSnapshot()))
-        expect(await session.analyze(url)).toMatchObject({
-          outputs: { text: "🎬" + text },
-          warnings: terminal.warnings,
-        })
-        expect(snapshots).toContainEqual({
-          phase: "analyzing",
-          url,
-          progress: { title: progress.title, message: progress.message },
-        })
-      }
-    )
+    fc.asyncProperty(fc.string(), fc.integer({ min: 1, max: 40 }), async (text, size) => {
+      const events = [{ ...progress, stage: "future" }, progress, { ...terminal, results: { text: "🎬" + text } }]
+      const bytes = new TextEncoder().encode(events.map((event) => JSON.stringify(event)).join("\n"))
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (let i = 0; i < bytes.length; i += size) {
+            controller.enqueue(bytes.slice(i, i + size))
+          }
+          controller.close()
+        },
+      })
+      fetchMock.mockResolvedValueOnce(new Response(body, { headers: stream("").headers }))
+      const session = createBrowserAnalysisSession()
+      const snapshots: Array<unknown> = []
+      session.subscribe(() => snapshots.push(session.getSnapshot()))
+      expect(await session.analyze(url)).toMatchObject({
+        outputs: { text: "🎬" + text },
+        warnings: terminal.warnings,
+      })
+      expect(snapshots).toContainEqual({
+        phase: "analyzing",
+        url,
+        progress: { title: progress.title, message: progress.message },
+      })
+    })
   )
 })
-it.each([
-  "{",
-  "{}",
-  JSON.stringify(progress),
-  [terminal, terminal].map((value) => JSON.stringify(value)).join("\n"),
-])("rejects incomplete or malformed streams %s", async (text) => {
-  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(stream(text))
-  const session = createBrowserAnalysisSession()
-  await expect(session.analyze(url)).rejects.toThrow()
-  expect(session.getSnapshot().phase).toBe("failed")
-})
+it.each(["{", "{}", JSON.stringify(progress), [terminal, terminal].map((value) => JSON.stringify(value)).join("\n")])(
+  "rejects incomplete or malformed streams %s",
+  async (text) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(stream(text))
+    const session = createBrowserAnalysisSession()
+    await expect(session.analyze(url)).rejects.toThrow()
+    expect(session.getSnapshot().phase).toBe("failed")
+  }
+)
 it("disarms each deadline before backoff and verification and sends the new token", async () => {
   const clear = vi.fn()
   const delay = vi.fn(async () => {
@@ -106,54 +91,44 @@ it("disarms each deadline before backoff and verification and sends the new toke
     expect(clear.mock.calls.length).toBeGreaterThan(1)
     return "verified"
   })
-  expect(await session.analyze(url, undefined, token)).toMatchObject(
-    initialAnalysis
-  )
+  expect(await session.analyze(url, undefined, token)).toMatchObject(initialAnalysis)
   expect(delay).toHaveBeenCalledOnce()
   expect(token).toHaveBeenCalledOnce()
-  expect(
-    new Headers(fetchMock.mock.calls[2][1]?.headers).get(
-      "CF-Turnstile-Response"
-    )
-  ).toBe("verified")
+  expect(new Headers(fetchMock.mock.calls[2][1]?.headers).get("CF-Turnstile-Response")).toBe("verified")
 })
-it.each(["dispose", "cancel", "deadline"])(
-  "aborts pending requests on %s",
-  async (action) => {
-    const started = Promise.withResolvers<void>()
-    vi.spyOn(globalThis, "fetch").mockImplementation(
-      (_input, init) =>
-        new Promise<Response>((_resolve, reject) => {
-          const signal = init?.signal
-          signal?.addEventListener("abort", () => reject(signal.reason), {
-            once: true,
-          })
-          started.resolve()
+it.each(["dispose", "cancel", "deadline"])("aborts pending requests on %s", async (action) => {
+  const started = Promise.withResolvers<void>()
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    (_input, init) =>
+      new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal
+        signal?.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
         })
-    )
-    const timeout = Promise.withResolvers<() => void>()
-    const session = createBrowserAnalysisSession({
-      initialAnalysis,
-      schedule: (expire) => {
-        timeout.resolve(expire)
-        return () => undefined
-      },
-    })
-    const request =
-      action === "dispose" ? session.output("text") : session.analyze(url)
-    await started.promise
-    if (action === "deadline") {
-      ;(await timeout.promise)()
-    } else if (action === "dispose") {
-      session.dispose()
-    } else {
-      session.cancel()
-    }
-    await expect(request).rejects.toMatchObject({
-      name: action === "deadline" ? "TimeoutError" : "AbortError",
-    })
+        started.resolve()
+      })
+  )
+  const timeout = Promise.withResolvers<() => void>()
+  const session = createBrowserAnalysisSession({
+    initialAnalysis,
+    schedule: (expire) => {
+      timeout.resolve(expire)
+      return () => undefined
+    },
+  })
+  const request = action === "dispose" ? session.output("text") : session.analyze(url)
+  await started.promise
+  if (action === "deadline") {
+    ;(await timeout.promise)()
+  } else if (action === "dispose") {
+    session.dispose()
+  } else {
+    session.cancel()
   }
-)
+  await expect(request).rejects.toMatchObject({
+    name: action === "deadline" ? "TimeoutError" : "AbortError",
+  })
+})
 
 it("serializes accepted URLs, removes the active item atomically and retries the next failure", async () => {
   const failed = Promise.withResolvers<void>(),
@@ -188,9 +163,9 @@ it("serializes accepted URLs, removes the active item atomically and retries the
   queue.activate()
   queue.subscribe(() => {
     const { items, activeItemId } = queue.getSnapshot()
-    expect(
-      items.filter((item) => item.status === "analyzing").map((item) => item.id)
-    ).toEqual(activeItemId ? [activeItemId] : [])
+    expect(items.filter((item) => item.status === "analyzing").map((item) => item.id)).toEqual(
+      activeItemId ? [activeItemId] : []
+    )
     if (items[0]?.status === "error") {
       failed.resolve()
     }
@@ -198,20 +173,17 @@ it("serializes accepted URLs, removes the active item atomically and retries the
       done.resolve()
     }
   })
-  expect(
-    queue
-      .add([url, "invalid", url, url + "2"].join("\n"), "token")
-      .map((result) => result.kind)
-  ).toEqual(["queued", "error", "duplicate", "queued"])
+  expect(queue.add([url, "invalid", url, url + "2"].join("\n"), "token").map((result) => result.kind)).toEqual([
+    "queued",
+    "error",
+    "duplicate",
+    "queued",
+  ])
   expect(fetchMock).toHaveBeenCalledOnce()
   queue.remove(queue.getSnapshot().items[0].id)
   expect(queue.getSnapshot().activeItemId).toBeNull()
   await failed.promise
-  expect(
-    new Headers(fetchMock.mock.calls[1][1]?.headers).has(
-      "CF-Turnstile-Response"
-    )
-  ).toBe(false)
+  expect(new Headers(fetchMock.mock.calls[1][1]?.headers).has("CF-Turnstile-Response")).toBe(false)
   queue.retry(queue.getSnapshot().items[0].id)
   await done.promise
   expect(queue.getSnapshot().items[0].analysis?.url).toBe(url + "2")
@@ -220,42 +192,37 @@ it("serializes accepted URLs, removes the active item atomically and retries the
 
 it("merges concurrent lazy outputs and caches empty values in either completion order", async () => {
   await fc.assert(
-    fc.asyncProperty(
-      fc.string(),
-      fc.string(),
-      fc.boolean(),
-      async (text, xml, reverse) => {
-        const first = Promise.withResolvers<Response>(),
-          second = Promise.withResolvers<Response>()
-        const fetchSpy = vi
-          .spyOn(globalThis, "fetch")
-          .mockReturnValueOnce(first.promise)
-          .mockReturnValueOnce(second.promise)
-        const session = createBrowserAnalysisSession({ initialAnalysis })
-        try {
-          const a = session.output("text"),
-            b = session.output("xml")
-          if (reverse) {
-            second.resolve(success({ xml }))
-            await b
-            first.resolve(success({ text }))
-          } else {
-            first.resolve(success({ text }))
-            await a
-            second.resolve(success({ xml }))
-          }
-          expect(await Promise.all([a, b])).toEqual([text, xml])
-          expect(session.getSnapshot()).toMatchObject({
-            analysis: { outputs: { json: "{}", text, xml } },
-          })
-          expect(await session.output("text")).toBe(text)
-          expect(fetchSpy).toHaveBeenCalledTimes(2)
-        } finally {
-          fetchSpy.mockRestore()
-          session.dispose()
+    fc.asyncProperty(fc.string(), fc.string(), fc.boolean(), async (text, xml, reverse) => {
+      const first = Promise.withResolvers<Response>(),
+        second = Promise.withResolvers<Response>()
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise)
+      const session = createBrowserAnalysisSession({ initialAnalysis })
+      try {
+        const a = session.output("text"),
+          b = session.output("xml")
+        if (reverse) {
+          second.resolve(success({ xml }))
+          await b
+          first.resolve(success({ text }))
+        } else {
+          first.resolve(success({ text }))
+          await a
+          second.resolve(success({ xml }))
         }
+        expect(await Promise.all([a, b])).toEqual([text, xml])
+        expect(session.getSnapshot()).toMatchObject({
+          analysis: { outputs: { json: "{}", text, xml } },
+        })
+        expect(await session.output("text")).toBe(text)
+        expect(fetchSpy).toHaveBeenCalledTimes(2)
+      } finally {
+        fetchSpy.mockRestore()
+        session.dispose()
       }
-    )
+    })
   )
 })
 
@@ -276,9 +243,7 @@ it("preserves queue membership through arbitrary removals and effect replays", (
               model.urls.push(target)
             }
           } else if (action === "remove") {
-            const item = queue
-              .getSnapshot()
-              .items.find((value) => value.url === target)
+            const item = queue.getSnapshot().items.find((value) => value.url === target)
             if (item) {
               queue.remove(item.id)
             }
@@ -289,11 +254,9 @@ it("preserves queue membership through arbitrary removals and effect replays", (
           }
           const { items, activeItemId } = queue.getSnapshot()
           expect(items.map((item) => item.url)).toEqual(model.urls)
-          expect(
-            items
-              .filter((item) => item.status === "analyzing")
-              .map((item) => item.id)
-          ).toEqual(activeItemId ? [activeItemId] : [])
+          expect(items.filter((item) => item.status === "analyzing").map((item) => item.id)).toEqual(
+            activeItemId ? [activeItemId] : []
+          )
         },
       }
     })

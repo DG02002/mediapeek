@@ -20,19 +20,14 @@ export interface MediaInfoFilenameFields {
 }
 
 const trimWrappingQuotes = (value: string) => {
-  if (
-    (value.startsWith('"') && value.endsWith('"')) ||
-    (value.startsWith("'") && value.endsWith("'"))
-  ) {
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
     return value.slice(1, -1)
   }
 
   return value
 }
 
-export function normalizeFilenameCandidate(
-  value?: string | null
-): string | undefined {
+export function normalizeFilenameCandidate(value?: string | null): string | undefined {
   if (value === undefined || value === null) {
     return undefined
   }
@@ -54,12 +49,7 @@ export function isValidFilename(str?: string | null): str is string {
   for (let i = 0; i < candidate.length; i += 1) {
     const code = candidate.charCodeAt(i)
 
-    if (
-      code < 32 ||
-      code === 127 ||
-      code === 0xff_fd ||
-      (code >= 0x80 && code <= 0x9f)
-    ) {
+    if (code < 32 || code === 127 || code === 0xff_fd || (code >= 0x80 && code <= 0x9f)) {
       suspiciousCount += 1
     }
   }
@@ -83,9 +73,7 @@ export function extractFilenameFromUrl(url: string): string {
   return url
 }
 
-export function parseContentDispositionFilename(
-  contentDisposition?: string | null
-): string | undefined {
+export function parseContentDispositionFilename(contentDisposition?: string | null): string | undefined {
   if (!contentDisposition) {
     return undefined
   }
@@ -96,9 +84,7 @@ export function parseContentDispositionFilename(
     try {
       const decoded = decodeURIComponent(utf8Match[1])
 
-      return isValidFilename(decoded)
-        ? normalizeFilenameCandidate(decoded)
-        : undefined
+      return isValidFilename(decoded) ? normalizeFilenameCandidate(decoded) : undefined
     } catch {
       // Fall through to plain filename parsing.
     }
@@ -115,9 +101,7 @@ export function parseContentDispositionFilename(
   return isValidFilename(candidate) ? candidate : undefined
 }
 
-export function getEmbeddedMediaInfoFilename(
-  track?: MediaInfoFilenameFields | null
-): string | undefined {
+export function getEmbeddedMediaInfoFilename(track?: MediaInfoFilenameFields | null): string | undefined {
   if (!track) {
     return undefined
   }
@@ -133,9 +117,7 @@ export function getEmbeddedMediaInfoFilename(
   return undefined
 }
 
-export function getMediaInfoMetadataFilename(
-  track?: MediaInfoFilenameFields | null
-): ResolvedFilename | undefined {
+export function getMediaInfoMetadataFilename(track?: MediaInfoFilenameFields | null): ResolvedFilename | undefined {
   if (!track) {
     return undefined
   }

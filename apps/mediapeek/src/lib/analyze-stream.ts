@@ -1,7 +1,4 @@
-import {
-  isStreamEvent,
-  ANALYZE_PROGRESS_STREAM_CONTENT_TYPE,
-} from "@mediapeek/shared/analyze-progress"
+import { isStreamEvent, ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "@mediapeek/shared/analyze-progress"
 import type {
   AnalyzeStreamEvent,
   AnalyzeStreamErrorEvent,
@@ -10,9 +7,7 @@ import type {
 } from "@mediapeek/shared/analyze-progress"
 import { readLines } from "@mediapeek/shared/contracts/stream"
 
-type AnalyzeStreamTerminalEvent =
-  | AnalyzeStreamErrorEvent
-  | AnalyzeStreamSuccessEvent
+type AnalyzeStreamTerminalEvent = AnalyzeStreamErrorEvent | AnalyzeStreamSuccessEvent
 
 const parseAnalyzeStreamEvent = (line: string): AnalyzeStreamEvent | null => {
   let parsedJson: unknown
@@ -26,20 +21,14 @@ const parseAnalyzeStreamEvent = (line: string): AnalyzeStreamEvent | null => {
   if (isStreamEvent(parsedJson)) {
     return parsedJson
   }
-  if (
-    parsedJson &&
-    typeof parsedJson === "object" &&
-    "type" in parsedJson &&
-    parsedJson.type === "progress"
-  ) {
+  if (parsedJson && typeof parsedJson === "object" && "type" in parsedJson && parsedJson.type === "progress") {
     return null
   }
   throw new Error("The analysis response stream contains an invalid event.")
 }
 export function isAnalyzeProgressStreamResponse(response: Response): boolean {
   return (
-    response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ===
-    ANALYZE_PROGRESS_STREAM_CONTENT_TYPE
+    response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === ANALYZE_PROGRESS_STREAM_CONTENT_TYPE
   )
 }
 
@@ -83,9 +72,7 @@ export async function readAnalyzeStreamResponse(
 
   await readLines(reader, processLine)
   if (!terminalEvent) {
-    throw new Error(
-      "The analysis response stream ended before a result arrived."
-    )
+    throw new Error("The analysis response stream ended before a result arrived.")
   }
   return terminalEvent
 }

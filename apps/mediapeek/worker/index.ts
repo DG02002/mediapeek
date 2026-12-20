@@ -1,15 +1,9 @@
 import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
 import { isStreamEvent } from "@mediapeek/shared/analyze-progress"
 import type { AnalyzeStreamEvent } from "@mediapeek/shared/analyze-progress"
-import {
-  ANALYZE_URL_MAX_LENGTH,
-  ANALYZE_PROGRESS_STREAM_CONTENT_TYPE,
-} from "@mediapeek/shared/constants"
+import { ANALYZE_URL_MAX_LENGTH, ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "@mediapeek/shared/constants"
 import type { AnalyzerBinding } from "@mediapeek/shared/contracts/rpc"
-import {
-  readLines,
-  readStreamBytesWithinLimit,
-} from "@mediapeek/shared/contracts/stream"
+import { readLines, readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 
 import { developmentLimiter } from "./rate-limit"
 import type { RateLimiter } from "./rate-limit"
@@ -29,8 +23,7 @@ const headers = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
-  "content-security-policy":
-    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
 }
 function parseRequest(bytes: Uint8Array) {
   const input: unknown = JSON.parse(new TextDecoder().decode(bytes))
@@ -44,33 +37,22 @@ function parseRequest(bytes: Uint8Array) {
     return
   }
   const url = new URL(input.url)
-  if (
-    !["https:", "http:"].includes(url.protocol) ||
-    url.username ||
-    url.password
-  ) {
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) {
     return
   }
   return {
     url: url.href,
-    formats: analysisOutputFormats.parse(
-      "format" in input ? input.format : undefined
-    ),
+    formats: analysisOutputFormats.parse("format" in input ? input.format : undefined),
   }
 }
 
 export default {
   async fetch(request: Request, env: Environment): Promise<Response> {
-    const limiter =
-      env.ANALYZE_RATE_LIMITER ??
-      (env.APP_ENV === "development" ? local : undefined)
+    const limiter = env.ANALYZE_RATE_LIMITER ?? (env.APP_ENV === "development" ? local : undefined)
     const started = performance.now()
     const requestId = crypto.randomUUID()
     const path = new URL(request.url).pathname
-    const signal = AbortSignal.any([
-      request.signal,
-      AbortSignal.timeout(90_000),
-    ])
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)])
     let settled = false
     function settle(status: number) {
       if (settled) {
@@ -106,10 +88,7 @@ export default {
     try {
       if (path === "/healthz" && request.method === "GET") {
         if (!limiter) {
-          return json(
-            { ok: false, reason: "ANALYZE_RATE_LIMITER_MISSING" },
-            503
-          )
+          return json({ ok: false, reason: "ANALYZE_RATE_LIMITER_MISSING" }, 503)
         }
         return json({
           ok: true,
@@ -130,11 +109,7 @@ export default {
         key: request.headers.get("cf-connecting-ip") ?? "unknown",
       })
       if (!limit.success) {
-        return fail(
-          429,
-          "RATE_LIMITED",
-          "Too many requests. Try again in a minute."
-        )
+        return fail(429, "RATE_LIMITED", "Too many requests. Try again in a minute.")
       }
       if (!request.body) {
         return fail(400, "VALIDATION_FAILED", "Missing request body.")
@@ -153,18 +128,10 @@ export default {
       try {
         input = parseRequest(bytes)
       } catch {
-        return fail(
-          400,
-          "VALIDATION_FAILED",
-          "Invalid URL or output selection."
-        )
+        return fail(400, "VALIDATION_FAILED", "Invalid URL or output selection.")
       }
       if (!input) {
-        return fail(
-          400,
-          "VALIDATION_FAILED",
-          "Enter a public HTTP or HTTPS URL."
-        )
+        return fail(400, "VALIDATION_FAILED", "Enter a public HTTP or HTTPS URL.")
       }
       if (env.TURNSTILE_ENABLED === "true") {
         if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) {
@@ -208,12 +175,7 @@ export default {
       }
       const cleanup = () => signal.removeEventListener("abort", cancel)
       const abortStatus = () => (request.signal.aborted ? 499 : 504)
-      if (
-        request.headers
-          .get("accept")
-          ?.toLowerCase()
-          .includes(ANALYZE_PROGRESS_STREAM_CONTENT_TYPE)
-      ) {
+      if (request.headers.get("accept")?.toLowerCase().includes(ANALYZE_PROGRESS_STREAM_CONTENT_TYPE)) {
         const body = new ReadableStream<Uint8Array>({
           async pull(controller) {
             try {
@@ -245,19 +207,14 @@ export default {
           },
         })
       }
-      const results: Array<Exclude<AnalyzeStreamEvent, { type: "progress" }>> =
-        []
+      const results: Array<Exclude<AnalyzeStreamEvent, { type: "progress" }>> = []
       try {
         await readLines(source, (line) => {
           if (!line.trim()) {
             return
           }
           const event: unknown = JSON.parse(line)
-          if (
-            !isStreamEvent(event) ||
-            event.requestId !== requestId ||
-            results.length
-          ) {
+          if (!isStreamEvent(event) || event.requestId !== requestId || results.length) {
             throw new Error("Invalid analyzer event")
           }
           if (event.type !== "progress") {
@@ -270,11 +227,7 @@ export default {
       }
       const [event] = results
       if (results.length !== 1) {
-        return fail(
-          502,
-          "UPSTREAM_FETCH_FAILED",
-          "Incomplete analysis response."
-        )
+        return fail(502, "UPSTREAM_FETCH_FAILED", "Incomplete analysis response.")
       }
       if (event.type === "error") {
         const { code, message } = event.error

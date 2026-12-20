@@ -21,11 +21,7 @@ export const VideoSection = memo(function VideoSection({
       <SectionHeading title="Video" className="mb-2" headingClassName="mb-3" />
       <div className="grid gap-4">
         {videoTracks.map((video) => (
-          <VideoTrackItem
-            key={video.key}
-            video={video}
-            archiveSizingWarning={archiveSizingWarning}
-          />
+          <VideoTrackItem key={video.key} video={video} archiveSizingWarning={archiveSizingWarning} />
         ))}
       </div>
     </section>

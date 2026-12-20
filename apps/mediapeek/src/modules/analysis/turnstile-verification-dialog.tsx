@@ -1,16 +1,8 @@
-"use client"
-
 import type { Ref } from "react"
 
+import { Modal } from "~/components/controls"
 import { TurnstileWidget } from "~/components/turnstile-widget"
 import type { TurnstileWidgetHandle } from "~/components/turnstile-widget"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "~/components/ui/dialog"
 
 interface TurnstileVerificationDialogProps {
   readonly siteKey: string
@@ -31,23 +23,10 @@ export const TurnstileVerificationDialog = ({
   onError,
   onExpire,
 }: TurnstileVerificationDialogProps) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>Verify Before Analysis</DialogTitle>
-        <DialogDescription>
-          Complete the security check to continue.
-        </DialogDescription>
-      </DialogHeader>
-      <div className="flex min-h-16.25 justify-center">
-        <TurnstileWidget
-          siteKey={siteKey}
-          ref={widgetRef}
-          onVerify={onVerify}
-          onError={onError}
-          onExpire={onExpire}
-        />
-      </div>
-    </DialogContent>
-  </Dialog>
+  <Modal open={open} onOpenChange={onOpenChange} title="Verify Before Analysis">
+    <p>Complete the security check to continue.</p>{" "}
+    <div className="flex min-h-16.25 justify-center">
+      <TurnstileWidget siteKey={siteKey} ref={widgetRef} onVerify={onVerify} onError={onError} onExpire={onExpire} />
+    </div>
+  </Modal>
 )

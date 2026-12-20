@@ -55,28 +55,16 @@ interface FormatRule {
 
 const AUDIO_FORMAT_RULES: Array<FormatRule> = [
   {
-    check: (f, c, _) =>
-      f.includes("E-AC-3") || f.includes("EC-3") || c.includes("DIGITAL PLUS"),
+    check: (f, c, _) => f.includes("E-AC-3") || f.includes("EC-3") || c.includes("DIGITAL PLUS"),
     remove: ["DDP", "Dolby Digital Plus", "E-AC-3", "DD+", "DD Plus"],
   },
   {
-    check: (f, c, _) =>
-      f.includes("MLP FBA") || f.includes("TRUEHD") || c.includes("TRUEHD"),
+    check: (f, c, _) => f.includes("MLP FBA") || f.includes("TRUEHD") || c.includes("TRUEHD"),
     remove: ["TrueHD", "Dolby TrueHD", "Atmos", "Dolby Atmos"],
   },
   {
     check: (f, _, codec) => f.includes("DTS") || codec.includes("DTS"),
-    remove: [
-      "DTS-HD MA",
-      "DTS-HD Master Audio",
-      "DTS-HD",
-      "DTS:X",
-      "DTS",
-      "Master Audio",
-      "MA",
-      "HRA",
-      "ES",
-    ],
+    remove: ["DTS-HD MA", "DTS-HD Master Audio", "DTS-HD", "DTS:X", "DTS", "Master Audio", "MA", "HRA", "ES"],
   },
   {
     check: (f, _, codec) => f === "AC-3" || codec === "AC-3",
@@ -92,9 +80,7 @@ const AUDIO_FORMAT_RULES: Array<FormatRule> = [
   },
 ]
 
-export const cleanMetadataString = (
-  s: string | undefined | null
-): string | undefined => {
+export const cleanMetadataString = (s: string | undefined | null): string | undefined => {
   if (!s) {
     return undefined
   }
@@ -104,9 +90,7 @@ export const cleanMetadataString = (
   return trimmed === "" ? undefined : trimmed
 }
 
-export const getFirstDefinedFormat = (
-  ...formats: ReadonlyArray<string | undefined>
-): string | undefined => {
+export const getFirstDefinedFormat = (...formats: ReadonlyArray<string | undefined>): string | undefined => {
   for (const format of formats) {
     const selectedFormat = format ?? undefined
 
@@ -142,10 +126,7 @@ const removeKeywords = (text: string, keywords: Array<string>): string => {
 
     const escaped = word.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 
-    const regex = new RegExp(
-      `(^|[^A-Za-z0-9])${escaped}(?=$|[^A-Za-z0-9])`,
-      "gi"
-    )
+    const regex = new RegExp(`(^|[^A-Za-z0-9])${escaped}(?=$|[^A-Za-z0-9])`, "gi")
 
     processed = processed.replaceAll(regex, "$1")
   }
@@ -213,10 +194,7 @@ const cleanWrappers = (text: string): string => {
   return current
 }
 
-const cleanAudioTechSpecs = (
-  text: string,
-  keywordsRemoved: Array<string>
-): string => {
+const cleanAudioTechSpecs = (text: string, keywordsRemoved: Array<string>): string => {
   let processed = text
 
   processed = processed.replaceAll(/\b(Surround\s+\d+(\.\d+)?|Stereo)\b/gi, "")
@@ -226,17 +204,11 @@ const cleanAudioTechSpecs = (
     processed = processed.replaceAll(/:HD\b/gi, "")
   }
 
-  processed = processed.replaceAll(
-    /(@\s*)?\b\d+(\.\d+)?\s*(kb\/s|kbps|mb\/s|mbps)\b/gi,
-    ""
-  )
+  processed = processed.replaceAll(/(@\s*)?\b\d+(\.\d+)?\s*(kb\/s|kbps|mb\/s|mbps)\b/gi, "")
   processed = processed.replaceAll(/\s+@\s+/g, " ")
   processed = processed.replaceAll(/\s+@$/g, "")
 
-  processed = processed.replaceAll(
-    /\b\d+(\.\d+)?\s*(-)?\s*(ch|channel|channels|track|mix)\b/gi,
-    ""
-  )
+  processed = processed.replaceAll(/\b\d+(\.\d+)?\s*(-)?\s*(ch|channel|channels|track|mix)\b/gi, "")
   processed = processed.replaceAll(/\b\d+\.\d+\b/g, "")
 
   processed = processed.replaceAll(/\b\d+(\.\d+)?\s*kHz\b/gi, "")
@@ -260,10 +232,7 @@ const polishTitle = (text: string): string => {
   return processed
 }
 
-const cleanTrackTitle = (
-  title: string | undefined,
-  langName: string | undefined
-): string | null | undefined => {
+const cleanTrackTitle = (title: string | undefined, langName: string | undefined): string | null | undefined => {
   if (!title || !langName) {
     return null
   }
@@ -277,10 +246,7 @@ const cleanTrackTitle = (
 
   displayTitle = removeKeywords(displayTitle, namesToRemove.filter(Boolean))
 
-  displayTitle = displayTitle.replaceAll(
-    /(\[|\()?\s*\bForced\b\s*(\]|\))?/gi,
-    ""
-  )
+  displayTitle = displayTitle.replaceAll(/(\[|\()?\s*\bForced\b\s*(\]|\))?/gi, "")
 
   displayTitle = displayTitle.trim()
 
@@ -383,10 +349,7 @@ export const mapDolbyProfile = (profile?: string) => {
   return profile
 }
 
-export const formatAudioChannels = (
-  channels?: number | string,
-  positions?: string
-): string => {
+export const formatAudioChannels = (channels?: number | string, positions?: string): string => {
   const count = Number(channels)
 
   if (!channels || Number.isNaN(count)) {
@@ -396,8 +359,7 @@ export const formatAudioChannels = (
   const cleanPositions = (positions ?? "").toUpperCase()
   const lfeCount = (cleanPositions.match(/\bLFE\d*\b/g) ?? []).length
 
-  const heightRegex =
-    /\b(TFL|TFR|TBL|TBR|TSL|TSR|THL|THR|TFC|TBC|VHL|VHR|TC|TCS)\b/g
+  const heightRegex = /\b(TFL|TFR|TBL|TBR|TSL|TSR|THL|THR|TFC|TBC|VHL|VHR|TC|TCS)\b/g
 
   const heightCount = (cleanPositions.match(heightRegex) ?? []).length
 

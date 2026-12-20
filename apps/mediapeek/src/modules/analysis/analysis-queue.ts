@@ -1,9 +1,4 @@
-import type {
-  AnalysisProgress,
-  AnalysisResult,
-  AnalysisSession,
-  AnalysisSessionSnapshot,
-} from "./analysis-session"
+import type { AnalysisProgress, AnalysisResult, AnalysisSession, AnalysisSessionSnapshot } from "./analysis-session"
 
 type AnalysisQueueItemStatus = "queued" | "analyzing" | "done" | "error"
 
@@ -97,9 +92,7 @@ const prepareQueueEntry = (
     }
   }
 
-  const existingItem = items.find(
-    (item) => normalizeUrl(item.url) === normalizedUrl
-  )
+  const existingItem = items.find((item) => normalizeUrl(item.url) === normalizedUrl)
 
   if (existingItem) {
     return {
@@ -123,15 +116,9 @@ export type QueueEvent =
   | { type: "failure"; id: string; message: string }
   | { type: "progress"; id: string; progress: AnalysisProgress }
 
-export function transitionQueue(
-  state: AnalysisQueueSnapshot,
-  event: QueueEvent
-): AnalysisQueueSnapshot {
+export function transitionQueue(state: AnalysisQueueSnapshot, event: QueueEvent): AnalysisQueueSnapshot {
   if (event.type === "add") {
-    if (
-      event.item.status !== "queued" ||
-      state.items.some((item) => item.id === event.item.id)
-    ) {
+    if (event.item.status !== "queued" || state.items.some((item) => item.id === event.item.id)) {
       return state
     }
     return { ...state, items: [...state.items, event.item] }
@@ -151,11 +138,7 @@ export function transitionQueue(
     if (event.type === "retry" && item.status === "error") {
       return [queued]
     }
-    if (
-      event.type === "start" &&
-      item.status === "queued" &&
-      !state.activeItemId
-    ) {
+    if (event.type === "start" && item.status === "queued" && !state.activeItemId) {
       return [{ ...queued, status: "analyzing" }]
     }
     if (item.status !== "analyzing") {
@@ -224,8 +207,7 @@ export const createAnalysisQueue = (
     }
   }
 
-  const dispatch = (event: QueueEvent) =>
-    publish(transitionQueue(snapshot, event))
+  const dispatch = (event: QueueEvent) => publish(transitionQueue(snapshot, event))
   const handleSessionChange = () => {
     const { activeItemId } = snapshot
 
@@ -247,9 +229,7 @@ export const createAnalysisQueue = (
   let unsubscribeSession = noop
 
   const runNext = async (): Promise<AnalysisQueueResult | undefined> => {
-    const item = snapshot.items.find(
-      (candidate) => candidate.status === "queued"
-    )
+    const item = snapshot.items.find((candidate) => candidate.status === "queued")
 
     if (!item || isDisposed) {
       return undefined
@@ -263,11 +243,7 @@ export const createAnalysisQueue = (
         turnstileTokenRequests.get(item.id)
       )
 
-      clearTurnstileAuthorization(
-        item.id,
-        turnstileTokens,
-        turnstileTokenRequests
-      )
+      clearTurnstileAuthorization(item.id, turnstileTokens, turnstileTokenRequests)
 
       if (canceledItems.delete(item.id)) {
         return undefined
@@ -276,18 +252,13 @@ export const createAnalysisQueue = (
       dispatch({ type: "success", id: item.id, analysis })
       return { kind: "done", itemId: item.id, analysis }
     } catch (error) {
-      clearTurnstileAuthorization(
-        item.id,
-        turnstileTokens,
-        turnstileTokenRequests
-      )
+      clearTurnstileAuthorization(item.id, turnstileTokens, turnstileTokenRequests)
 
       if (canceledItems.delete(item.id)) {
         return undefined
       }
 
-      const failure =
-        error instanceof Error ? error : new Error("Analysis failed.")
+      const failure = error instanceof Error ? error : new Error("Analysis failed.")
 
       const message = errorMessage(failure)
       dispatch({ type: "failure", id: item.id, message })
@@ -302,10 +273,7 @@ export const createAnalysisQueue = (
     }
     isProcessing = true
     try {
-      while (
-        connected() &&
-        snapshot.items.some((item) => item.status === "queued")
-      ) {
+      while (connected() && snapshot.items.some((item) => item.status === "queued")) {
         await runNext()
       }
     } finally {
@@ -313,11 +281,7 @@ export const createAnalysisQueue = (
     }
   }
 
-  const add = (
-    rawUrls: string,
-    turnstileToken?: string,
-    requestTurnstileToken?: () => Promise<string | null>
-  ) => {
+  const add = (rawUrls: string, turnstileToken?: string, requestTurnstileToken?: () => Promise<string | null>) => {
     const urls = rawUrls
       .split(/\r?\n/u)
       .map((url) => url.trim())
@@ -363,11 +327,7 @@ export const createAnalysisQueue = (
     return results
   }
 
-  const retry = (
-    itemId: string,
-    turnstileToken?: string,
-    requestTurnstileToken?: () => Promise<string | null>
-  ) => {
+  const retry = (itemId: string, turnstileToken?: string, requestTurnstileToken?: () => Promise<string | null>) => {
     const item = snapshot.items.find((candidate) => candidate.id === itemId)
 
     if (!item || item.status !== "error") {

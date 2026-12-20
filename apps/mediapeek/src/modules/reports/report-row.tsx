@@ -1,20 +1,7 @@
-"use client"
+import { Delete02Icon, File01Icon, GitMergeIcon, MoreVerticalIcon } from "@hugeicons/core-free-icons"
+import { useState } from "react"
 
-import {
-  Delete02Icon,
-  File01Icon,
-  GitMergeIcon,
-  MoreVerticalIcon,
-} from "@hugeicons/core-free-icons"
-
-import { buttonVariants } from "~/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "~/components/ui/dropdown-menu"
+import { Button, Modal } from "~/components/controls"
 import { Icon } from "~/components/ui/icon"
 import { cn } from "~/lib/utils"
 
@@ -27,19 +14,15 @@ interface ReportRowProps {
   onDelete: () => void
 }
 
-export function ReportRow({
-  report,
-  onOpen,
-  onCompare,
-  onDelete,
-}: ReportRowProps) {
+export function ReportRow({ report, onOpen, onCompare, onDelete }: ReportRowProps) {
+  const [open, setOpen] = useState(false)
   return (
     <li className="flex w-full items-stretch transition-colors hover:bg-muted">
       <button
         type="button"
         onClick={onOpen}
         className={cn(
-          "flex min-h-24 min-w-0 flex-1 items-center gap-3 px-4 py-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "flex min-h-24 min-w-0 flex-1 items-center gap-3 px-4 py-6 text-left focus-inset",
           "active:bg-muted/70"
         )}
       >
@@ -47,36 +30,41 @@ export function ReportRow({
           <Icon icon={File01Icon} size={24} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="block truncate text-sm font-medium md:text-lg">
-            {report.filename}
-          </span>
-          <span className="block min-w-0 truncate text-xs text-muted-foreground">
-            {report.sourceUrl}
-          </span>
+          <span className="block truncate text-sm font-medium md:text-lg">{report.filename}</span>
+          <span className="block min-w-0 truncate text-xs text-muted-foreground">{report.sourceUrl}</span>
         </span>
       </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className={cn(
-            buttonVariants({ variant: "ghost", size: "icon" }),
-            "my-auto me-2 shrink-0"
-          )}
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={"Actions for " + report.filename}
+        className="my-auto me-2 shrink-0"
+        onClick={() => setOpen(true)}
+      >
+        <Icon icon={MoreVerticalIcon} size={18} />
+      </Button>
+      <Modal open={open} onOpenChange={setOpen} title={report.filename}>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setOpen(false)
+            onCompare()
+          }}
         >
-          <Icon icon={MoreVerticalIcon} size={18} />
-          <span className="sr-only">Actions for {report.filename}</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onClick={onCompare}>
-            <Icon icon={GitMergeIcon} size={16} />
-            Compare
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onDelete}>
-            <Icon icon={Delete02Icon} size={16} />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <Icon icon={GitMergeIcon} size={16} />
+          Compare
+        </Button>
+        <Button
+          variant="destructive"
+          onClick={() => {
+            setOpen(false)
+            onDelete()
+          }}
+        >
+          <Icon icon={Delete02Icon} size={16} />
+          Delete
+        </Button>
+      </Modal>
     </li>
   )
 }

@@ -24,10 +24,7 @@ it("continues publishing after React replays the queue effects", async () => {
     await act(async () => {
       const finished = Promise.withResolvers<void>()
       const unsubscribe = queue.subscribe(() => {
-        if (
-          queue.getSnapshot().items[0]?.status === "done" ||
-          queue.getSnapshot().items[0]?.status === "error"
-        ) {
+        if (queue.getSnapshot().items[0]?.status === "done" || queue.getSnapshot().items[0]?.status === "error") {
           finished.resolve()
         }
       })

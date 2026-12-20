@@ -63,23 +63,18 @@ describe("exportMediaReportAsPng", () => {
     const capturedDarkTheme: Array<boolean> = []
     const downloadedFilenames: Array<string> = []
     capturePngMock.mockImplementation(async () => {
-      capturedDarkTheme.push(
-        document.documentElement.classList.contains("dark")
-      )
+      capturedDarkTheme.push(document.documentElement.classList.contains("dark"))
 
       return "data:image/png;base64,export"
     })
 
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {
-        const downloadLink =
-          document.body.querySelector<HTMLAnchorElement>("a[download]")
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {
+      const downloadLink = document.body.querySelector<HTMLAnchorElement>("a[download]")
 
-        if (downloadLink) {
-          downloadedFilenames.push(downloadLink.download)
-        }
-      })
+      if (downloadLink) {
+        downloadedFilenames.push(downloadLink.download)
+      }
+    })
 
     await exportMediaReportAsPng(
       {
@@ -111,10 +106,7 @@ describe("exportMediaReportAsPng", () => {
       scale: MEDIA_EXPORT_SCALE,
     })
     expect(capturedDarkTheme).toEqual([true, true])
-    expect(downloadedFilenames).toEqual([
-      "sample-report.mkv-light.png",
-      "sample-report.mkv-dark.png",
-    ])
+    expect(downloadedFilenames).toEqual(["sample-report.mkv-light.png", "sample-report.mkv-dark.png"])
     expect(clickSpy).toHaveBeenCalledTimes(2)
     expect(document.documentElement.className).toBe("dark app-theme")
     expect(document.body.style.transition).toBe("background-color 1s")

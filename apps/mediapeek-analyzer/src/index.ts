@@ -1,7 +1,4 @@
-import type {
-  AnalyzeWarningCode,
-  AnalyzeError,
-} from "@mediapeek/shared/analyze-contract"
+import type { AnalyzeWarningCode, AnalyzeError } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeStreamEvent } from "@mediapeek/shared/analyze-progress"
 import type { AnalysisRequest } from "@mediapeek/shared/contracts/rpc"
 import { advanceStream } from "@mediapeek/shared/contracts/stream"
@@ -77,8 +74,7 @@ export default class AnalyzerService extends WorkerEntrypoint {
           formats,
           signal: abort.signal,
           cpuBudgetMs: 25_000,
-          reportProgress: (stage, title, message) =>
-            emit({ type: "progress", stage, title, message, requestId }),
+          reportProgress: (stage, title, message) => emit({ type: "progress", stage, title, message, requestId }),
         }).then(
           ({ results, diagnostics }) => {
             const warnings: Array<AnalyzeWarningCode> = []
@@ -88,16 +84,12 @@ export default class AnalyzerService extends WorkerEntrypoint {
             if (diagnostics.fetch.archiveEntryTruncated) {
               warnings.push("archive_entry_truncated")
             }
-            if (
-              diagnostics.analysis.objectProcessError ||
-              Object.keys(diagnostics.analysis.formatErrors).length
-            ) {
+            if (diagnostics.analysis.objectProcessError || Object.keys(diagnostics.analysis.formatErrors).length) {
               warnings.push("format_generation_failed")
             }
             emit({ type: "success", requestId, results, warnings })
           },
-          (error: unknown) =>
-            emit({ type: "error", requestId, error: failure(error) })
+          (error: unknown) => emit({ type: "error", requestId, error: failure(error) })
         )
       },
       cancel(reason) {

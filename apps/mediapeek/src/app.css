@@ -1,14 +1,11 @@
 @import "tailwindcss" source(none);
-@source not "./lib/cn-tables.ts";
-@source "./**/*.{ts,tsx}";
+@source "./**/*.tsx";
 
-@import "shadcn/tailwind.css";
 @font-face {
   font-family: "Inter Variable";
   font-weight: 100 900;
   font-display: swap;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
-    format("woff2");
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -16,9 +13,7 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Inter Variable", sans-serif;
-  --font-mono:
-    ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono",
-    "Courier New", monospace;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -147,13 +142,7 @@
 }
 
 .clipboard-icon-shimmer {
-  mask-image: linear-gradient(
-    90deg,
-    transparent 20%,
-    black 45%,
-    black 55%,
-    transparent 80%
-  );
+  mask-image: linear-gradient(90deg, transparent 20%, black 45%, black 55%, transparent 80%);
   mask-position: 150% 0;
   mask-repeat: no-repeat;
   mask-size: 250% 100%;
@@ -265,4 +254,147 @@ body {
 }
 @utility dialog-width {
   max-width: calc(100% - 2rem);
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 1.5rem;
+  padding: 0.6rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  &.default {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  &.destructive {
+    background: var(--destructive);
+    color: white;
+  }
+  &.outline {
+    border: 1px solid var(--border);
+    outline: none;
+  }
+  &.icon,
+  &.icon-xs {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+  }
+  &.sm {
+    padding: 0.35rem 0.75rem;
+  }
+  &.lg {
+    padding: 0.875rem 1.5rem;
+    font-size: 1rem;
+  }
+  &:hover {
+    box-shadow: inset 0 0 0 3rem color-mix(in srgb, var(--foreground) 9%, transparent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+dialog {
+  margin: auto;
+  background: var(--background);
+  color: var(--foreground);
+  width: min(27rem, 94vw);
+  max-height: 92dvh;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.4rem;
+  overflow-wrap: anywhere;
+  font-size: 0.925rem;
+  &[open] {
+    display: grid;
+    gap: 1rem;
+  }
+  &::backdrop {
+    background: #0007;
+  }
+  @media (width < 40rem) {
+    margin-bottom: 0;
+    width: 100%;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+.notices {
+  position: fixed;
+  bottom: 1rem;
+  right: 1rem;
+  z-index: 100;
+  display: grid;
+  gap: 0.5rem;
+  max-width: min(23rem, 90vw);
+  button {
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 0.875rem;
+    box-shadow: 0 0.25rem 1rem #0002;
+  }
+  .error {
+    color: var(--destructive);
+  }
+  @media (width <= 40rem) {
+    top: 1rem;
+    bottom: auto;
+    left: 1rem;
+    margin: auto;
+  }
+}
+
+.focus-inset:focus-visible,
+.focus-group:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.raised {
+  box-shadow: 0 1px 4px #0002;
+}
+.frosted {
+  backdrop-filter: blur(12px);
+}
+.cursor-shadow {
+  filter: drop-shadow(0 1px 2px #0003);
+}
+.pressable:active {
+  scale: 0.96;
+}
+@starting-style {
+  .rise-in {
+    translate: 0 -0.5rem;
+  }
+  .slide-in {
+    translate: 0 0.75rem;
+  }
+}
+.soft-gradient {
+  background: linear-gradient(color-mix(in srgb, var(--muted) 35%, transparent), var(--background));
+}
+.panel-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--muted),
+    var(--background),
+    color-mix(in srgb, var(--muted) 15%, transparent)
+  );
+}
+
+dialog .notices {
+  position: static;
+  margin: 0;
+}
+body:has(dialog[open]) #root > .notices {
+  display: none;
 }

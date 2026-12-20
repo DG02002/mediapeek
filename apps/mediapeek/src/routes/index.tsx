@@ -1,23 +1,11 @@
-import {
-  FileZipIcon,
-  FlashIcon,
-  KeyframesMultipleIcon,
-  SecurityLockIcon,
-} from "@hugeicons/core-free-icons"
+import { FileZipIcon, FlashIcon, KeyframesMultipleIcon, SecurityLockIcon } from "@hugeicons/core-free-icons"
 import { MEDIA_CONSTANTS } from "@mediapeek/shared/media"
 import { createFileRoute, Link } from "@tanstack/react-router"
 
+import { buttonVariants } from "~/components/controls"
 import { Footer } from "~/components/footer"
 import { Header } from "~/components/header"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
-import { buttonVariants } from "~/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card"
 import { Icon } from "~/components/ui/icon"
 import { cn } from "~/lib/utils"
 
@@ -25,25 +13,15 @@ const capabilities = [
   {
     id: "partial-fetching",
     title: "Partial Fetching",
-    description:
-      "Reads only the bytes needed from a URL\u2009—\u2009no full download required, even for large files.",
-    specs: [
-      "Byte-range HTTP requests",
-      "Edge-processed near the user",
-      "HTTP/HTTPS URLs",
-      "Public Google Drive files",
-    ],
+    description: "Reads only the bytes needed from a URL\u2009—\u2009no full download required, even for large files.",
+    specs: ["Byte-range HTTP requests", "Edge-processed near the user", "HTTP/HTTPS URLs", "Public Google Drive files"],
   },
   {
     id: "archive-support",
     title: "Archive Support",
     description:
       "Looks inside ZIP and TAR archives without extracting the full file. Keeps the archive name visible for context.",
-    specs: [
-      "ZIP (Stored, DEFLATE)",
-      "TAR (standard + @LongLink)",
-      "Preserves archive \u2192 filename context",
-    ],
+    specs: ["ZIP (Stored, DEFLATE)", "TAR (standard + @LongLink)", "Preserves archive \u2192 filename context"],
   },
   {
     id: "multiple-exports",
@@ -125,7 +103,7 @@ function HomePage() {
     <div className="flex min-h-screen flex-col font-sans">
       <Header />
       <main className="flex-1">
-        <section className="from-muted/35 to-background bg-linear-to-b">
+        <section className="soft-gradient">
           <div className="flex w-full flex-col items-center px-6 py-16 text-center md:px-8 md:py-24 lg:px-10 xl:px-14">
             <div className="relative h-28 w-28 sm:h-32 sm:w-32">
               <img
@@ -146,11 +124,7 @@ function HomePage() {
               Inspect media metadata from a URL in a clear, reliable interface.
             </p>
             <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-              <Link
-                to="/app"
-                viewTransition
-                className={cn(buttonVariants({ size: "lg" }), "min-w-40")}
-              >
+              <Link to="/app" viewTransition className={cn(buttonVariants({ size: "lg" }), "min-w-40")}>
                 Open App
               </Link>
             </div>
@@ -158,18 +132,14 @@ function HomePage() {
         </section>
 
         <section className="w-full px-6 pt-0 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="from-muted/30 to-background isolate overflow-hidden rounded-3xl border bg-linear-to-b p-2 shadow-sm sm:p-3">
-            <div className="bg-background overflow-hidden rounded-2xl border">
-              {previewEmbed}
-            </div>
+          <div className="soft-gradient isolate overflow-hidden rounded-3xl border p-2 raised sm:p-3">
+            <div className="bg-background overflow-hidden rounded-2xl border">{previewEmbed}</div>
           </div>
         </section>
 
         <section className="w-full px-6 pb-16 md:px-8 md:pb-24 lg:px-10 xl:px-14">
           <div className="mb-14">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              What it does
-            </h2>
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">What it does</h2>
             <p className="text-muted-foreground mt-3 max-w-xl text-base leading-relaxed sm:text-lg">
               Four things MediaPeek handles, from fetch to share.
             </p>
@@ -179,22 +149,18 @@ function HomePage() {
             {capabilities.map((cap, idx) => (
               <div
                 key={cap.id}
-                className="group border-border/60 grid gap-6 border-b py-8 transition-all duration-500 ease-out sm:detail-columns sm:gap-10 sm:py-10 starting:translate-y-3 starting:opacity-0"
+                className="group border-border/60 grid gap-6 border-b py-8 transition-all duration-500 ease-out sm:detail-columns sm:gap-10 sm:py-10 slide-in starting:opacity-0"
                 style={{ transitionDelay: `${idx * 100}ms` }}
               >
                 <div className="flex items-center gap-3">
                   <div className="text-primary flex shrink-0 items-center justify-center">
                     <Icon icon={capabilityIcons[cap.id]} size={28} />
                   </div>
-                  <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">
-                    {cap.title}
-                  </h3>
+                  <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{cap.title}</h3>
                 </div>
 
                 <div className="space-y-4">
-                  <p className="text-muted-foreground leading-relaxed">
-                    {cap.description}
-                  </p>
+                  <p className="text-muted-foreground leading-relaxed">{cap.description}</p>
                   <div className="flex flex-wrap gap-2">
                     {cap.specs.map((spec) => (
                       <span
@@ -212,21 +178,17 @@ function HomePage() {
         </section>
 
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <Card>
-            <CardHeader>
-              <CardTitle>Format badges</CardTitle>
-              <CardDescription className="max-w-3xl">
-                Badge assets are sourced from Apple TV and Apple Music for
-                consistent media labeling.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          <article className="space-y-5 rounded-xl border p-6">
+            <header>
+              <h3 className="text-xl font-semibold">Format badges</h3>
+              <p className="max-w-3xl">
+                Badge assets are sourced from Apple TV and Apple Music for consistent media labeling.
+              </p>
+            </header>
+            <div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 {badges.map((badge) => (
-                  <div
-                    key={badge}
-                    className="bg-background/70 flex items-center justify-center rounded-xl border p-4"
-                  >
+                  <div key={badge} className="bg-background/70 flex items-center justify-center rounded-xl border p-4">
                     <img
                       src={`/badges/${badge}.svg`}
                       alt={`${badge} badge`}
@@ -237,21 +199,18 @@ function HomePage() {
                 ))}
               </div>
               <div className="text-muted-foreground mt-6 space-y-2 text-sm leading-relaxed">
+                <p>SD, HD, 4K, HDR, HDR10+, and related video badge assets are sourced from Apple TV.</p>
                 <p>
-                  SD, HD, 4K, HDR, HDR10+, and related video badge assets are
-                  sourced from Apple TV.
-                </p>
-                <p>
-                  Lossless, Hi-Res Lossless, Apple Digital Master, Spatial
-                  Audio, and AAC badge assets are sourced from Apple Music.
+                  Lossless, Hi-Res Lossless, Apple Digital Master, Spatial Audio, and AAC badge assets are sourced from
+                  Apple Music.
                 </p>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </article>
         </section>
 
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="from-muted/35 via-background to-muted/10 border-border/70 overflow-hidden rounded-4xl border bg-linear-to-br">
+          <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                 <div className="shrink-0">
@@ -267,12 +226,10 @@ function HomePage() {
                   />
                 </div>
                 <div className="space-y-3">
-                  <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
-                    Metadata engine
-                  </h2>
+                  <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">Metadata engine</h2>
                   <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
-                    MediaPeek uses mediainfo.js for metadata analysis. It runs
-                    in WebAssembly and is based on MediaInfoLib.
+                    MediaPeek uses mediainfo.js for metadata analysis. It runs in WebAssembly and is based on
+                    MediaInfoLib.
                   </p>
                 </div>
               </div>
@@ -298,15 +255,15 @@ function HomePage() {
               </div>
 
               <p className="text-muted-foreground text-sm leading-relaxed">
-                Analysis uses mediainfo.js, a WebAssembly port of MediaInfo
-                library, Copyright (c) 2002-2026 MediaArea.net SARL.
+                Analysis uses mediainfo.js, a WebAssembly port of MediaInfo library, Copyright (c) 2002-2026
+                MediaArea.net SARL.
               </p>
             </div>
           </div>
         </section>
 
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="from-muted/35 via-background to-muted/15 border-border/70 overflow-hidden rounded-4xl border bg-linear-to-br">
+          <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
             <div className="px-6 py-8 sm:px-10 sm:py-10">
               <div className="space-y-6">
                 <div className="inline-flex" data-testid="github-brand-lockup">
@@ -329,8 +286,8 @@ function HomePage() {
                     Built in public, maintained on GitHub.
                   </h2>
                   <p className="text-muted-foreground max-w-2xl text-base leading-relaxed sm:text-lg">
-                    MediaPeek is open source. Browse the repository on GitHub,
-                    review issues, track releases, and follow development.
+                    MediaPeek is open source. Browse the repository on GitHub, review issues, track releases, and follow
+                    development.
                   </p>
                 </div>
 
@@ -339,10 +296,7 @@ function HomePage() {
                     href="https://github.com/DG02002/mediapeek"
                     target="_blank"
                     rel="noreferrer"
-                    className={cn(
-                      buttonVariants({ size: "lg", variant: "outline" }),
-                      "min-w-48"
-                    )}
+                    className={cn(buttonVariants({ size: "lg", variant: "outline" }), "min-w-48")}
                   >
                     View Source Code
                   </a>
@@ -353,22 +307,20 @@ function HomePage() {
         </section>
 
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="from-muted/35 via-background to-muted/10 border-border/70 overflow-hidden rounded-4xl border bg-linear-to-br">
+          <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
               <div className="space-y-3">
                 <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
                   Trademark and attribution notices
                 </h2>
                 <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
-                  Third-party marks remain the property of their respective
-                  owners. MediaPeek references them for identification only.
+                  Third-party marks remain the property of their respective owners. MediaPeek references them for
+                  identification only.
                 </p>
               </div>
 
               <div className="border-border/60 text-muted-foreground border-y py-4 text-sm leading-relaxed">
-                <p>
-                  Trademark notices are shown for the formats displayed above.
-                </p>
+                <p>Trademark notices are shown for the formats displayed above.</p>
               </div>
 
               <TrademarkNotice badges={trademarkBadges} />
@@ -387,8 +339,7 @@ export const Route = createFileRoute("/")({
       { title: "Home - MediaPeek" },
       {
         name: "description",
-        content:
-          "Inspect media metadata from a URL in a clear, reliable interface.",
+        content: "Inspect media metadata from a URL in a clear, reliable interface.",
       },
     ],
   }),

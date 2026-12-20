@@ -1,19 +1,12 @@
 import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
-import {
-  ARCHIVE_SIZING_WARNING,
-  extractFirstFileFromArchive,
-} from "@mediapeek/shared/archive"
+import { ARCHIVE_SIZING_WARNING, extractFirstFileFromArchive } from "@mediapeek/shared/archive"
 import type { ArchiveEntryInspection } from "@mediapeek/shared/archive"
 import { getMediaInfoMetadataFilename } from "@mediapeek/shared/filename"
 import type { FilenameSource } from "@mediapeek/shared/filename"
 
-import {
-  CpuBudgetExceededError,
-  DiagnosticsError,
-  isAnalyzerFailure,
-} from "../fetch/error-utils"
+import { CpuBudgetExceededError, DiagnosticsError, isAnalyzerFailure } from "../fetch/error-utils"
 import { isArchiveExtension } from "../fetch/server-utils"
 import { createMediaInfo } from "./index"
 import type { MediaInfoInstance } from "./index"
@@ -96,29 +89,16 @@ const unsupportedAnalysisOutput = (format: never): never => {
   throw new Error("Unsupported analysis output: " + String(format))
 }
 
-const selectFormats = (
-  requestedFormats?: ReadonlyArray<AnalysisOutputId>
-): Array<FormatRequest> =>
+const selectFormats = (requestedFormats?: ReadonlyArray<AnalysisOutputId>): Array<FormatRequest> =>
   analysisOutputFormats.parse(requestedFormats).map((key) => ({
     key,
     type: resolveFormatType(key),
   }))
 
-const getArchiveFilename = (
-  fileBuffer: Uint8Array,
-  filename: string,
-  archiveEntry?: ArchiveEntryInspection
-) =>
-  archiveEntry?.name ??
-  (isArchiveExtension(filename)
-    ? extractFirstFileFromArchive(fileBuffer)
-    : null)
+const getArchiveFilename = (fileBuffer: Uint8Array, filename: string, archiveEntry?: ArchiveEntryInspection) =>
+  archiveEntry?.name ?? (isArchiveExtension(filename) ? extractFirstFileFromArchive(fileBuffer) : null)
 
-const readLocalChunk = (
-  fileBuffer: Uint8Array,
-  chunkSize: number,
-  offset: number
-) => {
+const readLocalChunk = (fileBuffer: Uint8Array, chunkSize: number, offset: number) => {
   if (offset >= fileBuffer.byteLength) {
     return new Uint8Array(0)
   }
@@ -129,11 +109,7 @@ const readLocalChunk = (
 }
 
 const createReadChunk =
-  (options: {
-    fileBuffer: Uint8Array
-    remoteReadChunk?: ReadChunk
-    signal?: AbortSignal
-  }): ReadChunk =>
+  (options: { fileBuffer: Uint8Array; remoteReadChunk?: ReadChunk; signal?: AbortSignal }): ReadChunk =>
   async (size, offset) => {
     options.signal?.throwIfAborted()
 
@@ -142,10 +118,7 @@ const createReadChunk =
       : readLocalChunk(options.fileBuffer, size, offset)
   }
 
-const findTextFilenameInsertIndex = (
-  lines: Array<string>,
-  generalIndex: number
-) => {
+const findTextFilenameInsertIndex = (lines: Array<string>, generalIndex: number) => {
   for (let index = generalIndex + 1; index < lines.length; index += 1) {
     if (lines[index].trim().startsWith("Unique ID")) {
       return index + 1
@@ -166,9 +139,7 @@ const insertTextFilename = (result: string, filename: string) => {
 
   const lines = result.split("\n")
 
-  const generalIndex = lines.findIndex((line) =>
-    line.trim().startsWith("General")
-  )
+  const generalIndex = lines.findIndex((line) => line.trim().startsWith("General"))
 
   if (generalIndex === -1) {
     return result
@@ -187,9 +158,7 @@ interface ArchiveSizingFields {
   Archive_Sizing_Warning?: string
 }
 
-const getArchiveFields = (
-  archiveEntry: ArchiveEntryInspection
-): ArchiveSizingFields => {
+const getArchiveFields = (archiveEntry: ArchiveEntryInspection): ArchiveSizingFields => {
   const fields: ArchiveSizingFields = {
     Archive_Sizing_Status: archiveEntry.sizeStatus,
     Archive_Sizing_Source: archiveEntry.sizeSource,
@@ -202,10 +171,7 @@ const getArchiveFields = (
   return fields
 }
 
-const applyArchiveFields = (
-  track: MediaInfoTrack,
-  archiveEntry?: ArchiveEntryInspection
-): void => {
+const applyArchiveFields = (track: MediaInfoTrack, archiveEntry?: ArchiveEntryInspection): void => {
   if (!archiveEntry) {
     return
   }
@@ -236,8 +202,7 @@ const processObjectResult = (options: {
       }
 
       const metadataFallback =
-        options.state.resolvedFilenameSource === "url" &&
-        options.filenameSource === "url"
+        options.state.resolvedFilenameSource === "url" && options.filenameSource === "url"
           ? getMediaInfoMetadataFilename(track)
           : undefined
 
@@ -265,8 +230,7 @@ const processObjectResult = (options: {
       media: { ...json.media, track: tracks },
     })
   } catch (error) {
-    options.state.diagnostics.objectProcessError =
-      error instanceof Error ? error.message : String(error)
+    options.state.diagnostics.objectProcessError = error instanceof Error ? error.message : String(error)
 
     return "{}"
   }
@@ -288,10 +252,7 @@ const analyzeRawFormat = async (options: {
 
   analysisOutputFormats.configure(options.format.key, options.infoInstance)
 
-  const resultData = await options.infoInstance.analyzeData(
-    () => options.fileSize,
-    options.readChunk
-  )
+  const resultData = await options.infoInstance.analyzeData(() => options.fileSize, options.readChunk)
 
   if (options.format.type !== "object") {
     return { kind: "text", value: options.infoInstance.inform() }
@@ -418,8 +379,7 @@ const generateFormatsSequentially = async (parameters: {
   if (result.error !== undefined) {
     parameters.state.diagnostics.formatErrors[result.key] = result.error
   } else {
-    parameters.state.diagnostics.formatGenerationTimes[result.key] =
-      result.durationMs
+    parameters.state.diagnostics.formatGenerationTimes[result.key] = result.durationMs
   }
 
   await generateFormatsSequentially({
@@ -451,13 +411,11 @@ const runMediaInfo = async (
   if (shared) {
     idleInstance = undefined
   }
-  const infoInstance =
-    available ?? (await options.dependencies.createMediaInfo())
+  const infoInstance = available ?? (await options.dependencies.createMediaInfo())
   let reusable = false
   state.diagnostics.wasmLoadTimeMs = infoInstance.wasmLoadTimeMs ?? 0
   state.diagnostics.factoryCreateTimeMs =
-    infoInstance.factoryCreateTimeMs ??
-    Math.round(performance.now() - factoryStart)
+    infoInstance.factoryCreateTimeMs ?? Math.round(performance.now() - factoryStart)
 
   try {
     options.signal?.throwIfAborted()
@@ -478,9 +436,7 @@ const runMediaInfo = async (
     })
     options.signal?.throwIfAborted()
     reusable =
-      shared &&
-      Object.keys(state.diagnostics.formatErrors).length === 0 &&
-      !state.diagnostics.objectProcessError
+      shared && Object.keys(state.diagnostics.formatErrors).length === 0 && !state.diagnostics.objectProcessError
   } finally {
     if (reusable && !idleInstance) {
       idleInstance = infoInstance
@@ -504,19 +460,13 @@ export async function analyzeMediaBuffer({
   dependencies = defaultMediaInfoAnalysisDependencies,
 }: AnalyzeMediaBufferOptions): Promise<MediaInfoAnalysis> {
   const timeout = AbortSignal.timeout(cpuBudgetMs)
-  const signal = clientSignal
-    ? AbortSignal.any([clientSignal, timeout])
-    : timeout
+  const signal = clientSignal ? AbortSignal.any([clientSignal, timeout]) : timeout
   signal.throwIfAborted()
 
   const startTime = performance.now()
   const effectiveFileSize = fileSize ?? fileBuffer.byteLength
 
-  const archiveInnerName = getArchiveFilename(
-    fileBuffer,
-    filename,
-    archiveEntry
-  )
+  const archiveInnerName = getArchiveFilename(fileBuffer, filename, archiveEntry)
 
   const archiveName = archiveInnerName ? filename : undefined
 
@@ -566,18 +516,11 @@ export async function analyzeMediaBuffer({
     }
     signal.throwIfAborted()
 
-    state.diagnostics.wasmLoadError =
-      error instanceof Error ? error.message : String(error)
-    throw new DiagnosticsError(
-      state.diagnostics.wasmLoadError,
-      state.diagnostics,
-      error
-    )
+    state.diagnostics.wasmLoadError = error instanceof Error ? error.message : String(error)
+    throw new DiagnosticsError(state.diagnostics.wasmLoadError, state.diagnostics, error)
   }
 
-  state.diagnostics.totalAnalysisTimeMs = Math.round(
-    performance.now() - startTime
-  )
+  state.diagnostics.totalAnalysisTimeMs = Math.round(performance.now() - startTime)
   await reportProgress?.(
     "analysis_completed",
     "Analysis Complete",

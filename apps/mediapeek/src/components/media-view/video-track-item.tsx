@@ -1,10 +1,6 @@
 import { memo } from "react"
 
-import {
-  cleanBitrateString,
-  getFirstDefinedFormat,
-  mapDolbyProfile,
-} from "~/lib/formatters"
+import { cleanBitrateString, getFirstDefinedFormat, mapDolbyProfile } from "~/lib/formatters"
 import type { VideoTrackReport } from "~/modules/reports/media-report"
 
 import { ArchiveEstimateTooltip } from "./archive-estimate-tooltip"
@@ -15,10 +11,7 @@ interface VideoTrackItemProps {
   archiveSizingWarning?: string
 }
 
-export const VideoTrackItem = memo(function VideoTrackItem({
-  video,
-  archiveSizingWarning,
-}: VideoTrackItemProps) {
+export const VideoTrackItem = memo(function VideoTrackItem({ video, archiveSizingWarning }: VideoTrackItemProps) {
   const { formatInfo } = video
 
   const codec = getFirstDefinedFormat(
@@ -30,13 +23,7 @@ export const VideoTrackItem = memo(function VideoTrackItem({
   const level = video.formatLevel
   const tier = video.formatTier
 
-  const profileStr = [
-    profile,
-    level ? `@L${level}` : "",
-    tier ? `@${tier}` : "",
-  ]
-    .filter(Boolean)
-    .join("")
+  const profileStr = [profile, level ? `@L${level}` : "", tier ? `@${tier}` : ""].filter(Boolean).join("")
 
   const rawBitrate = video.bitrate ?? video.overallBitrate
   const bitrateStr = rawBitrate ? cleanBitrateString(rawBitrate) : null
@@ -48,15 +35,9 @@ export const VideoTrackItem = memo(function VideoTrackItem({
         <div className="flex flex-col">
           <span className="text-foreground/85 font-semibold">{codec}</span>
           {video.codecId && (
-            <span className="text-muted-foreground text-xs font-normal break-all">
-              {video.codecId}
-            </span>
+            <span className="text-muted-foreground text-xs font-normal break-all">{video.codecId}</span>
           )}
-          {profileStr && (
-            <span className="text-muted-foreground text-xs font-normal break-all">
-              {profileStr}
-            </span>
-          )}
+          {profileStr && <span className="text-muted-foreground text-xs font-normal break-all">{profileStr}</span>}
         </div>
       </MediaDetailItem>
       <MediaDetailItem label="Resolution">
@@ -83,11 +64,7 @@ export const VideoTrackItem = memo(function VideoTrackItem({
                 {video.bitrateModeText ?? video.bitrateMode}
               </span>
             )}
-            {bpf && (
-              <span className="text-muted-foreground text-xs font-normal">
-                Bits/(Pixel*Frame): {bpf}
-              </span>
-            )}
+            {bpf && <span className="text-muted-foreground text-xs font-normal">Bits/(Pixel*Frame): {bpf}</span>}
           </div>
         </MediaDetailItem>
       )}
@@ -97,9 +74,7 @@ export const VideoTrackItem = memo(function VideoTrackItem({
             {video.frameRateText ?? video.frameRate ?? "Unknown"}
           </span>
           {video.originalFrameRate && (
-            <span className="text-muted-foreground text-xs font-normal">
-              Original: {video.originalFrameRate}
-            </span>
+            <span className="text-muted-foreground text-xs font-normal">Original: {video.originalFrameRate}</span>
           )}
           {video.frameRateMode && (
             <span className="text-muted-foreground text-xs font-normal">
@@ -109,20 +84,14 @@ export const VideoTrackItem = memo(function VideoTrackItem({
         </div>
       </MediaDetailItem>
 
-      {(video.colorPrimaries ??
-        video.transferCharacteristics ??
-        video.matrixCoefficients) && (
+      {(video.colorPrimaries ?? video.transferCharacteristics ?? video.matrixCoefficients) && (
         <MediaDetailItem label="Colorimetry">
           <div className="flex flex-col">
             {video.colorPrimaries && (
-              <span className="text-foreground/85 font-semibold break-all">
-                {video.colorPrimaries}
-              </span>
+              <span className="text-foreground/85 font-semibold break-all">{video.colorPrimaries}</span>
             )}
             {video.matrixCoefficients && (
-              <span className="text-muted-foreground text-xs font-normal break-all">
-                {video.matrixCoefficients}
-              </span>
+              <span className="text-muted-foreground text-xs font-normal break-all">{video.matrixCoefficients}</span>
             )}
             {video.transferCharacteristics && (
               <span className="text-muted-foreground text-xs font-normal break-all">
@@ -136,18 +105,12 @@ export const VideoTrackItem = memo(function VideoTrackItem({
       {video.hdrFormat && (
         <MediaDetailItem label="High Dynamic Range">
           <div className="flex flex-col gap-0.5">
-            <span className="text-foreground/85 font-semibold break-all">
-              {video.hdrFormat}
-            </span>
+            <span className="text-foreground/85 font-semibold break-all">{video.hdrFormat}</span>
             {video.hdrProfile && (
-              <span className="text-muted-foreground text-xs break-all">
-                {mapDolbyProfile(video.hdrProfile)}
-              </span>
+              <span className="text-muted-foreground text-xs break-all">{mapDolbyProfile(video.hdrProfile)}</span>
             )}
             {video.hdrCompatibility && (
-              <span className="text-muted-foreground text-xs break-all">
-                Compatibility: {video.hdrCompatibility}
-              </span>
+              <span className="text-muted-foreground text-xs break-all">Compatibility: {video.hdrCompatibility}</span>
             )}
           </div>
         </MediaDetailItem>
@@ -157,9 +120,7 @@ export const VideoTrackItem = memo(function VideoTrackItem({
         <MediaDetailItem label="Mastering Display">
           <div className="flex flex-col">
             {video.masteringDisplayPrimaries && (
-              <span className="text-foreground/85 font-semibold break-all">
-                {video.masteringDisplayPrimaries}
-              </span>
+              <span className="text-foreground/85 font-semibold break-all">{video.masteringDisplayPrimaries}</span>
             )}
             {video.masteringDisplayLuminance && (
               <span className="text-muted-foreground text-xs font-normal break-all">
@@ -173,60 +134,39 @@ export const VideoTrackItem = memo(function VideoTrackItem({
       {(video.colorSpace ?? video.chromaSubsampling ?? video.colorRange) && (
         <MediaDetailItem label="Color">
           <div className="flex flex-col">
-            {video.colorSpace && (
-              <span className="text-foreground/85 font-semibold break-all">
-                {video.colorSpace}
-              </span>
-            )}
+            {video.colorSpace && <span className="text-foreground/85 font-semibold break-all">{video.colorSpace}</span>}
             {video.chromaSubsampling && (
               <span className="text-muted-foreground text-xs font-normal break-all">
                 {video.chromaSubsamplingText ?? video.chromaSubsampling}
                 {video.chromaSubsamplingPosition &&
-                  !(
-                    video.chromaSubsamplingText ?? video.chromaSubsampling
-                  ).includes(video.chromaSubsamplingPosition) &&
+                  !(video.chromaSubsamplingText ?? video.chromaSubsampling).includes(video.chromaSubsamplingPosition) &&
                   ` (${video.chromaSubsamplingPosition})`}
               </span>
             )}
             {video.colorRange && (
-              <span className="text-muted-foreground text-xs font-normal break-all">
-                {video.colorRange}
-              </span>
+              <span className="text-muted-foreground text-xs font-normal break-all">{video.colorRange}</span>
             )}
           </div>
         </MediaDetailItem>
       )}
 
-      {video.bitDepth && (
-        <MediaDetailItem
-          label="Bit Depth"
-          value={video.bitDepthText ?? `${video.bitDepth} bits`}
-        />
-      )}
+      {video.bitDepth && <MediaDetailItem label="Bit Depth" value={video.bitDepthText ?? `${video.bitDepth} bits`} />}
 
       {(video.scanType ?? video.standard) && (
         <MediaDetailItem label="Scan Type">
           <div className="flex flex-col">
-            {video.standard && (
-              <span className="text-foreground/85 font-semibold">
-                {video.standard}
-              </span>
-            )}
+            {video.standard && <span className="text-foreground/85 font-semibold">{video.standard}</span>}
             {video.scanType && (
               <span
                 className={
-                  video.standard
-                    ? "text-muted-foreground text-xs font-normal"
-                    : "text-foreground/85 font-semibold"
+                  video.standard ? "text-muted-foreground text-xs font-normal" : "text-foreground/85 font-semibold"
                 }
               >
                 {video.scanType}
               </span>
             )}
             {video.scanStoreMethod && (
-              <span className="text-muted-foreground text-xs font-normal">
-                {video.scanStoreMethod}
-              </span>
+              <span className="text-muted-foreground text-xs font-normal">{video.scanStoreMethod}</span>
             )}
             {video.scanOrder && (
               <span className="text-muted-foreground text-xs font-normal">
@@ -268,14 +208,8 @@ export const VideoTrackItem = memo(function VideoTrackItem({
         return (
           <MediaDetailItem label="Encoded Library">
             <div className="flex flex-col">
-              <span className="text-foreground/85 font-semibold">
-                {displayMain}
-              </span>
-              {displaySub && (
-                <span className="text-muted-foreground text-xs font-normal break-all">
-                  {displaySub}
-                </span>
-              )}
+              <span className="text-foreground/85 font-semibold">{displayMain}</span>
+              {displaySub && <span className="text-muted-foreground text-xs font-normal break-all">{displaySub}</span>}
             </div>
           </MediaDetailItem>
         )
@@ -283,9 +217,7 @@ export const VideoTrackItem = memo(function VideoTrackItem({
 
       {video.codecConfigurationBox && (
         <MediaDetailItem label="Codec Configuration Box">
-          <span className="text-foreground/85 text-sm font-medium break-all">
-            {video.codecConfigurationBox}
-          </span>
+          <span className="text-foreground/85 text-sm font-medium break-all">{video.codecConfigurationBox}</span>
         </MediaDetailItem>
       )}
     </div>

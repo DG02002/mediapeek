@@ -37,9 +37,7 @@ const defaultAnalysisExecutionDependencies: AnalysisExecutionDependencies = {
 }
 
 const createAnalysisExecutor =
-  (
-    dependencies: AnalysisExecutionDependencies = defaultAnalysisExecutionDependencies
-  ) =>
+  (dependencies: AnalysisExecutionDependencies = defaultAnalysisExecutionDependencies) =>
   async ({
     url,
     formats,
@@ -84,10 +82,7 @@ const createAnalysisExecutor =
       },
       resolvedFilename: analysis.resolvedFilename,
       resolvedFilenameSource: analysis.resolvedFilenameSource,
-      cpuBudgetRemainingMs: Math.max(
-        0,
-        cpuBudgetMs - analysis.diagnostics.totalAnalysisTimeMs
-      ),
+      cpuBudgetRemainingMs: Math.max(0, cpuBudgetMs - analysis.diagnostics.totalAnalysisTimeMs),
     }
   }
 

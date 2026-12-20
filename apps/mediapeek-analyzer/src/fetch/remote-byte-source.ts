@@ -70,19 +70,13 @@ export const readResponseBodyWithinLimit = async (
   }
 }
 
-const readRemoteSpanBody = async (
-  response: Response,
-  signal: AbortSignal,
-  limit: number
-): Promise<Uint8Array> => {
+const readRemoteSpanBody = async (response: Response, signal: AbortSignal, limit: number): Promise<Uint8Array> => {
   assertByteFetchStatus(response)
 
   const body = await readResponseBodyWithinLimit(response, limit, signal)
 
   if (body === null) {
-    throw new UpstreamFetchError(
-      "Remote media response exceeded the maximum read size."
-    )
+    throw new UpstreamFetchError("Remote media response exceeded the maximum read size.")
   }
 
   return body
@@ -103,9 +97,7 @@ export const assertByteFetchStatus = (res: Response) => {
     )
   }
 
-  throw new UpstreamFetchError(
-    `Unable to retrieve media bytes (HTTP ${String(res.status)}).`
-  )
+  throw new UpstreamFetchError(`Unable to retrieve media bytes (HTTP ${String(res.status)}).`)
 }
 
 type RemoteByteSourceOptions = {
@@ -159,21 +151,14 @@ const storeRemoteSpanChunks = (options: {
   spanEnd: number
   setChunk: (chunkStart: number, bytes: Uint8Array) => void
 }) => {
-  for (
-    let chunkStart = options.spanStart;
-    chunkStart < options.spanEnd;
-    chunkStart += REMOTE_RANGE_CHUNK_SIZE
-  ) {
+  for (let chunkStart = options.spanStart; chunkStart < options.spanEnd; chunkStart += REMOTE_RANGE_CHUNK_SIZE) {
     const sliceStart = chunkStart - options.responseStart
 
     if (sliceStart < 0 || sliceStart >= options.body.byteLength) {
       break
     }
 
-    const sliceEnd = Math.min(
-      sliceStart + REMOTE_RANGE_CHUNK_SIZE,
-      options.body.byteLength
-    )
+    const sliceEnd = Math.min(sliceStart + REMOTE_RANGE_CHUNK_SIZE, options.body.byteLength)
 
     const chunkBytes = options.body.slice(sliceStart, sliceEnd)
 
@@ -205,18 +190,13 @@ const assertRemoteSpanResponse = (options: {
       !match ||
       Number(match[1]) !== options.spanStart ||
       Number(match[2]) + 1 !== options.spanStart + options.body.length ||
-      (options.fileSize !== undefined &&
-        match[3] !== "*" &&
-        Number(match[3]) !== options.fileSize)
+      (options.fileSize !== undefined && match[3] !== "*" && Number(match[3]) !== options.fileSize)
     ) {
       throw new UpstreamFetchError("Origin returned a shifted byte range.")
     }
   }
 
-  if (
-    options.fileSize !== undefined &&
-    options.body.byteLength < options.spanEnd - options.spanStart
-  ) {
+  if (options.fileSize !== undefined && options.body.byteLength < options.spanEnd - options.spanStart) {
     throw new UpstreamFetchError("Origin returned fewer bytes than requested.")
   }
 }
@@ -225,8 +205,7 @@ export const createRemoteByteSource = (
   options: RemoteByteSourceOptions,
   dependencies: RemoteByteSourceDependencies = { safeMediaFetch }
 ): MediaByteSource => {
-  const { url, initialBuffer, fileSize, diagnostics, reportProgress, signal } =
-    options
+  const { url, initialBuffer, fileSize, diagnostics, reportProgress, signal } = options
 
   let cache: RangeCache = {
     chunks: new Map(),
@@ -240,22 +219,13 @@ export const createRemoteByteSource = (
   const getRemoteChunkStart = (offset: number) => {
     const delta = offset - remoteBaseOffset
 
-    return (
-      remoteBaseOffset +
-      Math.floor(delta / REMOTE_RANGE_CHUNK_SIZE) * REMOTE_RANGE_CHUNK_SIZE
-    )
+    return remoteBaseOffset + Math.floor(delta / REMOTE_RANGE_CHUNK_SIZE) * REMOTE_RANGE_CHUNK_SIZE
   }
 
   const getRemoteSpanEnd = (chunkStart: number, requestedEnd: number) => {
-    const desiredEnd = Math.max(
-      chunkStart + REMOTE_RANGE_CHUNK_SIZE,
-      requestedEnd
-    )
+    const desiredEnd = Math.max(chunkStart + REMOTE_RANGE_CHUNK_SIZE, requestedEnd)
 
-    const boundedEnd = Math.min(
-      desiredEnd,
-      chunkStart + REMOTE_RANGE_FETCH_LIMIT
-    )
+    const boundedEnd = Math.min(desiredEnd, chunkStart + REMOTE_RANGE_FETCH_LIMIT)
 
     return fileSize === undefined ? boundedEnd : Math.min(fileSize, boundedEnd)
   }
@@ -288,9 +258,7 @@ export const createRemoteByteSource = (
     const readSignal = createExternalReadSignal(signal)
 
     const response = await dependencies.safeMediaFetch(url, {
-      headers: getEmulationHeaders(
-        "bytes=" + String(spanStart) + "-" + String(spanEnd - 1)
-      ),
+      headers: getEmulationHeaders("bytes=" + String(spanStart) + "-" + String(spanEnd - 1)),
       redirect: "follow",
       signal: readSignal,
     })
@@ -299,16 +267,11 @@ export const createRemoteByteSource = (
       await response.body?.cancel()
       throw new UpstreamFetchError("Origin ignored byte-range seek request.")
     }
-    const body = await readRemoteSpanBody(
-      response,
-      readSignal,
-      spanEnd - spanStart
-    )
+    const body = await readRemoteSpanBody(response, readSignal, spanEnd - spanStart)
     assertRemoteSpanResponse({ body, fileSize, response, spanEnd, spanStart })
 
     diagnostics.seekFetchCount = (diagnostics.seekFetchCount ?? 0) + 1
-    diagnostics.seekBytesFetched =
-      (diagnostics.seekBytesFetched ?? 0) + body.byteLength
+    diagnostics.seekBytesFetched = (diagnostics.seekBytesFetched ?? 0) + body.byteLength
     storeRemoteSpanChunks({
       body,
       responseStart: spanStart,
@@ -327,10 +290,7 @@ export const createRemoteByteSource = (
         return new Uint8Array(0)
       }
 
-      const requestedEnd =
-        fileSize === undefined
-          ? offset + size
-          : Math.min(fileSize, offset + size)
+      const requestedEnd = fileSize === undefined ? offset + size : Math.min(fileSize, offset + size)
 
       if (requestedEnd <= offset) {
         return new Uint8Array(0)
@@ -340,10 +300,7 @@ export const createRemoteByteSource = (
         return initialBuffer.subarray(offset, requestedEnd)
       }
 
-      if (
-        !Number.isSafeInteger(requestedEnd) ||
-        requestedEnd - offset > 12 * 1024 * 1024
-      ) {
+      if (!Number.isSafeInteger(requestedEnd) || requestedEnd - offset > 12 * 1024 * 1024) {
         throw new UpstreamFetchError("Invalid read size.")
       }
       const result = new Uint8Array(requestedEnd - offset)

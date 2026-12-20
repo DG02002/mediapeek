@@ -19,16 +19,10 @@ export function Footer() {
           <ul className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {policyLinks.map((link, index) => (
               <li key={link.to} className="inline-flex items-center gap-2">
-                <Link
-                  to={link.to}
-                  viewTransition
-                  className="transition-opacity hover:opacity-70"
-                >
+                <Link to={link.to} viewTransition className="transition-opacity hover:opacity-70">
                   {link.label}
                 </Link>
-                {index < policyLinks.length - 1 && (
-                  <span aria-hidden="true">|</span>
-                )}
+                {index < policyLinks.length - 1 && <span aria-hidden="true">|</span>}
               </li>
             ))}
           </ul>

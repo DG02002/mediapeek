@@ -14,11 +14,7 @@ const ANALYSIS_WARNING_COPY = {
     "One or more requested output formats failed to generate. Their displayed error placeholders are not metadata.",
 } satisfies Record<AnalyzeWarningCode, string>
 
-export function AnalysisWarningBanner({
-  warnings,
-}: {
-  warnings?: ReadonlyArray<AnalyzeWarningCode>
-}) {
+export function AnalysisWarningBanner({ warnings }: { warnings?: ReadonlyArray<AnalyzeWarningCode> }) {
   const messages =
     warnings?.map((warning, index) => ({
       id: `${warning}-${String(index)}`,

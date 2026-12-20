@@ -3,18 +3,8 @@
   "treatConfigHintsAsErrors": true,
   "workspaces": {
     "apps/mediapeek": {
-      "entry": [
-        "worker/index.ts!",
-        "cloudflare.config.ts!",
-        "src/routes/**/*.tsx!"
-      ],
-      "project": [
-        "src/**/*.{ts,tsx,css}!",
-        "!src/**/*.test.{ts,tsx}!",
-        "!src/test/**!",
-        "worker/**/*.ts",
-        "*.ts"
-      ],
+      "entry": ["worker/index.ts!", "cloudflare.config.ts!", "src/routes/**/*.tsx!"],
+      "project": ["src/**/*.{ts,tsx,css}!", "!src/**/*.test.{ts,tsx}!", "!src/test/**!", "worker/**/*.ts", "*.ts"],
       "ignoreIssues": { "src/components/ui/**/*.tsx": ["exports"] },
       "ignoreDependencies": ["@fontsource-variable/inter"],
       "paths": { "~/*": ["./src/*"] }

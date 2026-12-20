@@ -24,18 +24,9 @@ export const MediaReportSections = memo(function MediaReportSections({
   return (
     <div className={className}>
       <GeneralSection report={report} />
-      <VideoSection
-        videoTracks={report.videos}
-        archiveSizingWarning={report.file.archive?.sizing.warning}
-      />
-      <AudioSection
-        audioTracks={report.audios}
-        showOriginalTitles={showOriginalTitles}
-      />
-      <SubtitleSection
-        textTracks={report.subtitles}
-        showOriginalTitles={showOriginalTitles}
-      />
+      <VideoSection videoTracks={report.videos} archiveSizingWarning={report.file.archive?.sizing.warning} />
+      <AudioSection audioTracks={report.audios} showOriginalTitles={showOriginalTitles} />
+      <SubtitleSection textTracks={report.subtitles} showOriginalTitles={showOriginalTitles} />
       <ChapterSection chapters={report.chapters} />
       <AccessibilitySection accessibility={report.accessibility} />
       <LibrarySection library={report.engine} badges={report.badges} />

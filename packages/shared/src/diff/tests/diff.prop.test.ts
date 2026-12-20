@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { collapseDiffLines, diffLines, toSideBySideDiffRows } from "../index"
 
-const kindsOf = (rows: ReadonlyArray<{ kind: string }>) =>
-  rows.map((row) => row.kind)
+const kindsOf = (rows: ReadonlyArray<{ kind: string }>) => rows.map((row) => row.kind)
 
 describe("diffLines", () => {
   it("returns context rows with aligned numbers for identical content", () => {
@@ -24,43 +23,23 @@ describe("diffLines", () => {
   })
 
   it("handles empty content on either side", () => {
-    expect(diffLines("", "alpha\n")).toEqual([
-      { kind: "added", beforeNumber: null, afterNumber: 1, text: "alpha" },
-    ])
-    expect(diffLines("alpha\n", "")).toEqual([
-      { kind: "removed", beforeNumber: 1, afterNumber: null, text: "alpha" },
-    ])
+    expect(diffLines("", "alpha\n")).toEqual([{ kind: "added", beforeNumber: null, afterNumber: 1, text: "alpha" }])
+    expect(diffLines("alpha\n", "")).toEqual([{ kind: "removed", beforeNumber: 1, afterNumber: null, text: "alpha" }])
     expect(diffLines("", "")).toEqual([])
   })
 
   it("ignores a trailing newline instead of emitting an empty final line", () => {
-    expect(diffLines("alpha", "alpha\n")).toEqual([
-      { kind: "context", beforeNumber: 1, afterNumber: 1, text: "alpha" },
-    ])
+    expect(diffLines("alpha", "alpha\n")).toEqual([{ kind: "context", beforeNumber: 1, afterNumber: 1, text: "alpha" }])
   })
 
   it("falls back to a full replacement beyond the line limit", () => {
-    const before = Array.from(
-      { length: 4 },
-      (_, index) => `old-${String(index)}`
-    ).join("\n")
+    const before = Array.from({ length: 4 }, (_, index) => `old-${String(index)}`).join("\n")
 
-    const after = Array.from(
-      { length: 3 },
-      (_, index) => `new-${String(index)}`
-    ).join("\n")
+    const after = Array.from({ length: 3 }, (_, index) => `new-${String(index)}`).join("\n")
 
     const rows = diffLines(before, after, { maxLines: 2 })
 
-    expect(kindsOf(rows)).toEqual([
-      "removed",
-      "removed",
-      "removed",
-      "removed",
-      "added",
-      "added",
-      "added",
-    ])
+    expect(kindsOf(rows)).toEqual(["removed", "removed", "removed", "removed", "added", "added", "added"])
   })
 })
 
@@ -72,19 +51,7 @@ describe("collapseDiffLines", () => {
   })
 
   it("collapses long unchanged runs into gap rows", () => {
-    const before = [
-      "one",
-      "two",
-      "three",
-      "four",
-      "five",
-      "six",
-      "seven",
-      "eight",
-      "nine",
-      "ten",
-      "eleven",
-    ].join("\n")
+    const before = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"].join("\n")
 
     const after = before.replace("six", "six changed")
     const rows = collapseDiffLines(diffLines(before, after), { context: 1 })
@@ -93,14 +60,7 @@ describe("collapseDiffLines", () => {
       { kind: "gap", hiddenCount: 4 },
       { kind: "gap", hiddenCount: 4 },
     ])
-    expect(kindsOf(rows)).toEqual([
-      "gap",
-      "context",
-      "removed",
-      "added",
-      "context",
-      "gap",
-    ])
+    expect(kindsOf(rows)).toEqual(["gap", "context", "removed", "added", "context", "gap"])
   })
 
   it("keeps every row when changes are closer than the context size", () => {
@@ -112,9 +72,7 @@ describe("collapseDiffLines", () => {
 
 describe("toSideBySideDiffRows", () => {
   it("pairs changed lines and keeps context aligned", () => {
-    const rows = collapseDiffLines(
-      diffLines("before one\nstays\nbefore two", "after one\nstays\nafter two")
-    )
+    const rows = collapseDiffLines(diffLines("before one\nstays\nbefore two", "after one\nstays\nafter two"))
 
     expect(toSideBySideDiffRows(rows)).toEqual([
       {
@@ -207,32 +165,20 @@ it("reconstructs both inputs with a shortest edit script across newline conventi
   fc.assert(
     fc.property(lines, lines, (left, right) => {
       const rows = diffLines(left.join("\r\n"), right.join("\n"))
-      expect(
-        rows.filter((row) => row.kind !== "added").map((row) => row.text)
-      ).toEqual(left)
-      expect(
-        rows.filter((row) => row.kind !== "removed").map((row) => row.text)
-      ).toEqual(right)
+      expect(rows.filter((row) => row.kind !== "added").map((row) => row.text)).toEqual(left)
+      expect(rows.filter((row) => row.kind !== "removed").map((row) => row.text)).toEqual(right)
       const lengths = new Uint32Array(right.length + 1)
       for (const text of left) {
         let previous = 0
         right.forEach((value, index) => {
           const saved = lengths[index + 1]
-          lengths[index + 1] =
-            text === value ? previous + 1 : Math.max(lengths[index], saved)
+          lengths[index + 1] = text === value ? previous + 1 : Math.max(lengths[index], saved)
           previous = saved
         })
       }
-      expect(rows.filter((row) => row.kind === "context")).toHaveLength(
-        lengths[right.length]
-      )
+      expect(rows.filter((row) => row.kind === "context")).toHaveLength(lengths[right.length])
       const collapsed = collapseDiffLines(rows)
-      expect(
-        collapsed.reduce(
-          (count, row) => count + (row.kind === "gap" ? row.hiddenCount : 1),
-          0
-        )
-      ).toBe(rows.length)
+      expect(collapsed.reduce((count, row) => count + (row.kind === "gap" ? row.hiddenCount : 1), 0)).toBe(rows.length)
     }),
     { seed: 1234, numRuns: 1000 }
   )

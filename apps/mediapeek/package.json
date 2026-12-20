@@ -15,19 +15,15 @@
     "clean": "rm -rf dist .wrangler node_modules"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@hugeicons/core-free-icons": "^4.3.5",
     "@hugeicons/react": "^1.1.10",
     "@mediapeek/shared": "workspace:*",
     "@tanstack/react-router": "1.170.42",
-    "class-variance-authority": "^0.7.1",
-    "cn": "^0.4.0",
     "modern-screenshot": "^4.7.0",
+    "preact": "11.3.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "shadcn": "4.21.4",
-    "sonner": "^2.0.8"
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.0",

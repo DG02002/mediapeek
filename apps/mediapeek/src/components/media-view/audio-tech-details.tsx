@@ -16,9 +16,7 @@ interface DetailItem {
   sub?: string
 }
 
-export const AudioTechDetails = memo(function AudioTechDetails({
-  track,
-}: AudioTechDetailsProps) {
+export const AudioTechDetails = memo(function AudioTechDetails({ track }: AudioTechDetailsProps) {
   const details: Array<DetailItem> = useMemo(() => {
     return [
       {
@@ -27,9 +25,7 @@ export const AudioTechDetails = memo(function AudioTechDetails({
       },
       {
         label: "Format Settings",
-        value: [track.formatEndianness, track.formatSign]
-          .filter(Boolean)
-          .join(" / "),
+        value: [track.formatEndianness, track.formatSign].filter(Boolean).join(" / "),
       },
       {
         label: "Format Profile",
@@ -54,15 +50,11 @@ export const AudioTechDetails = memo(function AudioTechDetails({
       {
         label: "Sample Rate",
 
-        value:
-          track.samplingRateText ??
-          (track.samplingRate ? `${track.samplingRate} Hz` : undefined),
+        value: track.samplingRateText ?? (track.samplingRate ? `${track.samplingRate} Hz` : undefined),
       },
       {
         label: "Bit Depth",
-        value:
-          track.bitDepthText ??
-          (track.bitDepth ? `${track.bitDepth}-bit` : undefined),
+        value: track.bitDepthText ?? (track.bitDepth ? `${track.bitDepth}-bit` : undefined),
       },
       {
         label: "Delay",
@@ -84,12 +76,7 @@ export const AudioTechDetails = memo(function AudioTechDetails({
           const d = track.delay
           const sd = track.sourceDelay
 
-          if (
-            (!d || d === "0" || d === "0.000") &&
-            sd &&
-            sd !== "0" &&
-            sd !== "0.000"
-          ) {
+          if ((!d || d === "0" || d === "0.000") && sd && sd !== "0" && sd !== "0.000") {
             return track.sourceDelaySource
           }
 
@@ -103,9 +90,7 @@ export const AudioTechDetails = memo(function AudioTechDetails({
       {
         label: "Compression",
 
-        value:
-          track.compressionModeText ??
-          cleanMetadataString(track.compressionMode),
+        value: track.compressionModeText ?? cleanMetadataString(track.compressionMode),
       },
       {
         label: "Encoded Library",
@@ -138,9 +123,7 @@ export const AudioTechDetails = memo(function AudioTechDetails({
             <>
               {item.value}
               {item.sub && (
-                <span className="text-muted-foreground/60 ml-1.5 font-sans text-xs font-normal">
-                  {item.sub}
-                </span>
+                <span className="text-muted-foreground/60 ml-1.5 font-sans text-xs font-normal">{item.sub}</span>
               )}
             </>
           }

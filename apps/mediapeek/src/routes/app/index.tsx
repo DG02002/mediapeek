@@ -39,12 +39,8 @@ const AnalysisQueueSection = () => {
             </Link>
             <div className="flex shrink-0 flex-col text-sm text-muted-foreground sm:items-end">
               <span>{queueItemStatus[item.status]}</span>
-              {item.status === "analyzing" && item.progress?.title ? (
-                <span>{item.progress.title}</span>
-              ) : null}
-              {item.status === "error" && item.message ? (
-                <span>{item.message}</span>
-              ) : null}
+              {item.status === "analyzing" && item.progress?.title ? <span>{item.progress.title}</span> : null}
+              {item.status === "error" && item.message ? <span>{item.message}</span> : null}
             </div>
           </li>
         ))}
@@ -69,8 +65,7 @@ export const Route = createFileRoute("/app/")({
       { title: "App - MediaPeek" },
       {
         name: "description",
-        content:
-          "Analyze media files directly in your browser using Cloudflare Workers and MediaInfo.js.",
+        content: "Analyze media files directly in your browser using Cloudflare Workers and MediaInfo.js.",
       },
     ],
   }),

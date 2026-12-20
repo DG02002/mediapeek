@@ -1,9 +1,6 @@
 import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 
-import {
-  MAX_PRIVATEBIN_RESPONSE_BYTES,
-  PRIVATEBIN_UPLOAD_TIMEOUT_MS,
-} from "~/constants"
+import { MAX_PRIVATEBIN_RESPONSE_BYTES, PRIVATEBIN_UPLOAD_TIMEOUT_MS } from "~/constants"
 
 const privateBinHost = "https://privatebin.net"
 
@@ -27,9 +24,7 @@ export async function uploadToPrivateBin(
 
   const timeoutSignal = AbortSignal.timeout(PRIVATEBIN_UPLOAD_TIMEOUT_MS)
 
-  const requestSignal = signal
-    ? AbortSignal.any([signal, timeoutSignal])
-    : timeoutSignal
+  const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
 
   const response = await fetch(`${privateBinHost}/`, {
     method: "POST",
@@ -58,13 +53,10 @@ const encryptPrivateBinContent = async (content: string) => {
   const keySize = 256
   const tagSize = 128
 
-  const passphraseKey = await globalThis.crypto.subtle.importKey(
-    "raw",
-    keyBytes,
-    { name: "PBKDF2" },
-    false,
-    ["deriveKey", "deriveBits"]
-  )
+  const passphraseKey = await globalThis.crypto.subtle.importKey("raw", keyBytes, { name: "PBKDF2" }, false, [
+    "deriveKey",
+    "deriveBits",
+  ])
 
   const cryptoKey = await globalThis.crypto.subtle.deriveKey(
     {
@@ -100,9 +92,7 @@ const encryptPrivateBinContent = async (content: string) => {
   const adataJson = JSON.stringify(adata)
   const adataBytes = new TextEncoder().encode(adataJson)
 
-  const encodedContent = new TextEncoder().encode(
-    JSON.stringify({ paste: content })
-  )
+  const encodedContent = new TextEncoder().encode(JSON.stringify({ paste: content }))
 
   const encrypted = await globalThis.crypto.subtle.encrypt(
     {
@@ -128,14 +118,9 @@ const encryptPrivateBinContent = async (content: string) => {
   }
 }
 
-const parsePrivateBinResponse = async (
-  response: Response,
-  signal: AbortSignal
-) => {
+const parsePrivateBinResponse = async (response: Response, signal: AbortSignal) => {
   if (!response.ok) {
-    throw new Error(
-      `PrivateBin upload failed: ${response.statusText} (${String(response.status)})`
-    )
+    throw new Error(`PrivateBin upload failed: ${response.statusText} (${String(response.status)})`)
   }
 
   const responseBody = await readPrivateBinResponseBody(response, signal)
@@ -147,18 +132,11 @@ const parsePrivateBinResponse = async (
     throw new Error("PrivateBin returned malformed data.")
   }
 
-  if (
-    !json ||
-    typeof json !== "object" ||
-    !("status" in json) ||
-    typeof json.status !== "number"
-  ) {
+  if (!json || typeof json !== "object" || !("status" in json) || typeof json.status !== "number") {
     throw new Error("PrivateBin returned malformed data.")
   }
   if (json.status !== 0) {
-    throw new Error(
-      "PrivateBin rejected the upload (" + String(json.status) + ")."
-    )
+    throw new Error("PrivateBin rejected the upload (" + String(json.status) + ").")
   }
   if (
     !("id" in json) ||
@@ -171,10 +149,7 @@ const parsePrivateBinResponse = async (
   return { id: json.id, deletetoken: json.deletetoken }
 }
 
-const readPrivateBinResponseBody = async (
-  response: Response,
-  signal: AbortSignal
-) => {
+const readPrivateBinResponseBody = async (response: Response, signal: AbortSignal) => {
   const reader = response.body?.getReader()
 
   if (!reader) {

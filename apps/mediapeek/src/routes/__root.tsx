@@ -1,27 +1,17 @@
-import {
-  createRootRoute,
-  Link,
-  HeadContent,
-  Outlet,
-} from "@tanstack/react-router"
+import { createRootRoute, Link, HeadContent, Outlet } from "@tanstack/react-router"
+import { createPortal } from "react-dom"
 
 import { Footer } from "~/components/footer"
 import { Header } from "~/components/header"
+import { Toaster } from "~/components/notifications"
 import { RouteAnnouncer } from "~/components/route-announcer"
 import { ThemeProvider } from "~/components/theme-provider"
-import { Toaster } from "~/components/ui/sonner"
-import { TooltipProvider } from "~/components/ui/tooltip"
-import { useMediaQuery } from "~/hooks/use-media-query"
 const NotFoundPage = () => (
   <div className="flex min-h-screen flex-col font-sans">
     <Header />
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-12">
-      <p className="text-muted-foreground text-sm tracking-wider uppercase">
-        404
-      </p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-        Page not found
-      </h1>
+      <p className="text-muted-foreground text-sm tracking-wider uppercase">404</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Page not found</h1>
       <p className="text-muted-foreground mt-4 max-w-xl text-base leading-relaxed">
         The requested URL does not exist or is no longer available.
       </p>
@@ -32,19 +22,18 @@ const NotFoundPage = () => (
       </p>
     </main>
     <Footer />
-    <title>404 - MediaPeek</title>
+    {createPortal(<title>404 - MediaPeek</title>, document.head)}
   </div>
 )
 
 function App() {
-  const mobile = useMediaQuery("(max-width: 640px)")
   return (
     <ThemeProvider>
-      <HeadContent />
-      <TooltipProvider>
-        <Outlet />
-        <Toaster position={mobile ? "top-center" : "bottom-right"} />
-      </TooltipProvider>
+      {createPortal(<HeadContent />, document.head)}
+
+      <Outlet />
+      <Toaster />
+
       <RouteAnnouncer />
     </ThemeProvider>
   )

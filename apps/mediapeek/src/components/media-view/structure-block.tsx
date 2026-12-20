@@ -1,12 +1,6 @@
 import { memo } from "react"
 
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "~/components/ui/accordion"
-import {
   getMediaStructureString as getString,
   isMediaStructureArray as isArray,
   isMediaStructurePrimitive as isPrimitive,
@@ -15,10 +9,7 @@ import {
   safeMediaStructureString as safeString,
   isMediaStructureValue,
 } from "~/lib/media-structure"
-import type {
-  MediaStructureArray,
-  MediaStructureValue,
-} from "~/lib/media-structure"
+import type { MediaStructureArray, MediaStructureValue } from "~/lib/media-structure"
 
 const LABEL_MAP = new Map<string, string>(
   Object.entries({
@@ -125,10 +116,7 @@ function getHeaderSubtitle(data: MediaStructureValue): string | null {
   return null
 }
 
-function shouldHideKey(
-  key: string,
-  val: MediaStructureValue | undefined
-): boolean {
+function shouldHideKey(key: string, val: MediaStructureValue | undefined): boolean {
   return (
     key === "Pos" ||
     key === "Index" ||
@@ -163,11 +151,7 @@ const getKeyedItems = (items: MediaStructureArray) => {
   })
 }
 
-const StructureBlockImpl = function StructureBlock({
-  data,
-  label,
-  depth = 0,
-}: StructureBlockProps) {
+const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) {
   if (!isMediaStructureValue(data) || !data) {
     return null
   }
@@ -185,34 +169,26 @@ const StructureBlockImpl = function StructureBlock({
               </span>
             </div>
           )}
-          <Accordion
-            defaultValue={keyedItems.map(({ key }) => key)}
-            className="w-full"
-          >
+          <div>
             {keyedItems.map(({ item, key, position }) => {
               const displayText = getItemDisplayText(item)
 
               return (
-                <AccordionItem key={key} value={key}>
-                  <AccordionTrigger>
+                <details open key={key} className="border-b py-2">
+                  <summary className="cursor-pointer">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold">#{String(position)}</span>
-                      {displayText && (
-                        <span className="truncate font-semibold normal-case">
-                          {displayText}
-                        </span>
-                      )}
+                      {displayText && <span className="truncate font-semibold normal-case">{displayText}</span>}
                     </div>
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <div className="pt-2 pl-1">
-                      <StructureBlock data={item} depth={depth + 1} />
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
+                  </summary>
+
+                  <div className="pt-2 pl-1">
+                    <StructureBlock data={item} depth={depth + 1} />
+                  </div>
+                </details>
               )
             })}
-          </Accordion>
+          </div>
         </div>
       )
     }
@@ -232,13 +208,9 @@ const StructureBlockImpl = function StructureBlock({
       <div className="flex flex-col gap-4">
         {label && (
           <div className="border-border/40 mb-1 flex flex-wrap items-baseline gap-2 border-b pb-1">
-            <span className="text-muted-foreground/80 text-sm font-bold tracking-widest uppercase">
-              {label}
-            </span>
+            <span className="text-muted-foreground/80 text-sm font-bold tracking-widest uppercase">{label}</span>
             {headerSubtitle && label !== "Extra" && (
-              <span className="text-foreground/80 text-xs font-medium">
-                {headerSubtitle}
-              </span>
+              <span className="text-foreground/80 text-xs font-medium">{headerSubtitle}</span>
             )}
           </div>
         )}
@@ -267,31 +239,22 @@ const StructureBlockImpl = function StructureBlock({
         {complex.length > 0 && (
           <div className="mt-2 flex flex-col gap-6">
             {complex.length > 1 ? (
-              <Accordion
-                defaultValue={complex.map(([key]) => key)}
-                className="w-full"
-              >
+              <div>
                 {complex.map(([key, val]) => (
-                  <AccordionItem key={key} value={key}>
-                    <AccordionTrigger>
+                  <details open key={key} className="border-b py-2">
+                    <summary className="cursor-pointer">
                       <span className="font-semibold">{formatLabel(key)}</span>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="pt-2 pl-1">
-                        <StructureBlock data={val} depth={depth + 1} />
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
+                    </summary>
+
+                    <div className="pt-2 pl-1">
+                      <StructureBlock data={val} depth={depth + 1} />
+                    </div>
+                  </details>
                 ))}
-              </Accordion>
+              </div>
             ) : (
               complex.map(([key, val]) => (
-                <StructureBlock
-                  key={key}
-                  data={val}
-                  label={formatLabel(key)}
-                  depth={depth + 1}
-                />
+                <StructureBlock key={key} data={val} label={formatLabel(key)} depth={depth + 1} />
               ))
             )}
           </div>

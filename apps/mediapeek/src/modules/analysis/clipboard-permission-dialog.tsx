@@ -2,15 +2,8 @@ import { ArrowRight02Icon, Loading03Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useRef, useState } from "react"
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "~/components/ui/alert-dialog"
-import { Button } from "~/components/ui/button"
+import { Modal } from "~/components/controls"
+import { Button } from "~/components/controls"
 import { cn } from "~/lib/utils"
 import { ClipboardAccessIcon } from "~/modules/analysis/clipboard-access-icon"
 import type { ClipboardPermission } from "~/modules/analysis/use-clipboard-url"
@@ -51,10 +44,7 @@ export function ClipboardPermissionDialog({
       return undefined
     }
 
-    const interval = window.setInterval(
-      () => setCarouselStep((current) => (current + 1) % 3),
-      1900
-    )
+    const interval = window.setInterval(() => setCarouselStep((current) => (current + 1) % 3), 1900)
 
     return () => window.clearInterval(interval)
   }, [open])
@@ -74,7 +64,7 @@ export function ClipboardPermissionDialog({
   const preview = (
     <div className="flex w-full flex-col items-center">
       <div
-        className="relative -mx-10 -mt-10 expanded-width overflow-hidden rounded-t-4xl bg-muted/35 px-6 py-10 shadow-xs dark:bg-black/30 shadow-xs"
+        className="relative -mx-10 -mt-10 expanded-width overflow-hidden rounded-t-4xl bg-muted/35 px-6 py-10 raised dark:bg-black/30 raised"
         aria-hidden="true"
       >
         <div className="flex flex-col gap-4">
@@ -100,15 +90,9 @@ export function ClipboardPermissionDialog({
               step >= 1 ? "border-primary" : "border-border"
             )}
           >
-            <span className="flex-1 text-base text-muted-foreground">
-              Paste link
-            </span>
+            <span className="flex-1 text-base text-muted-foreground">Paste link</span>
             <span className="flex size-11 items-center justify-center rounded-full bg-foreground/35 text-background">
-              <HugeiconsIcon
-                icon={ArrowRight02Icon}
-                strokeWidth={2}
-                className="size-6"
-              />
+              <HugeiconsIcon icon={ArrowRight02Icon} strokeWidth={2} className="size-6" />
             </span>
           </div>
         </div>
@@ -116,7 +100,7 @@ export function ClipboardPermissionDialog({
         <svg
           viewBox="0 0 28 28"
           className={cn(
-            "absolute z-10 size-6 drop-shadow-sm transition-all duration-700 ease-out motion-reduce:hidden",
+            "absolute z-10 size-6 cursor-shadow transition-all duration-700 ease-out motion-reduce:hidden",
             getClipboardCursorClassName(step)
           )}
         >
@@ -135,51 +119,49 @@ export function ClipboardPermissionDialog({
   )
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent
-        initialFocus={cancelRef}
-        className="data-[size=default]:dialog-width sm:data-[size=default]:max-w-md"
-      >
-        {preview}
-        <AlertDialogHeader className="w-full min-w-0 place-items-center text-center sm:place-items-center sm:text-center">
-          <AlertDialogTitle className="w-full text-center">
-            {isDenied ? "Allow clipboard access" : "Paste links faster"}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="w-full min-w-0 break-words text-center">
-            {isDenied
-              ? "Your browser blocked clipboard access. Allow it for MediaPeek in the site settings, then try again."
-              : "Allow clipboard access and MediaPeek can spot a copied media URL and offer it above this input. Nothing is submitted until you choose to analyze it."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <div className="mt-4 flex w-full flex-col gap-3">
-          <Button
-            type="button"
-            size="lg"
-            className="h-13.5 w-full"
-            disabled={isRequesting}
-            onClick={() => void requestAccess()}
-          >
-            {isRequesting && (
-              <HugeiconsIcon
-                icon={Loading03Icon}
-                data-icon="inline-start"
-                aria-hidden="true"
-                className="size-4 animate-spin"
-              />
-            )}
-            {isDenied ? "Try again" : "Allow clipboard access"}
-          </Button>
-          <AlertDialogCancel
-            ref={cancelRef}
-            variant="outline"
-            size="lg"
-            className="h-13.5 w-full"
-            disabled={isRequesting}
-          >
-            Not now
-          </AlertDialogCancel>
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      initialFocus={cancelRef}
+      preview={preview}
+      title={isDenied ? "Allow clipboard access" : "Paste links faster"}
+    >
+      <p>
+        {" "}
+        {isDenied
+          ? "Your browser blocked clipboard access. Allow it for MediaPeek in the site settings, then try again."
+          : "Allow clipboard access and MediaPeek can spot a copied media URL and offer it above this input. Nothing is submitted until you choose to analyze it."}
+      </p>
+
+      <div className="mt-4 flex w-full flex-col gap-3">
+        <Button
+          type="button"
+          size="lg"
+          className="h-13.5 w-full"
+          disabled={isRequesting}
+          onClick={() => void requestAccess()}
+        >
+          {isRequesting && (
+            <HugeiconsIcon
+              icon={Loading03Icon}
+              data-icon="inline-start"
+              aria-hidden="true"
+              className="size-4 animate-spin"
+            />
+          )}
+          {isDenied ? "Try again" : "Allow clipboard access"}
+        </Button>
+        <Button
+          onClick={() => onOpenChange(false)}
+          ref={cancelRef}
+          variant="outline"
+          size="lg"
+          className="h-13.5 w-full"
+          disabled={isRequesting}
+        >
+          Not now
+        </Button>
+      </div>
+    </Modal>
   )
 }

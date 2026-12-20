@@ -5,10 +5,7 @@ interface TrackTitleProps {
   className?: string
 }
 
-export const TrackTitle = memo(function TrackTitle({
-  title,
-  className,
-}: TrackTitleProps) {
+export const TrackTitle = memo(function TrackTitle({ title, className }: TrackTitleProps) {
   return (
     title && (
       <span key={title} className={className}>

@@ -4,17 +4,7 @@ export type AnalysisOutputId = (typeof outputIds)[number]
 
 export type AnalysisOutputResults = Partial<Record<AnalysisOutputId, string>>
 
-export const outputRequests = [
-  "object",
-  "JSON",
-  "json",
-  "Text",
-  "text",
-  "XML",
-  "xml",
-  "HTML",
-  "html",
-] as const
+export const outputRequests = ["object", "JSON", "json", "Text", "text", "XML", "xml", "HTML", "html"] as const
 
 export type AnalysisOutputRequest = (typeof outputRequests)[number]
 
@@ -79,9 +69,7 @@ const aliases = {
   html: "html",
 } satisfies Record<AnalysisOutputRequest, AnalysisOutputId>
 
-const canonicalize = (
-  requests: ReadonlyArray<AnalysisOutputRequest>
-): ReadonlyArray<AnalysisOutputId> => [
+const canonicalize = (requests: ReadonlyArray<AnalysisOutputRequest>): ReadonlyArray<AnalysisOutputId> => [
   ...new Set(requests.map((request) => aliases[request])),
 ]
 
@@ -104,10 +92,7 @@ export const analysisOutputFormats = Object.freeze({
       !Array.isArray(input) ||
       !input.length ||
       input.length > 5 ||
-      !input.every(
-        (item): item is AnalysisOutputRequest =>
-          typeof item === "string" && Object.hasOwn(aliases, item)
-      )
+      !input.every((item): item is AnalysisOutputRequest => typeof item === "string" && Object.hasOwn(aliases, item))
     ) {
       throw new TypeError("Invalid output selection.")
     }

@@ -22,12 +22,7 @@ import {
 } from "./remote-byte-source"
 import type { MediaByteSource } from "./remote-byte-source"
 import { safeMediaFetch } from "./safe-media-fetch.server"
-import {
-  extractFilenameFromUrl,
-  getEmulationHeaders,
-  isArchiveExtension,
-  validateUrl,
-} from "./server-utils"
+import { extractFilenameFromUrl, getEmulationHeaders, isArchiveExtension, validateUrl } from "./server-utils"
 import { resolveSource } from "./source-resolver"
 
 export interface FetchDiagnostics {
@@ -98,16 +93,11 @@ const resolveResponseFileSize = (response: Response): number | undefined => {
 }
 
 const isHtmlResponse = (response: Response) =>
-  response.headers.get("content-type")?.toLowerCase().includes("text/html") ??
-  false
+  response.headers.get("content-type")?.toLowerCase().includes("text/html") ?? false
 
-const didHonorRangeRequest = (response: Response) =>
-  response.status === 206 || response.headers.has("content-range")
+const didHonorRangeRequest = (response: Response) => response.status === 206 || response.headers.has("content-range")
 
-const readFirstChunkWithTimeout = async (
-  sourceReader: ReadableStreamDefaultReader<Uint8Array>,
-  timeoutMs: number
-) => {
+const readFirstChunkWithTimeout = async (sourceReader: ReadableStreamDefaultReader<Uint8Array>, timeoutMs: number) => {
   let timeoutId: ReturnType<typeof setTimeout> | undefined
 
   const timeoutPromise = new Promise<never>((_, reject) => {
@@ -117,10 +107,7 @@ const readFirstChunkWithTimeout = async (
   })
 
   try {
-    const { done, value } = await Promise.race([
-      sourceReader.read(),
-      timeoutPromise,
-    ])
+    const { done, value } = await Promise.race([sourceReader.read(), timeoutPromise])
 
     return done ? null : value
   } finally {
@@ -164,10 +151,7 @@ const readReaderIntoBuffer = async (options: {
       return
     }
 
-    const bytesToCopy = Math.min(
-      value.byteLength,
-      options.limit - options.position.offset
-    )
+    const bytesToCopy = Math.min(value.byteLength, options.limit - options.position.offset)
 
     options.buffer.set(value.subarray(0, bytesToCopy), options.position.offset)
     options.position.offset += bytesToCopy
@@ -181,10 +165,7 @@ const readReaderIntoBuffer = async (options: {
   await options.reader.cancel()
 }
 
-const readCompressedPrefix = async (
-  compressedData: Uint8Array,
-  limit: number
-): Promise<Uint8Array> => {
+const readCompressedPrefix = async (compressedData: Uint8Array, limit: number): Promise<Uint8Array> => {
   const inputStream = new ReadableStream<BufferSource>({
     start(controller) {
       controller.enqueue(new Uint8Array(compressedData))
@@ -211,8 +192,7 @@ const readCompressedPrefix = async (
 
     if (
       position.offset === 0 ||
-      (!message.includes("incomplete data") &&
-        !message.includes("unexpected end of file"))
+      (!message.includes("incomplete data") && !message.includes("unexpected end of file"))
     ) {
       throw error
     }
@@ -225,23 +205,14 @@ const extractArchivePrefix = async (
   rawBuffer: Uint8Array,
   archiveEntry: ArchiveEntryInspection
 ): Promise<Uint8Array | null> => {
-  if (
-    archiveEntry.dataOffset === undefined ||
-    archiveEntry.dataOffset >= rawBuffer.byteLength
-  ) {
+  if (archiveEntry.dataOffset === undefined || archiveEntry.dataOffset >= rawBuffer.byteLength) {
     return null
   }
 
-  if (
-    archiveEntry.archiveKind === "tar" ||
-    archiveEntry.compression === "stored"
-  ) {
+  if (archiveEntry.archiveKind === "tar" || archiveEntry.compression === "stored") {
     const availableEnd =
       archiveEntry.compressedSize !== undefined
-        ? Math.min(
-            rawBuffer.byteLength,
-            archiveEntry.dataOffset + archiveEntry.compressedSize
-          )
+        ? Math.min(rawBuffer.byteLength, archiveEntry.dataOffset + archiveEntry.compressedSize)
         : rawBuffer.byteLength
 
     return rawBuffer.subarray(archiveEntry.dataOffset, availableEnd)
@@ -250,16 +221,10 @@ const extractArchivePrefix = async (
   if (archiveEntry.compression === "deflate") {
     const compressedEnd =
       archiveEntry.compressedSize !== undefined
-        ? Math.min(
-            rawBuffer.byteLength,
-            archiveEntry.dataOffset + archiveEntry.compressedSize
-          )
+        ? Math.min(rawBuffer.byteLength, archiveEntry.dataOffset + archiveEntry.compressedSize)
         : rawBuffer.byteLength
 
-    const compressedPrefix = rawBuffer.subarray(
-      archiveEntry.dataOffset,
-      compressedEnd
-    )
+    const compressedPrefix = rawBuffer.subarray(archiveEntry.dataOffset, compressedEnd)
 
     if (compressedPrefix.byteLength === 0) {
       return null
@@ -271,11 +236,7 @@ const extractArchivePrefix = async (
   return null
 }
 
-const fetchZipTailBuffer = async (
-  url: string,
-  totalSize: number,
-  signal?: AbortSignal
-): Promise<Uint8Array | null> => {
+const fetchZipTailBuffer = async (url: string, totalSize: number, signal?: AbortSignal): Promise<Uint8Array | null> => {
   if (!Number.isFinite(totalSize) || totalSize <= 0) {
     return null
   }
@@ -284,9 +245,7 @@ const fetchZipTailBuffer = async (
   const readSignal = createExternalReadSignal(signal)
 
   const response = await safeMediaFetch(url, {
-    headers: getEmulationHeaders(
-      `bytes=${String(start)}-${String(totalSize - 1)}`
-    ),
+    headers: getEmulationHeaders(`bytes=${String(start)}-${String(totalSize - 1)}`),
     redirect: "follow",
     signal: readSignal,
   })
@@ -295,11 +254,7 @@ const fetchZipTailBuffer = async (
     return null
   }
 
-  return readResponseBodyWithinLimit(
-    response,
-    MAX_INITIAL_READ_BYTES,
-    readSignal
-  )
+  return readResponseBodyWithinLimit(response, MAX_INITIAL_READ_BYTES, readSignal)
 }
 
 type ProbeResult = {
@@ -377,14 +332,10 @@ const assertProbeStatus = (response: Response) => {
   }
 
   if (response.status === 403) {
-    throw new ValidationFailureError(
-      "Access denied. The link may have expired or requires authentication."
-    )
+    throw new ValidationFailureError("Access denied. The link may have expired or requires authentication.")
   }
 
-  throw new UpstreamFetchError(
-    "Unable to access file (HTTP " + String(response.status) + ")."
-  )
+  throw new UpstreamFetchError("Unable to access file (HTTP " + String(response.status) + ").")
 }
 
 const probeRemoteSource = async (
@@ -414,9 +365,7 @@ const probeRemoteSource = async (
 
   const filename = extractFilenameFromUrl(url)
 
-  const headerFilename = parseContentDispositionFilename(
-    response.headers.get("content-disposition")
-  )
+  const headerFilename = parseContentDispositionFilename(response.headers.get("content-disposition"))
 
   const fileSize = resolveResponseFileSize(response)
 
@@ -470,11 +419,7 @@ const createInitialResponseRead = async (options: {
   let firstChunk: Uint8Array | null
 
   try {
-    await options.reportProgress?.(
-      "waiting_for_first_byte",
-      "Waiting for First Byte",
-      options.waitingMessage
-    )
+    await options.reportProgress?.("waiting_for_first_byte", "Waiting for First Byte", options.waitingMessage)
     firstChunk = await readFirstChunkWithTimeout(reader, options.timeoutMs)
   } catch (error) {
     void reader.cancel()
@@ -482,11 +427,7 @@ const createInitialResponseRead = async (options: {
   }
 
   if (firstChunk && firstChunk.byteLength > 0) {
-    await options.reportProgress?.(
-      "first_byte_received",
-      "First Bytes Received",
-      options.receivedMessage
-    )
+    await options.reportProgress?.("first_byte_received", "First Bytes Received", options.receivedMessage)
   }
 
   return {
@@ -528,10 +469,8 @@ const fetchRangedInitialBytes = async (
       reportProgress: options.reportProgress,
       signal: options.signal,
       isKnownEmptySource: options.isKnownEmptySource,
-      waitingMessage:
-        "The source accepted the request but has not started sending media bytes yet.",
-      receivedMessage:
-        "Initial media bytes arrived. Continuing the fetch and inspection step.",
+      waitingMessage: "The source accepted the request but has not started sending media bytes yet.",
+      receivedMessage: "Initial media bytes arrived. Continuing the fetch and inspection step.",
     })
 
     return { initialRead, timeoutRetries: attempt }
@@ -573,8 +512,7 @@ const fetchNoRangeFallback = async (options: {
       reportProgress: options.reportProgress,
       signal: options.signal,
       isKnownEmptySource: options.isKnownEmptySource,
-      waitingMessage:
-        "Waiting for the source to start sending bytes for the fallback request.",
+      waitingMessage: "Waiting for the source to start sending bytes for the fallback request.",
       receivedMessage: "Initial media bytes arrived from the fallback request.",
     })
   } catch (error) {
@@ -606,9 +544,7 @@ const fetchInitialResponse = async (options: {
   await options.reportProgress?.(
     "source_probe_completed",
     "Source Probe Complete",
-    "Source probe finished using " +
-      options.diagnostics.probeMethod +
-      ". Requesting the initial media bytes now."
+    "Source probe finished using " + options.diagnostics.probeMethod + ". Requesting the initial media bytes now."
   )
 
   const rangedResult = await fetchRangedInitialBytes({
@@ -633,9 +569,7 @@ const fetchInitialResponse = async (options: {
     }))
 
   options.diagnostics.responseStatus = initialRead.response.status
-  options.diagnostics.fetchRequestDurationMs = Math.round(
-    performance.now() - fetchStart
-  )
+  options.diagnostics.fetchRequestDurationMs = Math.round(performance.now() - fetchStart)
   options.diagnostics.firstByteReadTimeoutMs = FIRST_BYTE_READ_TIMEOUT_MS
   options.diagnostics.firstByteReadRetries = rangedResult.timeoutRetries
   options.diagnostics.firstByteReadStrategy = initialRead.strategy
@@ -678,16 +612,12 @@ const resolveInitialMetadata = (options: {
 
   const getFilename =
     options.filenameSource === "url"
-      ? parseContentDispositionFilename(
-          options.response.headers.get("content-disposition")
-        )
+      ? parseContentDispositionFilename(options.response.headers.get("content-disposition"))
       : null
 
   const filename = getFilename ?? options.filename
 
-  const filenameSource = getFilename
-    ? "content-disposition-get"
-    : options.filenameSource
+  const filenameSource = getFilename ? "content-disposition-get" : options.filenameSource
 
   options.diagnostics.resolvedFilename = filename
   options.diagnostics.resolvedFilenameSource = filenameSource
@@ -713,14 +643,8 @@ const readInitialBody = async (options: {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     options.diagnostics.streamCloseError = message
-    options.diagnostics.totalDurationMs = Math.round(
-      performance.now() - options.startedAt
-    )
-    throw new DiagnosticsError(
-      "Stream reading failed: " + message,
-      options.diagnostics,
-      error
-    )
+    options.diagnostics.totalDurationMs = Math.round(performance.now() - options.startedAt)
+    throw new DiagnosticsError("Stream reading failed: " + message, options.diagnostics, error)
   }
 }
 
@@ -800,9 +724,7 @@ const inspectFetchedArchive = async (options: {
 }): Promise<ArchiveEntryInspection | undefined> => {
   const shouldCheckArchive =
     options.rawBuffer.byteLength > 0 &&
-    (!options.filename ||
-      isArchiveExtension(options.filename) ||
-      options.isGoogleDrive)
+    (!options.filename || isArchiveExtension(options.filename) || options.isGoogleDrive)
 
   if (!shouldCheckArchive) {
     return undefined
@@ -819,15 +741,10 @@ const inspectFetchedArchive = async (options: {
     return archiveEntry
   }
 
-  const tailBuffer = await fetchZipTailBuffer(
-    options.url,
-    options.fileSize,
-    options.signal
-  )
+  const tailBuffer = await fetchZipTailBuffer(options.url, options.fileSize, options.signal)
 
   if (tailBuffer) {
-    archiveEntry =
-      inspectArchiveEntry(options.rawBuffer, { tailBuffer }) ?? archiveEntry
+    archiveEntry = inspectArchiveEntry(options.rawBuffer, { tailBuffer }) ?? archiveEntry
   }
 
   return archiveEntry
@@ -846,10 +763,7 @@ const extractAnalysisBuffer = async (options: {
   options.diagnostics.resolvedFilename = options.archiveEntry.name
   options.diagnostics.resolvedFilenameSource = "archive-inner"
 
-  const extractedPrefix = await extractArchivePrefix(
-    options.rawBuffer,
-    options.archiveEntry
-  )
+  const extractedPrefix = await extractArchivePrefix(options.rawBuffer, options.archiveEntry)
 
   if (
     extractedPrefix &&
@@ -860,14 +774,10 @@ const extractAnalysisBuffer = async (options: {
     options.diagnostics.archiveEntryTruncated = true
   }
 
-  const buffer =
-    extractedPrefix && extractedPrefix.byteLength > 0
-      ? extractedPrefix
-      : options.rawBuffer
+  const buffer = extractedPrefix && extractedPrefix.byteLength > 0 ? extractedPrefix : options.rawBuffer
 
   const fileSize =
-    options.archiveEntry.sizeStatus === "verified" &&
-    options.archiveEntry.uncompressedSize !== undefined
+    options.archiveEntry.sizeStatus === "verified" && options.archiveEntry.uncompressedSize !== undefined
       ? options.archiveEntry.uncompressedSize
       : options.fileSize
 
@@ -902,9 +812,7 @@ const createMediaFetchResult = (options: {
   }
 
   const innerFilename =
-    options.diagnostics.resolvedFilename === options.initial.filename
-      ? undefined
-      : options.diagnostics.resolvedFilename
+    options.diagnostics.resolvedFilename === options.initial.filename ? undefined : options.diagnostics.resolvedFilename
 
   return {
     buffer: options.content.buffer,
@@ -938,10 +846,7 @@ export async function fetchMediaChunk({
     probe,
     chunkSize: Math.min(
       MAX_INITIAL_READ_BYTES,
-      chunkSize ??
-        (isArchiveExtension(probe.filename)
-          ? MAX_INITIAL_READ_BYTES
-          : 512 * 1024)
+      chunkSize ?? (isArchiveExtension(probe.filename) ? MAX_INITIAL_READ_BYTES : 512 * 1024)
     ),
     diagnostics,
     startedAt,

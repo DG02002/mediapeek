@@ -10,11 +10,7 @@ export const AccessibilitySection = memo(function AccessibilitySection({
 }: {
   accessibility: MediaReport["accessibility"]
 }) {
-  const {
-    sdh: hasSDH,
-    closedCaptions: hasCC,
-    audioDescription: hasAD,
-  } = accessibility
+  const { sdh: hasSDH, closedCaptions: hasCC, audioDescription: hasAD } = accessibility
 
   if (!hasSDH && !hasCC && !hasAD) {
     return null
@@ -30,13 +26,10 @@ export const AccessibilitySection = memo(function AccessibilitySection({
               <MediaIcon name="sdh" className="h-8 opacity-80" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-foreground/85 text-sm font-medium">
-                SDH Subtitles
-              </h3>
+              <h3 className="text-foreground/85 text-sm font-medium">SDH Subtitles</h3>
               <p className="text-muted-foreground text-xs leading-relaxed">
-                Subtitles for the Deaf and Hard-of-Hearing (SDH) refer to
-                subtitles that include non-dialogue audio cues, similar to
-                closed captions, but encoded as subtitle tracks.
+                Subtitles for the Deaf and Hard-of-Hearing (SDH) refer to subtitles that include non-dialogue audio
+                cues, similar to closed captions, but encoded as subtitle tracks.
               </p>
             </div>
           </div>
@@ -48,12 +41,10 @@ export const AccessibilitySection = memo(function AccessibilitySection({
               <MediaIcon name="cc" className="h-8 opacity-80" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-foreground/85 text-sm font-medium">
-                Closed Captions
-              </h3>
+              <h3 className="text-foreground/85 text-sm font-medium">Closed Captions</h3>
               <p className="text-muted-foreground text-xs leading-relaxed">
-                Closed captions (CC) refer to subtitles in the available
-                language with the addition of relevant non-dialogue information.
+                Closed captions (CC) refer to subtitles in the available language with the addition of relevant
+                non-dialogue information.
               </p>
             </div>
           </div>
@@ -65,13 +56,10 @@ export const AccessibilitySection = memo(function AccessibilitySection({
               <MediaIcon name="ad" className="h-8 opacity-80" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-foreground/85 text-sm font-medium">
-                Audio Descriptions
-              </h3>
+              <h3 className="text-foreground/85 text-sm font-medium">Audio Descriptions</h3>
               <p className="text-muted-foreground text-xs leading-relaxed">
-                Audio descriptions (AD) refer to a narration track describing
-                what is happening on screen, to provide context for those who
-                are blind or have low vision.
+                Audio descriptions (AD) refer to a narration track describing what is happening on screen, to provide
+                context for those who are blind or have low vision.
               </p>
             </div>
           </div>

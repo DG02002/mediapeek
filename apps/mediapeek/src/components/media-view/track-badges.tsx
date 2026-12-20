@@ -1,6 +1,5 @@
 import { memo } from "react"
 
-import { Badge } from "~/components/ui/badge"
 import { cn } from "~/lib/utils"
 
 interface TrackBadgesProps {
@@ -9,15 +8,11 @@ interface TrackBadgesProps {
   className?: string
 }
 
-export const TrackBadges = memo(function TrackBadges({
-  isDefault,
-  isForced,
-  className,
-}: TrackBadgesProps) {
+export const TrackBadges = memo(function TrackBadges({ isDefault, isForced, className }: TrackBadgesProps) {
   return (
     <>
-      {isDefault && <Badge className={cn("       ", className)}>Default</Badge>}
-      {isForced && <Badge className={cn("       ", className)}>Forced</Badge>}
+      {isDefault && <span className={cn("rounded-full border px-2 py-0.5 text-xs", className)}>Default</span>}
+      {isForced && <span className={cn("rounded-full border px-2 py-0.5 text-xs", className)}>Forced</span>}
     </>
   )
 })

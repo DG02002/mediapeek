@@ -10,12 +10,7 @@ interface PolicyLayoutProps {
   showReviewStatus?: boolean
 }
 
-export function PolicyLayout({
-  title,
-  description,
-  children,
-  showReviewStatus = true,
-}: PolicyLayoutProps) {
+export function PolicyLayout({ title, description, children, showReviewStatus = true }: PolicyLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col font-sans">
       <Header />
@@ -29,34 +24,20 @@ export function PolicyLayout({
               Draft for product and legal review
             </span>
           )}
-          <h1 className="py-4 text-4xl font-normal text-balance md:py-6 md:text-6xl">
-            {title}
-          </h1>
-          <p className="text-muted-foreground max-w-xl text-base leading-7">
-            {description}
-          </p>
+          <h1 className="py-4 text-4xl font-normal text-balance md:py-6 md:text-6xl">{title}</h1>
+          <p className="text-muted-foreground max-w-xl text-base leading-7">{description}</p>
         </header>
-        <article className="mx-auto mt-12 w-full max-w-2xl space-y-10 text-base leading-7">
-          {children}
-        </article>
+        <article className="mx-auto mt-12 w-full max-w-2xl space-y-10 text-base leading-7">{children}</article>
       </main>
       <Footer />
     </div>
   )
 }
 
-export function PolicySection({
-  title,
-  children,
-}: {
-  title: string
-  children: ReactNode
-}) {
+export function PolicySection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-        {title}
-      </h2>
+      <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h2>
       <div className="space-y-4">{children}</div>
     </section>
   )

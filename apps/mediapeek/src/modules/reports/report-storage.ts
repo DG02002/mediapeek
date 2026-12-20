@@ -51,11 +51,9 @@ const openReportDatabase = () =>
       }
     })
 
-    request.addEventListener(
-      "error",
-      () => reject(request.error ?? new Error("Unable to open saved reports.")),
-      { once: true }
-    )
+    request.addEventListener("error", () => reject(request.error ?? new Error("Unable to open saved reports.")), {
+      once: true,
+    })
 
     request.addEventListener(
       "success",
@@ -82,14 +80,9 @@ const waitForRequest = <Value>(request: IDBRequest<Value>) =>
     request.addEventListener("success", () => resolve(request.result), {
       once: true,
     })
-    request.addEventListener(
-      "error",
-      () =>
-        reject(
-          request.error ?? new Error("The report storage request failed.")
-        ),
-      { once: true }
-    )
+    request.addEventListener("error", () => reject(request.error ?? new Error("The report storage request failed.")), {
+      once: true,
+    })
   })
 
 const waitForTransaction = (transaction: IDBTransaction) =>
@@ -97,18 +90,12 @@ const waitForTransaction = (transaction: IDBTransaction) =>
     transaction.addEventListener("complete", () => resolve(), { once: true })
     transaction.addEventListener(
       "abort",
-      () =>
-        reject(
-          transaction.error ?? new Error("Saving the report was aborted.")
-        ),
+      () => reject(transaction.error ?? new Error("Saving the report was aborted.")),
       { once: true }
     )
-    transaction.addEventListener(
-      "error",
-      () =>
-        reject(transaction.error ?? new Error("Unable to save the report.")),
-      { once: true }
-    )
+    transaction.addEventListener("error", () => reject(transaction.error ?? new Error("Unable to save the report.")), {
+      once: true,
+    })
   })
 
 const withReportStore = async <Value>(
@@ -148,9 +135,7 @@ function validReport(value: unknown): value is StoredReport {
     typeof value.analyzedAt === "string" &&
     "outputs" in value &&
     record(value.outputs) &&
-    Object.values(value.outputs).every(
-      (output) => typeof output === "string" || output === undefined
-    ) &&
+    Object.values(value.outputs).every((output) => typeof output === "string" || output === undefined) &&
     (!("warnings" in value) || validWarnings(value.warnings))
   )
 }
@@ -158,16 +143,10 @@ const readReports = async (): Promise<ReadonlyArray<StoredReport>> =>
   withReportStore("readonly", async (store) => {
     const values = await waitForRequest<Array<unknown>>(store.getAll())
 
-    return values
-      .filter(validReport)
-      .toSorted((first, second) =>
-        second.analyzedAt.localeCompare(first.analyzedAt)
-      )
+    return values.filter(validReport).toSorted((first, second) => second.analyzedAt.localeCompare(first.analyzedAt))
   })
 
-const saveReportToDatabase = async (
-  report: NewStoredReport
-): Promise<StoredReport> => {
+const saveReportToDatabase = async (report: NewStoredReport): Promise<StoredReport> => {
   const stored: StoredReport = {
     ...report,
     id: crypto.randomUUID(),
@@ -235,10 +214,7 @@ const save = async (report: NewStoredReport) => {
 
   latestListRequest++
   publish({
-    reports: [
-      stored,
-      ...snapshot.reports.filter((report) => report.id !== stored.id),
-    ].sort((first, second) =>
+    reports: [stored, ...snapshot.reports.filter((report) => report.id !== stored.id)].sort((first, second) =>
       second.analyzedAt.localeCompare(first.analyzedAt)
     ),
     isLoading: false,

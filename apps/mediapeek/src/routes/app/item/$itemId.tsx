@@ -1,28 +1,15 @@
-import {
-  AlertCircleIcon,
-  ArrowLeft01Icon,
-  Loading03Icon,
-} from "@hugeicons/core-free-icons"
+import { AlertCircleIcon, ArrowLeft01Icon, Loading03Icon } from "@hugeicons/core-free-icons"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react"
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
+import { Alert } from "~/components/controls"
+import { Button, buttonVariants } from "~/components/controls"
 import { MediaSkeleton } from "~/components/media-skeleton"
 import { MediaView } from "~/components/media-view"
-import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
-import { Button, buttonVariants } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
 import type { AnalysisQueueItem } from "~/modules/analysis/analysis-queue"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
-import type {
-  AnalysisResult,
-  AnalysisSession,
-} from "~/modules/analysis/analysis-session"
+import type { AnalysisResult, AnalysisSession } from "~/modules/analysis/analysis-session"
 import { TurnstileTokenDialog } from "~/modules/analysis/turnstile-token-dialog"
 import { useAnalysisQueue } from "~/modules/analysis/use-analysis-queue"
 import { useTurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
@@ -39,38 +26,27 @@ const RecentReportsLink = () => (
 )
 
 const useAnalysisSessionSnapshot = (session: AnalysisSession) => {
-  const subscribe = useCallback(
-    (listener: () => void) => session.subscribe(listener),
-    [session]
-  )
+  const subscribe = useCallback((listener: () => void) => session.subscribe(listener), [session])
 
   const getSnapshot = useCallback(() => session.getSnapshot(), [session])
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
-const AnalysisResultPage = ({
-  analysis,
-}: {
-  readonly analysis: AnalysisResult
-}) => {
+const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult }) => {
   const { queue } = useAnalysisQueue()
   const { itemId } = Route.useParams()
   const navigate = useNavigate()
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
 
-  const session = useMemo(
-    () => createBrowserAnalysisSession({ initialAnalysis: analysis }),
-    [analysis]
-  )
+  const session = useMemo(() => createBrowserAnalysisSession({ initialAnalysis: analysis }), [analysis])
 
   useEffect(() => () => session.cancel(), [session])
 
   const sessionSnapshot = useAnalysisSessionSnapshot(session)
   const turnstile = useTurnstileVerification()
 
-  const currentAnalysis =
-    sessionSnapshot.phase === "ready" ? sessionSnapshot.analysis : analysis
+  const currentAnalysis = sessionSnapshot.phase === "ready" ? sessionSnapshot.analysis : analysis
 
   return (
     <section className="flex w-full flex-col gap-4">
@@ -93,8 +69,8 @@ const AnalysisResultPage = ({
       {turnstileError && (
         <Alert variant="destructive">
           <Icon icon={AlertCircleIcon} size={16} />
-          <AlertTitle>Verification failed</AlertTitle>
-          <AlertDescription>{turnstileError}</AlertDescription>
+          <strong>Verification failed</strong>
+          <div>{turnstileError}</div>
         </Alert>
       )}
       <MediaView
@@ -106,11 +82,7 @@ const AnalysisResultPage = ({
       />
       <TurnstileTokenDialog
         verification={turnstile}
-        onError={() =>
-          setTurnstileError(
-            "Security check failed. Refresh the page and try again."
-          )
-        }
+        onError={() => setTurnstileError("Security check failed. Refresh the page and try again.")}
       />
     </section>
   )
@@ -125,9 +97,7 @@ const AnalysisProgressPage = ({
   readonly isActive: boolean
   readonly onCancel: () => void
 }) => {
-  const title = isActive
-    ? (item.progress?.title ?? "Analyzing media")
-    : "Waiting for the current analysis to finish"
+  const title = isActive ? (item.progress?.title ?? "Analyzing media") : "Waiting for the current analysis to finish"
 
   const message = isActive
     ? (item.progress?.message ?? "Connecting to the analyzer.")
@@ -138,11 +108,11 @@ const AnalysisProgressPage = ({
       <RecentReportsLink />
       <Alert>
         <Icon icon={Loading03Icon} size={16} />
-        <AlertTitle>{title}</AlertTitle>
-        <AlertDescription>
+        <strong>{title}</strong>
+        <div>
           <span className="block break-all">{item.url}</span>
           <span className="mt-1 block">{message}</span>
-        </AlertDescription>
+        </div>
       </Alert>
       <Button type="button" variant="outline" onClick={onCancel}>
         Cancel analysis
@@ -151,13 +121,8 @@ const AnalysisProgressPage = ({
   )
 }
 
-const AnalysisFailurePage = ({
-  item,
-}: {
-  readonly item: AnalysisQueueItem
-}) => {
-  const { queue, requestTurnstileToken: requestQueueTurnstileToken } =
-    useAnalysisQueue()
+const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => {
+  const { queue, requestTurnstileToken: requestQueueTurnstileToken } = useAnalysisQueue()
 
   const navigate = useNavigate()
   const [retryError, setRetryError] = useState<string | null>(null)
@@ -177,11 +142,11 @@ const AnalysisFailurePage = ({
       <RecentReportsLink />
       <Alert variant="destructive">
         <Icon icon={AlertCircleIcon} size={16} />
-        <AlertTitle>Analysis failed</AlertTitle>
-        <AlertDescription>
+        <strong>Analysis failed</strong>
+        <div>
           <span className="block break-all">{item.url}</span>
           <span className="mt-1 block">{retryError ?? item.message}</span>
-        </AlertDescription>
+        </div>
       </Alert>
       <div className="flex flex-wrap gap-3">
         <Button type="button" onClick={() => void retry()}>
@@ -200,11 +165,7 @@ const AnalysisFailurePage = ({
       </div>
       <TurnstileTokenDialog
         verification={turnstile}
-        onError={() =>
-          setRetryError(
-            "Security check failed. Refresh the page and try again."
-          )
-        }
+        onError={() => setRetryError("Security check failed. Refresh the page and try again.")}
       />
     </section>
   )
@@ -248,18 +209,12 @@ const AppItemRouteContent = ({
 
   const queueItem = snapshot.items.find((item) => item.id === itemId)
 
-  const storedReport = storedReports.reports.find(
-    (report) => report.id === itemId
-  )
+  const storedReport = storedReports.reports.find((report) => report.id === itemId)
 
-  const activeItem = snapshot.items.find(
-    (item) => item.id === snapshot.activeItemId
-  )
+  const activeItem = snapshot.items.find((item) => item.id === snapshot.activeItemId)
 
   if (queueItem?.status === "done" && queueItem.analysis) {
-    return (
-      <AnalysisResultPage key={queueItem.id} analysis={queueItem.analysis} />
-    )
+    return <AnalysisResultPage key={queueItem.id} analysis={queueItem.analysis} />
   }
 
   if (storedReport) {

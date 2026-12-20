@@ -6,10 +6,7 @@ const MAX_REDIRECTS = 5
 
 const getFetchError = (cause: unknown, signal?: AbortSignal) => {
   if (signal?.aborted) {
-    if (
-      signal.reason instanceof Error &&
-      signal.reason.name === "TimeoutError"
-    ) {
+    if (signal.reason instanceof Error && signal.reason.name === "TimeoutError") {
       return new UpstreamFetchError("Media source request timed out.", cause)
     }
 
@@ -20,10 +17,7 @@ const getFetchError = (cause: unknown, signal?: AbortSignal) => {
   return new UpstreamFetchError("Unable to retrieve media source.", cause)
 }
 
-export async function safeMediaFetch(
-  input: string | URL,
-  init: RequestInit = {}
-): Promise<Response> {
+export async function safeMediaFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
   let currentUrl = new URL(input)
   const request: RequestInit = { ...init, redirect: "manual" }
   for (let redirects = 0; ; redirects++) {
@@ -50,9 +44,7 @@ export async function safeMediaFetch(
     const location = response.headers.get("location")
 
     if (!location) {
-      throw new UpstreamFetchError(
-        "Invalid media redirect: Missing Location header."
-      )
+      throw new UpstreamFetchError("Invalid media redirect: Missing Location header.")
     }
 
     let nextUrl: URL
@@ -60,9 +52,7 @@ export async function safeMediaFetch(
     try {
       nextUrl = new URL(location, currentUrl)
     } catch {
-      throw new UpstreamFetchError(
-        "Invalid media redirect: Invalid Location header."
-      )
+      throw new UpstreamFetchError("Invalid media redirect: Invalid Location header.")
     }
 
     currentUrl = nextUrl

@@ -28,17 +28,7 @@ export interface MediaBadgeInput {
 const isNumber = (value: unknown) => typeof value === "number"
 const isString = (value: unknown) => typeof value === "string"
 
-const KNOWN_LOSSLESS_AUDIO_FORMATS = new Set([
-  "alac",
-  "flac",
-  "pcm",
-  "wave",
-  "wav",
-  "ape",
-  "wavpack",
-  "truehd",
-  "mlp",
-])
+const KNOWN_LOSSLESS_AUDIO_FORMATS = new Set(["alac", "flac", "pcm", "wave", "wav", "ape", "wavpack", "truehd", "mlp"])
 
 export const isAppleTvFilename = (filename: string): boolean => {
   const normalized = filename.toLowerCase()
@@ -62,11 +52,7 @@ export const getAccessibilityFeatures = (
     const title = (track.Title ?? "").toLowerCase()
     const format = (track.Format ?? "").toLowerCase()
 
-    return (
-      /\bcc\b/i.test(title) ||
-      title.includes("closed captions") ||
-      format.includes("closed captions")
-    )
+    return /\bcc\b/i.test(title) || title.includes("closed captions") || format.includes("closed captions")
   })
 
   const filename = generalTrack?.File_Name ?? generalTrack?.CompleteName ?? ""
@@ -143,21 +129,15 @@ const getVideoBadges = (
 
     const filename = generalTrack?.CompleteName ?? generalTrack?.File_Name ?? ""
 
-    const displayFilename =
-      filename.split("/").pop()?.split("\\").pop() ?? filename
+    const displayFilename = filename.split("/").pop()?.split("\\").pop() ?? filename
 
     const aspectRatio = Number(firstVideoTrack.DisplayAspectRatio ?? 0)
 
     const hasImaxAspectRatio =
-      Math.abs(aspectRatio - IMAX_STANDARD_ASPECT_RATIO) <
-        IMAX_ASPECT_RATIO_TOLERANCE ||
-      Math.abs(aspectRatio - IMAX_WIDE_ASPECT_RATIO) <
-        IMAX_ASPECT_RATIO_TOLERANCE
+      Math.abs(aspectRatio - IMAX_STANDARD_ASPECT_RATIO) < IMAX_ASPECT_RATIO_TOLERANCE ||
+      Math.abs(aspectRatio - IMAX_WIDE_ASPECT_RATIO) < IMAX_ASPECT_RATIO_TOLERANCE
 
-    if (
-      displayFilename.toUpperCase().includes(MEDIA_CONSTANTS.TOKENS.IMAX) ||
-      hasImaxAspectRatio
-    ) {
+    if (displayFilename.toUpperCase().includes(MEDIA_CONSTANTS.TOKENS.IMAX) || hasImaxAspectRatio) {
       badges.push(MEDIA_CONSTANTS.BADGES.IMAX)
     }
 
@@ -199,9 +179,7 @@ interface AudioCodecFlags {
   hasDolby: boolean
 }
 
-const getAudioTrackCodecFlags = (
-  track: MediaTrackMetadata
-): AudioCodecFlags => {
+const getAudioTrackCodecFlags = (track: MediaTrackMetadata): AudioCodecFlags => {
   const format = track.Format ?? ""
   const commercial = track.Format_Commercial_IfAny ?? ""
   const title = track.Title ?? ""
@@ -212,10 +190,7 @@ const getAudioTrackCodecFlags = (
   return {
     hasAtmos: combined.includes(MEDIA_CONSTANTS.TOKENS.ATMOS),
     hasDtsX: isDtsX,
-    hasDts:
-      !isDtsX &&
-      (features.includes(MEDIA_CONSTANTS.TOKENS.XLL) ||
-        combined.includes(MEDIA_CONSTANTS.TOKENS.DTS)),
+    hasDts: !isDtsX && (features.includes(MEDIA_CONSTANTS.TOKENS.XLL) || combined.includes(MEDIA_CONSTANTS.TOKENS.DTS)),
     hasDolby:
       combined.includes(MEDIA_CONSTANTS.TOKENS.DOLBY) ||
       combined.includes(MEDIA_CONSTANTS.TOKENS.AC3) ||
@@ -223,9 +198,7 @@ const getAudioTrackCodecFlags = (
   }
 }
 
-const getAudioCodecFlags = (
-  audioTracks: ReadonlyArray<MediaTrackMetadata>
-): AudioCodecFlags => {
+const getAudioCodecFlags = (audioTracks: ReadonlyArray<MediaTrackMetadata>): AudioCodecFlags => {
   const flags: AudioCodecFlags = {
     hasAtmos: false,
     hasDtsX: false,
@@ -245,11 +218,8 @@ const getAudioCodecFlags = (
   return flags
 }
 
-const getAudioCodecBadges = (
-  audioTracks: ReadonlyArray<MediaTrackMetadata>
-): Array<string> => {
-  const { hasAtmos, hasDtsX, hasDts, hasDolby } =
-    getAudioCodecFlags(audioTracks)
+const getAudioCodecBadges = (audioTracks: ReadonlyArray<MediaTrackMetadata>): Array<string> => {
+  const { hasAtmos, hasDtsX, hasDts, hasDolby } = getAudioCodecFlags(audioTracks)
 
   const badges: Array<string> = []
 
@@ -297,11 +267,7 @@ const findBitDepthInTitle = (title: string): number | undefined => {
 
     let digitsStart = digitsEnd
 
-    while (
-      digitsStart > 0 &&
-      title[digitsStart - 1] >= "0" &&
-      title[digitsStart - 1] <= "9"
-    ) {
+    while (digitsStart > 0 && title[digitsStart - 1] >= "0" && title[digitsStart - 1] <= "9") {
       digitsStart -= 1
     }
 
@@ -315,10 +281,7 @@ const findBitDepthInTitle = (title: string): number | undefined => {
   return undefined
 }
 
-const getBitDepth = (
-  value: string | number | undefined,
-  title?: string
-): number => {
+const getBitDepth = (value: string | number | undefined, title?: string): number => {
   if (isNumber(value)) {
     return value
   }
@@ -342,9 +305,7 @@ const getBitDepth = (
   return 0
 }
 
-const getAudioQualityBadge = (
-  audioTracks: ReadonlyArray<MediaTrackMetadata>
-): string | undefined => {
+const getAudioQualityBadge = (audioTracks: ReadonlyArray<MediaTrackMetadata>): string | undefined => {
   let hasHiResLossless = false
   let hasLossless = false
 
@@ -352,27 +313,17 @@ const getAudioQualityBadge = (
     const sampleRate = getSampleRate(track.SamplingRate)
     const bitDepth = getBitDepth(track.BitDepth, track.Title)
 
-    const compressionMode = isString(track.Compression_Mode)
-      ? track.Compression_Mode.toLowerCase()
-      : ""
+    const compressionMode = isString(track.Compression_Mode) ? track.Compression_Mode.toLowerCase() : ""
 
-    const knownLosslessFormat = KNOWN_LOSSLESS_AUDIO_FORMATS.has(
-      track.Format?.toLowerCase() ?? ""
-    )
+    const knownLosslessFormat = KNOWN_LOSSLESS_AUDIO_FORMATS.has(track.Format?.toLowerCase() ?? "")
 
-    const isLossless =
-      compressionMode === "lossless" ||
-      bitDepth >= LOSSLESS_MIN_BIT_DEPTH_BITS ||
-      knownLosslessFormat
+    const isLossless = compressionMode === "lossless" || bitDepth >= LOSSLESS_MIN_BIT_DEPTH_BITS || knownLosslessFormat
 
     if (!isLossless) {
       continue
     }
 
-    if (
-      bitDepth >= HIGH_RES_LOSSLESS_MIN_BIT_DEPTH_BITS &&
-      sampleRate > HIGH_RES_LOSSLESS_MIN_SAMPLE_RATE_HZ
-    ) {
+    if (bitDepth >= HIGH_RES_LOSSLESS_MIN_BIT_DEPTH_BITS && sampleRate > HIGH_RES_LOSSLESS_MIN_SAMPLE_RATE_HZ) {
       hasHiResLossless = true
     } else {
       hasLossless = true
@@ -406,11 +357,7 @@ export const getMediaBadges = ({
     badges.push(audioQualityBadge)
   }
 
-  const accessibilityFeatures = getAccessibilityFeatures(
-    audioTracks,
-    textTracks,
-    generalTrack
-  )
+  const accessibilityFeatures = getAccessibilityFeatures(audioTracks, textTracks, generalTrack)
 
   if (accessibilityFeatures.hasCC) {
     badges.push(MEDIA_CONSTANTS.BADGES.CC)

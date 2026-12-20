@@ -6,15 +6,12 @@ export interface Gate {
 }
 export async function verify(request: Request, secret: string, token: string) {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(5000)])
-  const response = await fetch(
-    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-    {
-      method: "POST",
-      body: new URLSearchParams({ secret, response: token }),
-      signal,
-      redirect: "error",
-    }
-  )
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body: new URLSearchParams({ secret, response: token }),
+    signal,
+    redirect: "error",
+  })
   if (!response.ok || !response.body) {
     await response.body?.cancel()
     throw new Error("Verification unavailable")

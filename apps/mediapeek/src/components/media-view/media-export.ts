@@ -18,16 +18,10 @@ interface MediaPngCaptureOptions {
 }
 
 export interface MediaPngExportDependencies {
-  capturePng: (
-    element: HTMLElement,
-    options: MediaPngCaptureOptions
-  ) => Promise<string>
+  capturePng: (element: HTMLElement, options: MediaPngCaptureOptions) => Promise<string>
 }
 
-const getDownloadFilename = (
-  filename: string,
-  theme: MediaPngExportRequest["theme"]
-) => {
+const getDownloadFilename = (filename: string, theme: MediaPngExportRequest["theme"]) => {
   const safeFilename = filename
     .replaceAll(/[<>:"/\\|?*]/g, "-")
     .replaceAll(/\s+/g, " ")
@@ -69,10 +63,7 @@ export const exportMediaReportAsPng = async (
   }
 
   const dataUrl = await dependencies.capturePng(element, {
-    backgroundColor:
-      theme === "dark"
-        ? MEDIA_EXPORT_DARK_BACKGROUND_COLOR
-        : MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
+    backgroundColor: theme === "dark" ? MEDIA_EXPORT_DARK_BACKGROUND_COLOR : MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
     scale: MEDIA_EXPORT_SCALE,
   })
 

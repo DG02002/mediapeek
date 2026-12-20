@@ -1,6 +1,5 @@
 // @ts-check
-const ROOTS =
-  "(?:packages/shared/src|apps/mediapeek-analyzer/src|apps/mediapeek/src/modules)"
+const ROOTS = "(?:packages/shared/src|apps/mediapeek-analyzer/src|apps/mediapeek/src/modules)"
 const MODULE_INTERNALS = `^${ROOTS}/[^/]+/[^/]+/`
 
 /** @type {import('dependency-cruiser').IConfiguration} */

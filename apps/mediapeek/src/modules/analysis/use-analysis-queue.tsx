@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from "react"
+import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { ReactNode } from "react"
 
 import { useHapticFeedback } from "~/hooks/use-haptic"
@@ -29,9 +22,7 @@ interface AnalysisQueueContextValue {
   readonly requestTurnstileToken: () => Promise<string | null>
 }
 
-const AnalysisQueueContext = createContext<AnalysisQueueContextValue | null>(
-  null
-)
+const AnalysisQueueContext = createContext<AnalysisQueueContextValue | null>(null)
 
 const useAnalysisQueueFeedback = (snapshot: AnalysisQueueSnapshot) => {
   const { triggerCreativeSuccess, triggerError } = useHapticFeedback()
@@ -52,17 +43,10 @@ const useAnalysisQueueFeedback = (snapshot: AnalysisQueueSnapshot) => {
   }, [snapshot, triggerCreativeSuccess, triggerError])
 }
 
-export const AnalysisQueueProvider = ({
-  children,
-}: {
-  readonly children: ReactNode
-}) => {
+export const AnalysisQueueProvider = ({ children }: { readonly children: ReactNode }) => {
   const turnstile = useTurnstileVerification()
 
-  const queue = useMemo(
-    () => createAnalysisQueue(createBrowserAnalysisSession()),
-    []
-  )
+  const queue = useMemo(() => createAnalysisQueue(createBrowserAnalysisSession()), [])
 
   useEffect(() => {
     queue.activate()
@@ -70,11 +54,7 @@ export const AnalysisQueueProvider = ({
     return () => queue.dispose()
   }, [queue])
 
-  const snapshot = useSyncExternalStore(
-    queue.subscribe,
-    queue.getSnapshot,
-    getServerQueueSnapshot
-  )
+  const snapshot = useSyncExternalStore(queue.subscribe, queue.getSnapshot, getServerQueueSnapshot)
 
   const contextValue = useMemo(
     () => ({ queue, snapshot, requestTurnstileToken: turnstile.requestToken }),

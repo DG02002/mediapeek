@@ -1,23 +1,10 @@
-import type {
-  AnalysisOutputId,
-  AnalysisOutputResults,
-} from "@mediapeek/shared/analysis-output-formats"
+import type { AnalysisOutputId, AnalysisOutputResults } from "@mediapeek/shared/analysis-output-formats"
 import { isAnalyzeResponse } from "@mediapeek/shared/analyze-contract"
-import type {
-  AnalyzeWarningCode,
-  AnalyzeResponse,
-} from "@mediapeek/shared/analyze-contract"
+import type { AnalyzeWarningCode, AnalyzeResponse } from "@mediapeek/shared/analyze-contract"
 import { ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "@mediapeek/shared/analyze-progress"
 
-import {
-  ANALYSIS_REQUEST_TIMEOUT_MS,
-  ANALYSIS_RETRY_BACKOFF_MS,
-  MAX_ANALYSIS_RETRIES,
-} from "~/constants"
-import {
-  isAnalyzeProgressStreamResponse,
-  readAnalyzeStreamResponse,
-} from "~/lib/analyze-stream"
+import { ANALYSIS_REQUEST_TIMEOUT_MS, ANALYSIS_RETRY_BACKOFF_MS, MAX_ANALYSIS_RETRIES } from "~/constants"
+import { isAnalyzeProgressStreamResponse, readAnalyzeStreamResponse } from "~/lib/analyze-stream"
 
 const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504])
 
@@ -92,17 +79,11 @@ export interface AnalysisSession {
   analyze(
     url: string,
     turnstileToken?: string,
-    requestTurnstileToken?: (
-      siteKey?: string,
-      signal?: AbortSignal
-    ) => Promise<string | null>
+    requestTurnstileToken?: (siteKey?: string, signal?: AbortSignal) => Promise<string | null>
   ): Promise<AnalysisResult>
   output(
     format: AnalysisOutputId,
-    requestTurnstileToken?: (
-      siteKey?: string,
-      signal?: AbortSignal
-    ) => Promise<string | null>
+    requestTurnstileToken?: (siteKey?: string, signal?: AbortSignal) => Promise<string | null>
   ): Promise<string>
   cancel(): void
   dispose(): void
@@ -115,25 +96,17 @@ interface AnalysisSessionOptions {
   readonly allowMissingOutputs?: boolean
 }
 
-const readAnalyzeResponse = async (
-  response: Response
-): Promise<AnalyzeResponse> => {
+const readAnalyzeResponse = async (response: Response): Promise<AnalyzeResponse> => {
   let payload: unknown
 
   try {
     payload = await response.json()
   } catch {
-    throw new AnalysisRequestError(
-      "Analyzer service returned malformed data.",
-      true
-    )
+    throw new AnalysisRequestError("Analyzer service returned malformed data.", true)
   }
 
   if (!isAnalyzeResponse(payload)) {
-    throw new AnalysisRequestError(
-      "Analyzer service returned malformed data.",
-      true
-    )
+    throw new AnalysisRequestError("Analyzer service returned malformed data.", true)
   }
 
   return payload
@@ -173,11 +146,10 @@ const requestInitialAnalysis = async (input: {
     )
 
     if (terminal.type === "error") {
-      throw new AnalysisRequestError(
-        terminal.error.message,
-        terminal.error.retryable,
-        { status: response.status, code: terminal.error.code }
-      )
+      throw new AnalysisRequestError(terminal.error.message, terminal.error.retryable, {
+        status: response.status,
+        code: terminal.error.code,
+      })
     }
 
     return {
@@ -191,11 +163,8 @@ const requestInitialAnalysis = async (input: {
 
   if (!response.ok || !data.success) {
     throw new AnalysisRequestError(
-      data.success
-        ? "Unable to analyze the URL. Verify the link and try again."
-        : data.error.message,
-      RETRYABLE_HTTP_STATUSES.has(response.status) ||
-        (!data.success && data.error.retryable),
+      data.success ? "Unable to analyze the URL. Verify the link and try again." : data.error.message,
+      RETRYABLE_HTTP_STATUSES.has(response.status) || (!data.success && data.error.retryable),
       {
         status: response.status,
         code: data.success ? undefined : data.error.code,
@@ -224,10 +193,7 @@ interface AnalysisRetryInput {
   readonly formats: ReadonlyArray<AnalysisOutputId>
   readonly useProgressStream: boolean
   readonly turnstileToken?: string
-  readonly requestTurnstileToken?: (
-    siteKey?: string,
-    signal?: AbortSignal
-  ) => Promise<string | null>
+  readonly requestTurnstileToken?: (siteKey?: string, signal?: AbortSignal) => Promise<string | null>
   readonly turnstileRetryAttempted?: boolean
   readonly attempt: number
   readonly onProgress: (progress: AnalysisProgress) => void
@@ -257,9 +223,7 @@ const createAnalysisRequestTimeout = (
   const arm = () => {
     clear?.()
     clear = schedule(() => {
-      controller.abort(
-        new DOMException("Analysis request timed out.", "TimeoutError")
-      )
+      controller.abort(new DOMException("Analysis request timed out.", "TimeoutError"))
     })
   }
 
@@ -268,16 +232,10 @@ const createAnalysisRequestTimeout = (
   return { arm, clear: () => clear?.() }
 }
 
-const requestAnalysisWithRetries = async (
-  input: AnalysisRetryInput
-): Promise<AnalysisOutcome> => {
+const requestAnalysisWithRetries = async (input: AnalysisRetryInput): Promise<AnalysisOutcome> => {
   for (;;) {
     const controller = new AbortController()
-    const timeout = createAnalysisRequestTimeout(
-      controller,
-      input.onController,
-      input.schedule
-    )
+    const timeout = createAnalysisRequestTimeout(controller, input.onController, input.schedule)
 
     try {
       return await requestInitialAnalysis({
@@ -292,16 +250,9 @@ const requestAnalysisWithRetries = async (
         },
       })
     } catch (error) {
-      if (
-        isTurnstileChallenge(error) &&
-        input.requestTurnstileToken &&
-        !input.turnstileRetryAttempted
-      ) {
+      if (isTurnstileChallenge(error) && input.requestTurnstileToken && !input.turnstileRetryAttempted) {
         timeout.clear()
-        const turnstileToken = await input.requestTurnstileToken(
-          error.siteKey,
-          controller.signal
-        )
+        const turnstileToken = await input.requestTurnstileToken(error.siteKey, controller.signal)
 
         if (!turnstileToken) {
           throw new AnalysisRequestError("Verification was cancelled.", false, {
@@ -318,9 +269,7 @@ const requestAnalysisWithRetries = async (
         continue
       }
 
-      const retryable =
-        error instanceof TypeError ||
-        (error instanceof AnalysisRequestError && error.retryable)
+      const retryable = error instanceof TypeError || (error instanceof AnalysisRequestError && error.retryable)
 
       if (input.attempt >= MAX_ANALYSIS_RETRIES || !retryable) {
         throw error
@@ -329,10 +278,7 @@ const requestAnalysisWithRetries = async (
       timeout.clear()
       input.onRetry(input.attempt + 1)
       controller.signal.throwIfAborted()
-      await (input.delay ?? waitForRetry)(
-        ANALYSIS_RETRY_BACKOFF_MS * (input.attempt + 1),
-        controller.signal
-      )
+      await (input.delay ?? waitForRetry)(ANALYSIS_RETRY_BACKOFF_MS * (input.attempt + 1), controller.signal)
 
       input = {
         ...input,
@@ -347,9 +293,7 @@ const requestAnalysisWithRetries = async (
   }
 }
 
-export const createBrowserAnalysisSession = (
-  options: AnalysisSessionOptions = {}
-): AnalysisSession => {
+export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {}): AnalysisSession => {
   let snapshot: AnalysisSessionSnapshot = options.initialAnalysis
     ? { phase: "ready", analysis: options.initialAnalysis }
     : { phase: "idle" }
@@ -375,10 +319,7 @@ export const createBrowserAnalysisSession = (
   const analyze = async (
     url: string,
     turnstileToken?: string,
-    requestTurnstileToken?: (
-      siteKey?: string,
-      signal?: AbortSignal
-    ) => Promise<string | null>
+    requestTurnstileToken?: (siteKey?: string, signal?: AbortSignal) => Promise<string | null>
   ) => {
     for (const controller of activeControllers) {
       controller.abort()
@@ -437,8 +378,7 @@ export const createBrowserAnalysisSession = (
 
       return analysis
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Analysis failed."
+      const message = error instanceof Error ? error.message : "Analysis failed."
 
       if (generation === analysisGeneration) {
         publish({ phase: "failed", url, message })
@@ -450,10 +390,7 @@ export const createBrowserAnalysisSession = (
 
   const output = async (
     format: AnalysisOutputId,
-    requestTurnstileToken?: (
-      siteKey?: string,
-      signal?: AbortSignal
-    ) => Promise<string | null>
+    requestTurnstileToken?: (siteKey?: string, signal?: AbortSignal) => Promise<string | null>
   ): Promise<string> => {
     if (snapshot.phase !== "ready") {
       throw new Error("Analyze a URL before requesting another format.")
@@ -466,9 +403,7 @@ export const createBrowserAnalysisSession = (
     }
 
     if (options.allowMissingOutputs === false) {
-      throw new Error(
-        `${format.toUpperCase()} output was not included in this saved report.`
-      )
+      throw new Error(`${format.toUpperCase()} output was not included in this saved report.`)
     }
 
     const pending = pendingOutputs.get(format)
@@ -534,9 +469,7 @@ export const createBrowserAnalysisSession = (
       publish({ phase: "idle" })
     }
     for (const controller of activeControllers) {
-      controller.abort(
-        new DOMException("Analysis request cancelled.", "AbortError")
-      )
+      controller.abort(new DOMException("Analysis request cancelled.", "AbortError"))
     }
   }
 

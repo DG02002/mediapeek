@@ -12,17 +12,13 @@ export function Header({ className, sticky = true }: HeaderProps) {
   return (
     <header
       className={cn(
-        "bg-background/95 supports-backdrop-filter:bg-background/80 z-50 border-b backdrop-blur-md",
+        "bg-background/95 supports-backdrop-filter:bg-background/80 z-50 border-b frosted",
         sticky && "sticky top-0",
         className
       )}
     >
       <div className="flex h-14 w-full items-center gap-3 px-6 md:h-16 md:px-8 lg:px-10 xl:px-14">
-        <Link
-          to="/"
-          viewTransition
-          className="flex min-w-0 items-center gap-3 no-underline"
-        >
+        <Link to="/" viewTransition className="flex min-w-0 items-center gap-3 no-underline">
           <div className="relative h-10 w-10 shrink-0">
             <img
               src="/badges/icon-light.webp"
@@ -36,9 +32,7 @@ export function Header({ className, sticky = true }: HeaderProps) {
             />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-lg font-semibold tracking-tight">
-              MediaPeek
-            </p>
+            <p className="truncate text-lg font-semibold tracking-tight">MediaPeek</p>
           </div>
         </Link>
 

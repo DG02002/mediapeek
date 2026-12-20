@@ -2,11 +2,7 @@ import { memo } from "react"
 
 import { AudioStreamStructure } from "~/components/media-view/audio-stream-structure"
 import { AudioTechDetails } from "~/components/media-view/audio-tech-details"
-import {
-  cleanMetadataString,
-  formatAudioChannels,
-  getFirstDefinedFormat,
-} from "~/lib/formatters"
+import { cleanMetadataString, formatAudioChannels, getFirstDefinedFormat } from "~/lib/formatters"
 import type { AudioTrackReport } from "~/modules/reports/media-report"
 
 import { TrackBadges } from "./track-badges"
@@ -28,9 +24,7 @@ export const AudioTrackRow = memo(function AudioTrackRow({
   const title = showOriginalTitles ? track.title : track.displayTitle
 
   const channelsStr =
-    formatAudioChannels(track.channels, track.channelPositions) ||
-    track.channelsText ||
-    track.channels
+    formatAudioChannels(track.channels, track.channelPositions) || track.channelsText || track.channels
 
   let channels = channelsStr ?? ""
 
@@ -49,38 +43,25 @@ export const AudioTrackRow = memo(function AudioTrackRow({
   return (
     <div className="bg-muted/10 border-muted/20 hover:bg-muted/20 flex flex-col items-start gap-2 rounded-lg border p-4 transition-colors sm:flex-row sm:gap-4">
       <div className="flex w-full items-start justify-between sm:hidden">
-        {showTrackNumber && (
-          <span className="text-muted-foreground pt-0.5 text-xs font-medium">
-            {trackNumber}
-          </span>
-        )}
+        {showTrackNumber && <span className="text-muted-foreground pt-0.5 text-xs font-medium">{trackNumber}</span>}
         <div className="flex flex-wrap justify-end gap-1.5 align-top">
           <TrackBadges isDefault={track.isDefault} isForced={track.isForced} />
         </div>
       </div>
 
       {showTrackNumber && (
-        <span className="text-muted-foreground hidden pt-0.5 text-xs font-medium sm:block">
-          {trackNumber}
-        </span>
+        <span className="text-muted-foreground hidden pt-0.5 text-xs font-medium sm:block">{trackNumber}</span>
       )}
 
       <div className="flex w-full flex-1 flex-col gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="text-foreground text-base font-semibold">
-                {track.language}
-              </span>
-              <span className="text-muted-foreground text-sm">
-                ({channels})
-              </span>
+              <span className="text-foreground text-base font-semibold">{track.language}</span>
+              <span className="text-muted-foreground text-sm">({channels})</span>
             </div>
             <div className="hidden flex-wrap justify-end gap-1.5 align-top sm:flex">
-              <TrackBadges
-                isDefault={track.isDefault}
-                isForced={track.isForced}
-              />
+              <TrackBadges isDefault={track.isDefault} isForced={track.isForced} />
             </div>
           </div>
 
@@ -89,15 +70,11 @@ export const AudioTrackRow = memo(function AudioTrackRow({
               <span className="text-foreground/90 text-sm font-medium">
                 {format}
                 {subFormat && format !== subFormat && (
-                  <span className="text-muted-foreground ml-1 font-normal">
-                    {subFormat}
-                  </span>
+                  <span className="text-muted-foreground ml-1 font-normal">{subFormat}</span>
                 )}
               </span>
               {track.channelLayout && (
-                <span className="text-muted-foreground font-mono text-xs">
-                  {track.channelLayout}
-                </span>
+                <span className="text-muted-foreground font-mono text-xs">{track.channelLayout}</span>
               )}
             </div>
 

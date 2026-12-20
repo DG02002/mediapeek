@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import type { ReactNode } from "react"
 
 export type Theme = "dark" | "light" | "system"
@@ -21,9 +14,7 @@ interface ThemeProviderState {
   readonly setTheme: (theme: Theme) => void
 }
 
-const ThemeProviderContext = createContext<ThemeProviderState | undefined>(
-  undefined
-)
+const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undefined)
 
 const readStoredTheme = (storageKey: string, defaultTheme: Theme) => {
   let stored
@@ -33,9 +24,7 @@ const readStoredTheme = (storageKey: string, defaultTheme: Theme) => {
     return defaultTheme
   }
 
-  return stored === "light" || stored === "dark" || stored === "system"
-    ? stored
-    : defaultTheme
+  return stored === "light" || stored === "dark" || stored === "system" ? stored : defaultTheme
 }
 
 const applyTheme = (theme: Theme) => {
@@ -45,23 +34,15 @@ const applyTheme = (theme: Theme) => {
   let resolved = theme
 
   if (theme === "system") {
-    resolved = window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light"
+    resolved = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
   }
 
   root.classList.add(resolved)
   root.style.colorScheme = resolved
 }
 
-export const ThemeProvider = ({
-  children,
-  defaultTheme = "system",
-  storageKey = "theme",
-}: ThemeProviderProps) => {
-  const [theme, update] = useState(() =>
-    readStoredTheme(storageKey, defaultTheme)
-  )
+export const ThemeProvider = ({ children, defaultTheme = "system", storageKey = "theme" }: ThemeProviderProps) => {
+  const [theme, update] = useState(() => readStoredTheme(storageKey, defaultTheme))
   const setTheme = useCallback(
     (next: Theme) => {
       update(next)

@@ -32,14 +32,9 @@ export interface CollapseOptions {
 const DEFAULT_MAX_DIFF_LINES = 5000
 const DEFAULT_COLLAPSE_CONTEXT = 3
 
-const splitLines = (content: string) =>
-  content === "" ? [] : content.replace(/\r?\n$/, "").split(/\r?\n/)
+const splitLines = (content: string) => (content === "" ? [] : content.replace(/\r?\n$/, "").split(/\r?\n/))
 
-export const diffLines = (
-  before: string,
-  after: string,
-  options: LineDiffOptions = {}
-): ReadonlyArray<LineDiffRow> => {
+export const diffLines = (before: string, after: string, options: LineDiffOptions = {}): ReadonlyArray<LineDiffRow> => {
   const left = splitLines(before)
   const right = splitLines(after)
   const rows: Array<LineDiffRow> = []
@@ -95,16 +90,14 @@ export const diffLines = (
         for (let diagonal = -distance; diagonal <= distance; diagonal += 2) {
           const index = origin + diagonal
           let i =
-            diagonal === -distance ||
-            (diagonal !== distance && current[index - 1] < current[index + 1])
+            diagonal === -distance || (diagonal !== distance && current[index - 1] < current[index + 1])
               ? current[index + 1]
               : current[index - 1] + 1
           let j = i - diagonal
           while (
             i < width &&
             j < height &&
-            left[backwards ? endX - i - 1 : x + i] ===
-              right[backwards ? endY - j - 1 : y + j]
+            left[backwards ? endX - i - 1 : x + i] === right[backwards ? endY - j - 1 : y + j]
           ) {
             i++
             j++
@@ -129,11 +122,7 @@ export const diffLines = (
       emit("context")
     }
     let suffix = 0
-    while (
-      x < endX - suffix &&
-      y < endY - suffix &&
-      left[endX - suffix - 1] === right[endY - suffix - 1]
-    ) {
+    while (x < endX - suffix && y < endY - suffix && left[endX - suffix - 1] === right[endY - suffix - 1]) {
       suffix++
     }
     const a = endX - suffix
@@ -219,11 +208,7 @@ const collectSideBySideChangeGroup = (
   const afterRows: Array<LineDiffRow> = []
   let nextIndex = startIndex
 
-  while (
-    nextIndex < rows.length &&
-    rows[nextIndex].kind !== "context" &&
-    rows[nextIndex].kind !== "gap"
-  ) {
+  while (nextIndex < rows.length && rows[nextIndex].kind !== "context" && rows[nextIndex].kind !== "gap") {
     const row = rows[nextIndex]
 
     if (row.kind === "removed") {
@@ -238,21 +223,14 @@ const collectSideBySideChangeGroup = (
   return { beforeRows, afterRows, nextIndex }
 }
 
-const pairSideBySideChangeGroup = (
-  group: SideBySideChangeGroup
-): ReadonlyArray<SideBySideDiffRow> =>
-  Array.from(
-    { length: Math.max(group.beforeRows.length, group.afterRows.length) },
-    (_, index) => ({
-      kind: "change",
-      before: group.beforeRows[index] ?? null,
-      after: group.afterRows[index] ?? null,
-    })
-  )
+const pairSideBySideChangeGroup = (group: SideBySideChangeGroup): ReadonlyArray<SideBySideDiffRow> =>
+  Array.from({ length: Math.max(group.beforeRows.length, group.afterRows.length) }, (_, index) => ({
+    kind: "change",
+    before: group.beforeRows[index] ?? null,
+    after: group.afterRows[index] ?? null,
+  }))
 
-export const toSideBySideDiffRows = (
-  rows: ReadonlyArray<CollapsedDiffRow>
-): ReadonlyArray<SideBySideDiffRow> => {
+export const toSideBySideDiffRows = (rows: ReadonlyArray<CollapsedDiffRow>): ReadonlyArray<SideBySideDiffRow> => {
   const sideBySideRows: Array<SideBySideDiffRow> = []
   let index = 0
 

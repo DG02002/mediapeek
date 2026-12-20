@@ -20,11 +20,9 @@ const GOOGLE_DRIVE_HOST = "drive.google.com"
 const GOOGLE_DRIVE_DOWNLOAD_HOST = "drive.usercontent.google.com"
 const ONEDRIVE_PAGE_HOSTS = new Set(["1drv.ms", "onedrive.live.com"])
 
-const GOOGLE_DRIVE_RATE_LIMIT_MESSAGE =
-  "Google Drive file is rate-limited. Try again in 24 hours."
+const GOOGLE_DRIVE_RATE_LIMIT_MESSAGE = "Google Drive file is rate-limited. Try again in 24 hours."
 
-const DIRECT_HTML_MESSAGE =
-  "URL links to a webpage, not a media file. Provide a direct link."
+const DIRECT_HTML_MESSAGE = "URL links to a webpage, not a media file. Provide a direct link."
 
 const getDriveFileId = (url: URL): string | null => {
   const pathMatch = /^\/file\/d\/([-a-zA-Z0-9_]+)(?:\/|$)/.exec(url.pathname)
@@ -46,8 +44,7 @@ const resolveGoogleDriveSource = (url: URL): SourceResolution => {
       status: "unsupported",
       provider: "google-drive",
       code: "folder_not_supported",
-      message:
-        "Google Drive folders are not supported. Open the folder and provide a public file link.",
+      message: "Google Drive folders are not supported. Open the folder and provide a public file link.",
     }
   }
 
@@ -58,8 +55,7 @@ const resolveGoogleDriveSource = (url: URL): SourceResolution => {
       status: "unsupported",
       provider: "google-drive",
       code: "provider_page_not_supported",
-      message:
-        "This Google Drive page is not a supported file link. Provide a public Drive file link.",
+      message: "This Google Drive page is not a supported file link. Provide a public Drive file link.",
     }
   }
 
@@ -110,8 +106,7 @@ export const resolveSource = (sourceUrl: string): SourceResolution => {
       status: "unsupported",
       provider: "onedrive",
       code: "provider_page_not_supported",
-      message:
-        "OneDrive sharing pages are not supported. Provide a direct media download URL.",
+      message: "OneDrive sharing pages are not supported. Provide a direct media download URL.",
     }
   }
 

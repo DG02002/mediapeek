@@ -44,19 +44,16 @@ it("fails closed and keeps arbitrary upstream errors out of responses", async ()
 
 it("bounds development buckets on insertion and enforces each window", async () => {
   await fc.assert(
-    fc.asyncProperty(
-      fc.uniqueArray(fc.ipV4(), { minLength: 5, maxLength: 20 }),
-      async (keys) => {
-        const limiter = developmentLimiter(4)
-        for (const key of keys) {
-          for (let count = 1; count <= 31; count++) {
-            expect((await limiter.limit({ key })).success).toBe(count <= 30)
-          }
-          expect(limiter.size).toBeLessThanOrEqual(4)
+    fc.asyncProperty(fc.uniqueArray(fc.ipV4(), { minLength: 5, maxLength: 20 }), async (keys) => {
+      const limiter = developmentLimiter(4)
+      for (const key of keys) {
+        for (let count = 1; count <= 31; count++) {
+          expect((await limiter.limit({ key })).success).toBe(count <= 30)
         }
-        expect((await limiter.limit({ key: keys[0] })).success).toBe(true)
+        expect(limiter.size).toBeLessThanOrEqual(4)
       }
-    ),
+      expect((await limiter.limit({ key: keys[0] })).success).toBe(true)
+    }),
     { numRuns: 10 }
   )
 })

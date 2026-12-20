@@ -14,15 +14,10 @@ const blockedHosts = [
 ]
 
 describe("validateUrl in workerd", () => {
-  it.each(blockedHosts)(
-    "rejects $host after workerd canonicalizes it to $canonicalHost",
-    ({ host, canonicalHost }) => {
-      expect(new URL(`http://${host}/`).hostname).toBe(canonicalHost)
-      expect(() => validateUrl(`http://${host}/media.mp4`)).toThrow(
-        /local, private, or reserved/
-      )
-    }
-  )
+  it.each(blockedHosts)("rejects $host after workerd canonicalizes it to $canonicalHost", ({ host, canonicalHost }) => {
+    expect(new URL(`http://${host}/`).hostname).toBe(canonicalHost)
+    expect(() => validateUrl(`http://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
+  })
 
   it("accepts a public octal IPv4 address after canonicalization", () => {
     expect(new URL("http://010.010.010.010/").hostname).toBe("8.8.8.8")

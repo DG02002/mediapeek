@@ -2,7 +2,7 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "semi": false,
   "singleQuote": false,
-  "printWidth": 80,
+  "printWidth": 120,
   "trailingComma": "es5",
   "endOfLine": "lf",
   "ignorePatterns": [
@@ -21,7 +21,6 @@
     ".windsurf/**",
     "apps/mediapeek/src/components/ui/**",
     "apps/mediapeek-analyzer/src/mediainfo/lib/mediainfo-bundle.js",
-    "apps/mediapeek/src/lib/cn-tables.ts",
     "apps/mediapeek/src/routeTree.gen.ts",
     "**/.cloudflare/**",
     "**/worker-configuration.d.ts",

@@ -10,10 +10,7 @@ interface LibrarySectionProps {
   badges: MediaReport["badges"]
 }
 
-export const LibrarySection = memo(function LibrarySection({
-  library,
-  badges,
-}: LibrarySectionProps) {
+export const LibrarySection = memo(function LibrarySection({ library, badges }: LibrarySectionProps) {
   if (!library) {
     return null
   }
@@ -32,10 +29,7 @@ export const LibrarySection = memo(function LibrarySection({
               aria-label="MediaInfo logo"
             >
               <g transform="translate(0,-258)">
-                <g
-                  transform="matrix(11.373654,0,0,11.375826,0.01403043,-8300.7622)"
-                  id="g3007"
-                >
+                <g transform="matrix(11.373654,0,0,11.375826,0.01403043,-8300.7622)" id="g3007">
                   <path
                     d="m 1.0888174,725.00179 c -0.60922238,0.0358 -1.09005099,0.62066 -1.09005099,1.33978 l 0,42.32753 c 0,0.74234 0.5126896,1.3398 1.14970499,1.3398 l 1.3919386,0 0,-45.00711 -1.3919386,0 c -0.019903,0 -0.040004,-10e-4 -0.059658,0 z"
                     transform="translate(0,30)"
@@ -121,10 +115,7 @@ export const LibrarySection = memo(function LibrarySection({
                   MediaInfo
                 </a>{" "}
                 library, Copyright (c) 2002-2026{" "}
-                <a
-                  href="mailto:info@mediaarea.net"
-                  className="hover:text-foreground transition-colors hover:underline"
-                >
+                <a href="mailto:info@mediaarea.net" className="hover:text-foreground transition-colors hover:underline">
                   MediaArea.net SARL
                 </a>
                 .

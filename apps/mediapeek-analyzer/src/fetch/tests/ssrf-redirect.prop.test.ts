@@ -25,16 +25,11 @@ describe("outbound media URL policy", () => {
     "http://[ff00::1]",
     "http://[2001:db8::1]",
     "http://[::ffff:127.0.0.1]",
-  ])("rejects %s", (url) =>
-    expect(() => validateUrl(url)).toThrow(/Invalid URL/)
-  )
+  ])("rejects %s", (url) => expect(() => validateUrl(url)).toThrow(/Invalid URL/))
 
-  it.each(["https://example.com/media.mp4", "http://8.8.8.8/file"])(
-    "accepts %s",
-    (url) => {
-      expect(() => validateUrl(url)).not.toThrow()
-    }
-  )
+  it.each(["https://example.com/media.mp4", "http://8.8.8.8/file"])("accepts %s", (url) => {
+    expect(() => validateUrl(url)).not.toThrow()
+  })
 })
 
 describe("safeMediaFetch redirects", () => {
@@ -76,25 +71,17 @@ describe("safeMediaFetch redirects", () => {
         headers: { location: "http://127.0.0.1/admin" },
       })
     )
-    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(
-      /private, or reserved/
-    )
+    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/private, or reserved/)
     vi.restoreAllMocks()
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(null, { status: 302 })
-    )
-    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(
-      /Missing Location/
-    )
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 302 }))
+    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/Missing Location/)
   })
 
   it("limits redirect chains", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(null, { status: 302, headers: { location: "/again" } })
     )
-    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(
-      /Too many/
-    )
+    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/Too many/)
   })
 })
 
@@ -103,18 +90,10 @@ it("rejects reserved IPv6 and localhost subdomains before issuing a request", as
   try {
     await fc.assert(
       fc.asyncProperty(
-        fc.constantFrom(
-          "test.localhost.",
-          "[64:ff9b::a00:1]",
-          "[::ffff:0:a00:1]",
-          "[fec0::1]",
-          "[100::1]"
-        ),
+        fc.constantFrom("test.localhost.", "[64:ff9b::a00:1]", "[::ffff:0:a00:1]", "[fec0::1]", "[100::1]"),
         fc.nat(),
         async (host, id) => {
-          await expect(
-            safeMediaFetch("https://" + host + "/" + String(id))
-          ).rejects.toThrow(/reserved/)
+          await expect(safeMediaFetch("https://" + host + "/" + String(id))).rejects.toThrow(/reserved/)
         }
       ),
       { seed: 123 }
@@ -127,9 +106,7 @@ it("rejects reserved IPv6 and localhost subdomains before issuing a request", as
 it("switches HEAD to GET on a 303", async () => {
   const mock = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(
-      new Response(null, { status: 303, headers: { location: "/next" } })
-    )
+    .mockResolvedValueOnce(new Response(null, { status: 303, headers: { location: "/next" } }))
     .mockResolvedValueOnce(new Response(null))
   try {
     await safeMediaFetch("https://example.com/file", { method: "HEAD" })
@@ -162,51 +139,32 @@ const blockedIpv4Hosts = [
 
 describe("validateUrl", () => {
   it.each(blockedIpv4Hosts)("rejects blocked IPv4 encoding %s", (host) => {
-    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(
-      /local, private, or reserved/
-    )
+    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
   })
 
-  it.each([
-    "8.8.8.8",
-    "0x8.0x8.0x8.0x8",
-    "010.010.010.010",
-    "134744072",
-    "0x08080808",
-    "01002004010",
-  ])("accepts public IPv4 encoding %s", (host) => {
-    expect(() => validateUrl(`https://${host}/media.mp4`)).not.toThrow()
-  })
-
-  it.each(["[::ffff:127.0.0.1]", "[fc00::1]", "[fe80::1]"])(
-    "rejects blocked IPv6 address %s",
+  it.each(["8.8.8.8", "0x8.0x8.0x8.0x8", "010.010.010.010", "134744072", "0x08080808", "01002004010"])(
+    "accepts public IPv4 encoding %s",
     (host) => {
-      expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(
-        /local, private, or reserved/
-      )
+      expect(() => validateUrl(`https://${host}/media.mp4`)).not.toThrow()
     }
   )
+
+  it.each(["[::ffff:127.0.0.1]", "[fc00::1]", "[fe80::1]"])("rejects blocked IPv6 address %s", (host) => {
+    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
+  })
 
   it("rejects IPv6 zone identifiers and malformed colon hosts", () => {
     expect(() => validateUrl("https://[fe80::1%25eth0]/media.mp4")).toThrow()
     expect(() => validateUrl("https://[1:2:3:4:5:6:7:8:9]/media.mp4")).toThrow()
   })
 
-  it.each(["localhost", "localhost.localdomain", "ip6-localhost"])(
-    "rejects local hostname %s",
-    (host) => {
-      expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(
-        /local, private, or reserved/
-      )
-    }
-  )
+  it.each(["localhost", "localhost.localdomain", "ip6-localhost"])("rejects local hostname %s", (host) => {
+    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
+  })
 
-  it.each(["example.com", "media.example.org"])(
-    "accepts normal hostname %s",
-    (host) => {
-      expect(() => validateUrl(`https://${host}/media.mp4`)).not.toThrow()
-    }
-  )
+  it.each(["example.com", "media.example.org"])("accepts normal hostname %s", (host) => {
+    expect(() => validateUrl(`https://${host}/media.mp4`)).not.toThrow()
+  })
 })
 
 describe("resolveSource", () => {
@@ -225,15 +183,11 @@ describe("resolveSource", () => {
     }
 
     expect(result.provider).toBe("google-drive")
-    expect(result.targetUrl).toContain(
-      `drive.usercontent.google.com/download?id=${fileId}`
-    )
+    expect(result.targetUrl).toContain(`drive.usercontent.google.com/download?id=${fileId}`)
   })
 
   it("preserves a Drive resource key required by link-shared files", () => {
-    const result = resolveSource(
-      "https://drive.google.com/file/d/file_123/view?resourcekey=key_456"
-    )
+    const result = resolveSource("https://drive.google.com/file/d/file_123/view?resourcekey=key_456")
 
     expect(result.status).toBe("resolved")
 
@@ -241,16 +195,11 @@ describe("resolveSource", () => {
       throw new Error("Expected resolution")
     }
 
-    expect(new URL(result.targetUrl).searchParams.get("resourcekey")).toBe(
-      "key_456"
-    )
+    expect(new URL(result.targetUrl).searchParams.get("resourcekey")).toBe("key_456")
   })
 
   it.each([
-    [
-      "https://drive.google.com/drive/folders/folder_123",
-      "folder_not_supported",
-    ],
+    ["https://drive.google.com/drive/folders/folder_123", "folder_not_supported"],
     ["https://drive.google.com/drive/my-drive", "provider_page_not_supported"],
     ["https://1drv.ms/f/example", "provider_page_not_supported"],
     ["https://onedrive.live.com/?id=example", "provider_page_not_supported"],
@@ -278,37 +227,32 @@ describe("resolveSource", () => {
 
 it("bounds redirect chains and cancels each intermediate response", async () => {
   await fc.assert(
-    fc.asyncProperty(
-      fc.array(fc.constantFrom(301, 302, 303, 307, 308), { maxLength: 10 }),
-      async (statuses) => {
-        const cancel = vi.fn()
-        let index = 0
-        const mock = vi
-          .spyOn(globalThis, "fetch")
-          .mockImplementation(async () => {
-            if (index === statuses.length) {
-              return new Response(null)
-            }
-            return new Response(new ReadableStream({ cancel }), {
-              status: statuses[index++],
-              headers: { location: "/next" },
-            })
-          })
-        try {
-          const response = safeMediaFetch("https://example.com/start", {
-            method: "HEAD",
-          })
-          if (statuses.length > 5) {
-            await expect(response).rejects.toThrow(/Too many/)
-          } else {
-            expect((await response).status).toBe(200)
-          }
-          expect(cancel).toHaveBeenCalledTimes(Math.min(6, statuses.length))
-          expect(mock.mock.calls.length).toBeLessThanOrEqual(6)
-        } finally {
-          mock.mockRestore()
+    fc.asyncProperty(fc.array(fc.constantFrom(301, 302, 303, 307, 308), { maxLength: 10 }), async (statuses) => {
+      const cancel = vi.fn()
+      let index = 0
+      const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+        if (index === statuses.length) {
+          return new Response(null)
         }
+        return new Response(new ReadableStream({ cancel }), {
+          status: statuses[index++],
+          headers: { location: "/next" },
+        })
+      })
+      try {
+        const response = safeMediaFetch("https://example.com/start", {
+          method: "HEAD",
+        })
+        if (statuses.length > 5) {
+          await expect(response).rejects.toThrow(/Too many/)
+        } else {
+          expect((await response).status).toBe(200)
+        }
+        expect(cancel).toHaveBeenCalledTimes(Math.min(6, statuses.length))
+        expect(mock.mock.calls.length).toBeLessThanOrEqual(6)
+      } finally {
+        mock.mockRestore()
       }
-    )
+    })
   )
 })

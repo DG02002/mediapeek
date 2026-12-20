@@ -2,20 +2,14 @@ import { ValidationFailureError } from "./error-utils"
 
 export { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 
-const BLOCKED_HOSTS = new Set([
-  "localhost",
-  "localhost.localdomain",
-  "ip6-localhost",
-  "metadata.google.internal",
-])
+const BLOCKED_HOSTS = new Set(["localhost", "localhost.localdomain", "ip6-localhost", "metadata.google.internal"])
 
 const EMULATION_HEADERS_INIT = {
   accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
   "accept-language": "en-US,en;q=0.9",
   priority: "u=0, i",
-  "sec-ch-ua":
-    '"Google Chrome";v="155", "Chromium";v="155", "Not A(Brand";v="24"',
+  "sec-ch-ua": '"Google Chrome";v="155", "Chromium";v="155", "Not A(Brand";v="24"',
   "sec-ch-ua-mobile": "?0",
   "sec-ch-ua-platform": '"macOS"',
   "sec-fetch-dest": "document",
@@ -31,15 +25,11 @@ export const validateUrl = (url: string) => {
   const parsedUrl = new URL(url)
 
   if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-    throw new ValidationFailureError(
-      "Invalid URL: Only HTTP and HTTPS sources are supported."
-    )
+    throw new ValidationFailureError("Invalid URL: Only HTTP and HTTPS sources are supported.")
   }
 
   if (parsedUrl.username || parsedUrl.password) {
-    throw new ValidationFailureError(
-      "Invalid URL: Embedded credentials are not allowed."
-    )
+    throw new ValidationFailureError("Invalid URL: Embedded credentials are not allowed.")
   }
 
   const host = parsedUrl.hostname
@@ -47,14 +37,8 @@ export const validateUrl = (url: string) => {
     .replaceAll(/^\[|\]$/g, "")
     .replace(/\.+$/, "")
 
-  if (
-    host.endsWith(".localhost") ||
-    BLOCKED_HOSTS.has(host) ||
-    isBlockedIpLiteral(host)
-  ) {
-    throw new ValidationFailureError(
-      "Invalid URL: Access to local, private, or reserved resources is denied."
-    )
+  if (host.endsWith(".localhost") || BLOCKED_HOSTS.has(host) || isBlockedIpLiteral(host)) {
+    throw new ValidationFailureError("Invalid URL: Access to local, private, or reserved resources is denied.")
   }
 }
 
@@ -73,8 +57,7 @@ const isBlockedIpv4 = (host: string) => {
 
   const value = octets.reduce((result, octet) => (result << 8) + octet, 0) >>> 0
 
-  const inRange = (network: number, bits: number) =>
-    bits === 0 || value >>> (32 - bits) === network >>> (32 - bits)
+  const inRange = (network: number, bits: number) => bits === 0 || value >>> (32 - bits) === network >>> (32 - bits)
 
   return [
     [0x00_00_00_00, 8],
@@ -103,19 +86,11 @@ const expandIpv6Groups = (raw: string) =>
 
         const octets = part.split(".").map(Number)
 
-        if (
-          octets.length !== 4 ||
-          octets.some(
-            (value) => !Number.isInteger(value) || value < 0 || value > 255
-          )
-        ) {
+        if (octets.length !== 4 || octets.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
           return ["invalid"]
         }
 
-        return [
-          ((octets[0] << 8) | octets[1]).toString(16),
-          ((octets[2] << 8) | octets[3]).toString(16),
-        ]
+        return [((octets[0] << 8) | octets[1]).toString(16), ((octets[2] << 8) | octets[3]).toString(16)]
       })
     : []
 
@@ -134,27 +109,17 @@ const parseIpv6 = (host: string): bigint | null => {
   const right = expandIpv6Groups(rightRaw)
   const missing = 8 - left.length - right.length
 
-  if (
-    (host.includes("::") && missing < 1) ||
-    (!host.includes("::") && missing !== 0)
-  ) {
+  if ((host.includes("::") && missing < 1) || (!host.includes("::") && missing !== 0)) {
     return null
   }
 
-  const groups = [
-    ...left,
-    ...Array.from({ length: missing }, () => "0"),
-    ...right,
-  ]
+  const groups = [...left, ...Array.from({ length: missing }, () => "0"), ...right]
 
   if (groups.some((group) => !/^[\da-f]{1,4}$/i.test(group))) {
     return null
   }
 
-  return groups.reduce(
-    (value, group) => (value << 16n) | BigInt(`0x${group}`),
-    0n
-  )
+  return groups.reduce((value, group) => (value << 16n) | BigInt(`0x${group}`), 0n)
 }
 
 const isBlockedIpLiteral = (host: string) => {
@@ -168,8 +133,7 @@ const isBlockedIpLiteral = (host: string) => {
     return host.includes(":")
   }
 
-  const prefix = (network: bigint, bits: bigint) =>
-    value >> (128n - bits) === network >> (128n - bits)
+  const prefix = (network: bigint, bits: bigint) => value >> (128n - bits) === network >> (128n - bits)
 
   return (
     !prefix(0x20_00n << 112n, 3n) ||

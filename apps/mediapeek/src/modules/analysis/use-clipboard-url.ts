@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 
-export type ClipboardPermission =
-  | "prompt"
-  | "granted"
-  | "denied"
-  | "unsupported"
+export type ClipboardPermission = "prompt" | "granted" | "denied" | "unsupported"
 
 type ClipboardReadResult = {
   allowed: boolean
@@ -14,34 +10,21 @@ type ClipboardReadResult = {
 const subscribeToClipboardAvailability = () => () => undefined
 
 const getClipboardAvailability = () =>
-  typeof navigator !== "undefined" &&
-  "clipboard" in navigator &&
-  typeof navigator.clipboard.readText === "function"
+  typeof navigator !== "undefined" && "clipboard" in navigator && typeof navigator.clipboard.readText === "function"
 
 const getServerClipboardAvailability = () => false
 
-function getClipboardUrl(
-  text: string,
-  currentUrl: string | undefined,
-  ignoredUrl: string | null
-) {
+function getClipboardUrl(text: string, currentUrl: string | undefined, ignoredUrl: string | null) {
   const trimmed = text.trim()
 
-  if (
-    !trimmed ||
-    trimmed.length >= 2000 ||
-    trimmed === currentUrl ||
-    trimmed === ignoredUrl
-  ) {
+  if (!trimmed || trimmed.length >= 2000 || trimmed === currentUrl || trimmed === ignoredUrl) {
     return null
   }
 
   try {
     const url = new URL(trimmed)
 
-    return url.protocol === "http:" || url.protocol === "https:"
-      ? trimmed
-      : null
+    return url.protocol === "http:" || url.protocol === "https:" ? trimmed : null
   } catch {
     return null
   }
@@ -51,8 +34,7 @@ export function useClipboardUrl(currentUrl: string | undefined) {
   const [clipboardUrl, setClipboardUrl] = useState<string | null>(null)
   const [ignoredUrl, setIgnoredUrl] = useState<string | null>(null)
 
-  const [permission, setPermission] =
-    useState<Exclude<ClipboardPermission, "unsupported">>("prompt")
+  const [permission, setPermission] = useState<Exclude<ClipboardPermission, "unsupported">>("prompt")
 
   const isClipboardApiSupported = useSyncExternalStore(
     subscribeToClipboardAvailability,
@@ -111,10 +93,7 @@ export function useClipboardUrl(currentUrl: string | undefined) {
 
       return { allowed: true, text }
     } catch (error) {
-      if (
-        error instanceof DOMException &&
-        (error.name === "NotAllowedError" || error.name === "SecurityError")
-      ) {
+      if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
         setPermission("denied")
         setClipboardUrl(null)
       }
@@ -171,9 +150,7 @@ export function useClipboardUrl(currentUrl: string | undefined) {
     }
   }, [checkClipboard, permission])
 
-  const clipboardPermission: ClipboardPermission = isClipboardApiSupported
-    ? permission
-    : "unsupported"
+  const clipboardPermission: ClipboardPermission = isClipboardApiSupported ? permission : "unsupported"
 
   return {
     clipboardUrl,

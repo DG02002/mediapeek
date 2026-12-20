@@ -1,18 +1,7 @@
-"use client"
-
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "~/components/ui/alert-dialog"
+import { Modal, Button } from "~/components/controls"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
@@ -38,9 +27,7 @@ export function ReportsSection() {
       await reportStorageStore.delete(report.id)
       setMessage(`Deleted ${report.filename}.`)
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Unable to delete the report."
-      )
+      setMessage(error instanceof Error ? error.message : "Unable to delete the report.")
     }
   }
 
@@ -90,30 +77,17 @@ export function ReportsSection() {
         </ol>
       )}
 
-      <AlertDialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDeleteTarget(null)
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this report?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget?.filename} will be removed from this browser. This
-              cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleDeleteConfirm()}>
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Modal open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title="Delete this report?">
+        <p>{deleteTarget?.filename} will be removed from this browser. This cannot be undone.</p>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={() => void handleDeleteConfirm()}>
+            Delete
+          </Button>
+        </div>
+      </Modal>
     </section>
   )
 }

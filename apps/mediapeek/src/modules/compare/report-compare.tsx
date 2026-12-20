@@ -1,22 +1,11 @@
-"use client"
-
 import { ArrowLeftRightIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
-import {
-  collapseDiffLines,
-  diffLines,
-  toSideBySideDiffRows,
-} from "@mediapeek/shared/diff"
-import type {
-  CollapsedDiffRow,
-  LineDiffRow,
-  LineDiffRowKind,
-} from "@mediapeek/shared/diff"
+import { collapseDiffLines, diffLines, toSideBySideDiffRows } from "@mediapeek/shared/diff"
+import type { CollapsedDiffRow, LineDiffRow, LineDiffRowKind } from "@mediapeek/shared/diff"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useId, useMemo, useState } from "react"
 
-import { Button } from "~/components/ui/button"
+import { Button } from "~/components/controls"
 import { Icon } from "~/components/ui/icon"
-import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import { cn } from "~/lib/utils"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
@@ -35,13 +24,10 @@ const COMPARE_FORMATS: ReadonlyArray<{
   { id: "text", label: "Text" },
 ]
 
-const reportOptionLabel = (report: StoredReport) =>
-  `${report.filename} · ${report.analyzedAt}`
+const reportOptionLabel = (report: StoredReport) => `${report.filename} · ${report.analyzedAt}`
 
-const hasOutput = (
-  report: StoredReport | undefined,
-  format: CompareOutputFormat
-) => Boolean(report && report.outputs[format] !== undefined)
+const hasOutput = (report: StoredReport | undefined, format: CompareOutputFormat) =>
+  Boolean(report && report.outputs[format] !== undefined)
 
 const pickCompareFormat = (
   beforeReport: StoredReport | undefined,
@@ -59,8 +45,7 @@ const pickCompareFormat = (
 }
 
 const toCompareFormat = (value: unknown): CompareOutputFormat | null =>
-  COMPARE_FORMATS.find((compareFormat) => compareFormat.id === value)?.id ??
-  null
+  COMPARE_FORMATS.find((compareFormat) => compareFormat.id === value)?.id ?? null
 
 interface CompareDiffSummary {
   readonly rows: ReadonlyArray<CollapsedDiffRow>
@@ -126,11 +111,7 @@ interface ReportCompareProps {
   readonly onClose: () => void
 }
 
-export function ReportCompare({
-  baseReport,
-  reports,
-  onClose,
-}: ReportCompareProps) {
+export function ReportCompare({ baseReport, reports, onClose }: ReportCompareProps) {
   const compareLabelId = useId()
   const search = useSearch({ from: "/app/compare" })
   const navigate = useNavigate({ from: "/app/compare" })
@@ -144,8 +125,7 @@ export function ReportCompare({
   const beforeReport = isSwapped ? targetReport : baseReport
   const afterReport = isSwapped ? baseReport : targetReport
 
-  const resolvedFormat =
-    formatParam ?? pickCompareFormat(baseReport, targetReport)
+  const resolvedFormat = formatParam ?? pickCompareFormat(baseReport, targetReport)
 
   const changeTarget = (id: string) => {
     void navigate({
@@ -221,9 +201,7 @@ export function ReportCompare({
       </div>
 
       <div className="bg-card grid gap-4 rounded-2xl border p-5 sm:selection-columns">
-        <label className="grid gap-2 text-sm font-medium">
-          Before{isSwapped ? targetSelect : baseSelect}
-        </label>
+        <label className="grid gap-2 text-sm font-medium">Before{isSwapped ? targetSelect : baseSelect}</label>
         <div className="flex items-end justify-center pb-1">
           <Button
             type="button"
@@ -238,9 +216,7 @@ export function ReportCompare({
           </Button>
         </div>
 
-        <label className="grid gap-2 text-sm font-medium">
-          After{isSwapped ? baseSelect : targetSelect}
-        </label>
+        <label className="grid gap-2 text-sm font-medium">After{isSwapped ? baseSelect : targetSelect}</label>
       </div>
 
       {otherReports.length === 0 && (
@@ -250,39 +226,31 @@ export function ReportCompare({
       )}
 
       {targetReport && resolvedFormat && (
-        <Tabs
-          value={resolvedFormat}
-          onValueChange={(value) => changeFormat(toCompareFormat(value))}
-        >
-          <TabsList>
-            {COMPARE_FORMATS.map((compareFormat) => (
-              <TabsTrigger
-                key={compareFormat.id}
-                value={compareFormat.id}
-                disabled={
-                  !hasOutput(beforeReport, compareFormat.id) ||
-                  !hasOutput(afterReport, compareFormat.id)
-                }
-              >
-                {compareFormat.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="flex gap-2" role="group" aria-label="Comparison format">
+          {COMPARE_FORMATS.map(({ id, label }) => (
+            <Button
+              key={id}
+              aria-pressed={resolvedFormat === id}
+              variant={resolvedFormat === id ? "default" : "outline"}
+              disabled={!hasOutput(beforeReport, id) || !hasOutput(afterReport, id)}
+              onClick={() => changeFormat(id)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
       )}
 
       {targetReport && missingFormatSides.length > 0 && (
         <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
-          {missingFormatSides.join(" and ")} has no {resolvedFormat} output to
-          compare. Export the report with {resolvedFormat?.toUpperCase()}{" "}
-          included and save it again.
+          {missingFormatSides.join(" and ")} has no {resolvedFormat} output to compare. Export the report with{" "}
+          {resolvedFormat?.toUpperCase()} included and save it again.
         </p>
       )}
 
       {diff && diff.changedCount === 0 && (
         <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
-          The {resolvedFormat?.toUpperCase()} output is identical in both
-          reports.
+          The {resolvedFormat?.toUpperCase()} output is identical in both reports.
         </p>
       )}
 
@@ -294,9 +262,7 @@ export function ReportCompare({
             </span>
             <span className="flex shrink-0 items-center gap-2 font-mono">
               <span className="text-success">+{String(diff.addedCount)}</span>
-              <span className="text-destructive">
-                −{String(diff.removedCount)}
-              </span>
+              <span className="text-destructive">−{String(diff.removedCount)}</span>
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -309,10 +275,7 @@ export function ReportCompare({
                   After · {diff.afterLabel}
                 </span>
               </div>
-              <ol
-                aria-label="Side-by-side report diff"
-                className="font-mono text-xs leading-5"
-              >
+              <ol aria-label="Side-by-side report diff" className="font-mono text-xs leading-5">
                 {sideBySideItems.map((item) => (
                   <SideBySideDiffRow key={item.key} row={item.row} />
                 ))}
@@ -337,11 +300,7 @@ const rowSigns: Record<LineDiffRowKind, string> = {
   removed: "−",
 }
 
-function SideBySideDiffRow({
-  row,
-}: {
-  row: ReturnType<typeof toSideBySideDiffRows>[number]
-}) {
+function SideBySideDiffRow({ row }: { row: ReturnType<typeof toSideBySideDiffRows>[number] }) {
   if (row.kind === "gap") {
     return (
       <li
@@ -361,13 +320,7 @@ function SideBySideDiffRow({
   )
 }
 
-function SideBySideDiffCell({
-  row,
-  side,
-}: {
-  row: LineDiffRow | null
-  side: "before" | "after"
-}) {
+function SideBySideDiffCell({ row, side }: { row: LineDiffRow | null; side: "before" | "after" }) {
   if (!row) {
     return <span className="min-h-5 min-w-0 px-2" aria-hidden />
   }
@@ -375,12 +328,7 @@ function SideBySideDiffCell({
   const lineNumber = side === "before" ? row.beforeNumber : row.afterNumber
 
   return (
-    <span
-      className={cn(
-        "grid min-w-0 line-columns gap-2 px-2",
-        rowStyles[row.kind]
-      )}
-    >
+    <span className={cn("grid min-w-0 line-columns gap-2 px-2", rowStyles[row.kind])}>
       <span className="text-muted-foreground/50 select-none text-right tabular-nums">
         {lineNumber === null ? "" : String(lineNumber)}
       </span>

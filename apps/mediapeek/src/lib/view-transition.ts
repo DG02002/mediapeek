@@ -1,20 +1,8 @@
 import { flushSync } from "react-dom"
-
-export function startNativeViewTransition(
-  updateCallback: () => void,
-  fallbackCallback?: () => void
-) {
-  if ("startViewTransition" in document) {
-    document.startViewTransition(() => {
-      flushSync(() => {
-        updateCallback()
-      })
-    })
+export function startNativeViewTransition(update: () => void) {
+  if ("startViewTransition" in document && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.startViewTransition(() => flushSync(update))
   } else {
-    if (fallbackCallback) {
-      fallbackCallback()
-    } else {
-      updateCallback()
-    }
+    update()
   }
 }

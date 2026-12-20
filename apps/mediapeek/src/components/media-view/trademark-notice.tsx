@@ -4,10 +4,7 @@ interface TrademarkNoticeProps {
   badges: ReadonlyArray<string>
 }
 
-const getDolbyNotice = (
-  badges: ReadonlyArray<string>,
-  badgeNames: typeof MEDIA_CONSTANTS.BADGES
-) => {
+const getDolbyNotice = (badges: ReadonlyArray<string>, badgeNames: typeof MEDIA_CONSTANTS.BADGES) => {
   const terms = ["Dolby"]
 
   if (badges.includes(badgeNames.DOLBY_VISION)) {
@@ -30,16 +27,10 @@ const getDolbyNotice = (
   const precedingTerms = terms.slice(0, -1).join(", ")
   const termsString = precedingTerms + " and " + finalTerm
 
-  return (
-    termsString +
-    " and the double-D symbol are trademarks of Dolby Laboratories Licensing Corporation."
-  )
+  return termsString + " and the double-D symbol are trademarks of Dolby Laboratories Licensing Corporation."
 }
 
-const getDtsNotice = (
-  badges: ReadonlyArray<string>,
-  badgeNames: typeof MEDIA_CONSTANTS.BADGES
-) => {
+const getDtsNotice = (badges: ReadonlyArray<string>, badgeNames: typeof MEDIA_CONSTANTS.BADGES) => {
   const hasDts = badges.includes(badgeNames.DTS)
   const hasDtsX = badges.includes(badgeNames.DTS_X)
 
@@ -85,10 +76,7 @@ export function TrademarkNotice({ badges }: TrademarkNoticeProps) {
   return (
     <div>
       {notices.map((notice) => (
-        <p
-          key={notice}
-          className="text-muted-foreground text-xs leading-relaxed [&+&]:mt-3"
-        >
+        <p key={notice} className="text-muted-foreground text-xs leading-relaxed [&+&]:mt-3">
           {notice}
         </p>
       ))}

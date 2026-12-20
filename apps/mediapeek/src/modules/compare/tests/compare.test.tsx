@@ -26,13 +26,7 @@ it("swaps the editable selector together with the report it controls", () => {
     filename: "b",
     outputs: { text: "after" },
   }
-  render(
-    <ReportCompare
-      baseReport={base}
-      reports={[base, target]}
-      onClose={vi.fn()}
-    />
-  )
+  render(<ReportCompare baseReport={base} reports={[base, target]} onClose={vi.fn()} />)
   expect(selectors()[0]).toHaveValue("base")
   expect(selectors()[1]).toHaveValue("target")
   fireEvent.click(screen.getByRole("button", { name: "Swap compare sides" }))

@@ -1,8 +1,5 @@
 import { isValidFilename } from "@mediapeek/shared/filename"
-import {
-  getAccessibilityFeatures,
-  getMediaBadges,
-} from "@mediapeek/shared/media/badges"
+import { getAccessibilityFeatures, getMediaBadges } from "@mediapeek/shared/media/badges"
 
 import { cleanAudioTrackTitle, cleanSubtitleTrackTitle } from "~/lib/formatters"
 import { isMediaStructureValue } from "~/lib/media-structure"
@@ -12,10 +9,7 @@ import {
   isMediaStructureRecord,
   isMediaStructureString,
 } from "~/lib/media-structure"
-import type {
-  MediaStructureObject,
-  MediaStructureValue,
-} from "~/lib/media-structure"
+import type { MediaStructureObject, MediaStructureValue } from "~/lib/media-structure"
 import type { MediaTrackJSON } from "~/types/media"
 
 interface MediaReportParseError {
@@ -25,11 +19,7 @@ interface MediaReportParseError {
 
 interface ArchiveSizingReport {
   readonly confidence: "verified" | "estimated" | "unknown"
-  readonly source?:
-    | "zip-local-header"
-    | "zip-central-directory"
-    | "tar-header"
-    | "unknown"
+  readonly source?: "zip-local-header" | "zip-central-directory" | "tar-header" | "unknown"
   readonly warning?: string
 }
 
@@ -43,139 +33,10 @@ interface MediaFileReport {
   }
 }
 
-interface MediaFormatReport {
-  readonly name?: string
-  readonly info?: string
-  readonly profile?: string
-  readonly version?: string
-}
-
-interface ContainerReport {
-  readonly format: MediaFormatReport
-  readonly codecId?: string
-  readonly compatibleCodecIds?: string
-  readonly encodedDate?: string
-  readonly encodedApplication?: string
-  readonly uniqueId?: string
-}
-
-export interface VideoTrackReport {
-  readonly key: string
-  readonly id?: string
-  readonly uniqueId?: string
-  readonly formatName?: string
-  readonly formatInfo?: string
-  readonly codecId?: string
-  readonly formatProfile?: string
-  readonly formatLevel?: string
-  readonly formatTier?: string
-  readonly width?: string
-  readonly height?: string
-  readonly displayAspectRatio?: string
-  readonly displayAspectRatioText?: string
-  readonly bitrate?: string
-  readonly overallBitrate?: string
-  readonly bitrateMode?: string
-  readonly bitrateModeText?: string
-  readonly bitsPerPixelFrame?: string
-  readonly frameRate?: string
-  readonly frameRateText?: string
-  readonly originalFrameRate?: string
-  readonly frameRateMode?: string
-  readonly frameRateModeText?: string
-  readonly colorPrimaries?: string
-  readonly matrixCoefficients?: string
-  readonly transferCharacteristics?: string
-  readonly hdrFormat?: string
-  readonly hdrProfile?: string
-  readonly hdrCompatibility?: string
-  readonly masteringDisplayPrimaries?: string
-  readonly masteringDisplayLuminance?: string
-  readonly colorSpace?: string
-  readonly chromaSubsampling?: string
-  readonly chromaSubsamplingText?: string
-  readonly chromaSubsamplingPosition?: string
-  readonly colorRange?: string
-  readonly bitDepth?: string
-  readonly bitDepthText?: string
-  readonly standard?: string
-  readonly scanType?: string
-  readonly scanStoreMethod?: string
-  readonly scanOrder?: string
-  readonly encodedLibrary?: string
-  readonly encodedLibraryName?: string
-  readonly encodedLibraryVersion?: string
-  readonly codecConfigurationBox?: string
-}
-
-export interface AudioTrackReport {
-  readonly key: string
-  readonly order?: string
-  readonly id?: string
-  readonly uniqueId?: string
-  readonly formatName?: string
-  readonly formatText?: string
-  readonly formatInfo?: string
-  readonly formatCommercial?: string
-  readonly formatCommercialIfAny?: string
-  readonly formatProfile?: string
-  readonly formatLevel?: string
-  readonly formatTier?: string
-  readonly formatEndianness?: string
-  readonly formatSign?: string
-  readonly formatMode?: string
-  readonly codecId?: string
-  readonly codecInfo?: string
-  readonly language: string
-  readonly title?: string
-  readonly displayTitle?: string
-  readonly channels?: string
-  readonly channelsText?: string
-  readonly channelPositions?: string
-  readonly channelLayout?: string
-  readonly isDefault: boolean
-  readonly isForced: boolean
-  readonly bitrate?: string
-  readonly maximumBitrate?: string
-  readonly bitrateMode?: string
-  readonly bitrateModeText?: string
-  readonly samplingRate?: string
-  readonly samplingRateText?: string
-  readonly bitDepth?: string
-  readonly bitDepthText?: string
-  readonly delay?: string
-  readonly sourceDelay?: string
-  readonly sourceDelaySource?: string
-  readonly dialogueNormalization?: string
-  readonly compressionMode?: string
-  readonly compressionModeText?: string
-  readonly encodedLibrary?: string
-  readonly encodedLibraryText?: string
-  readonly serviceKind?: string
-  readonly serviceKindText?: string
-  readonly codecConfigurationBox?: string
-  readonly objectCount: number
-  readonly globalStructure: MediaStructureObject
-  readonly presentations: ReadonlyArray<MediaStructureValue>
-  readonly signalGroups: ReadonlyArray<MediaStructureValue>
-}
-
-export interface SubtitleTrackReport {
-  readonly key: string
-  readonly order?: string
-  readonly id?: string
-  readonly uniqueId?: string
-  readonly formatName?: string
-  readonly formatInfo?: string
-  readonly codecId?: string
-  readonly codecInfo?: string
-  readonly language: string
-  readonly title?: string
-  readonly displayTitle?: string
-  readonly isDefault: boolean
-  readonly isForced: boolean
-}
-
+export type VideoTrackReport = ReturnType<typeof toVideoTrackReport>
+export type AudioTrackReport = ReturnType<typeof toAudioTrackReport>
+export type SubtitleTrackReport = ReturnType<typeof toSubtitleTrackReport>
+type ContainerReport = ReturnType<typeof createContainerReport>
 export interface ChapterReport {
   readonly time: string
   readonly name: string
@@ -224,9 +85,7 @@ interface MutableRawRecord {
 
 const normalizeValue = (value: RawValue): NormalizedValue => {
   if (isMediaStructureArray(value)) {
-    return value
-      .map(normalizeValue)
-      .filter((item): item is RawValue => item !== undefined && item !== "")
+    return value.map(normalizeValue).filter((item): item is RawValue => item !== undefined && item !== "")
   }
 
   if (!isMediaStructureRecord(value)) {
@@ -250,10 +109,7 @@ const normalizeValue = (value: RawValue): NormalizedValue => {
   return normalized
 }
 
-const text = (
-  record: RawRecord | MediaTrackJSON | undefined,
-  ...keys: Array<string>
-) => {
+const text = (record: RawRecord | MediaTrackJSON | undefined, ...keys: Array<string>) => {
   for (const key of keys) {
     const value = record?.[key]
 
@@ -272,18 +128,16 @@ const text = (
 const trackKey = (kind: string, track: MediaTrackJSON, index: number) =>
   `${kind}:${text(track, "@typeorder", "ID", "UniqueID") ?? String(index + 1)}`
 
-const format = (track: MediaTrackJSON): MediaFormatReport => ({
+const format = (track: MediaTrackJSON) => ({
   name: text(track, "Format"),
   info: text(track, "Format_Info", "Format/Info"),
   profile: text(track, "Format_Profile"),
   version: text(track, "Format_Version"),
 })
 
-const language = (track: MediaTrackJSON) =>
-  text(track, "Language_String", "Language") ?? "Unknown"
+const language = (track: MediaTrackJSON) => text(track, "Language_String", "Language") ?? "Unknown"
 
-const yes = (track: MediaTrackJSON, key: string) =>
-  text(track, key)?.toLowerCase() === "yes"
+const yes = (track: MediaTrackJSON, key: string) => text(track, key)?.toLowerCase() === "yes"
 
 const audioStructure = (track: MediaTrackJSON) => {
   const extra = isMediaStructureRecord(track.extra) ? track.extra : {}
@@ -301,18 +155,12 @@ const audioStructure = (track: MediaTrackJSON) => {
   ]
 
   const globalStructure = Object.fromEntries(
-    globalKeys.flatMap((key) =>
-      !Object.hasOwn(extra, key) ? [] : [[key, extra[key]]]
-    )
+    globalKeys.flatMap((key) => (!Object.hasOwn(extra, key) ? [] : [[key, extra[key]]]))
   )
 
-  const presentations = isMediaStructureArray(extra.Presentation)
-    ? extra.Presentation
-    : []
+  const presentations = isMediaStructureArray(extra.Presentation) ? extra.Presentation : []
 
-  const signalGroups = isMediaStructureArray(extra.SignalGroup)
-    ? extra.SignalGroup
-    : []
+  const signalGroups = isMediaStructureArray(extra.SignalGroup) ? extra.SignalGroup : []
 
   const dynamicObjectCount = Number(text(extra, "NumberOfDynamicObjects") ?? 0)
   let signalObjectCount = 0
@@ -334,9 +182,7 @@ const audioStructure = (track: MediaTrackJSON) => {
   }
 }
 
-const parseChapters = (
-  track: MediaTrackJSON | undefined
-): Array<ChapterReport> => {
+const parseChapters = (track: MediaTrackJSON | undefined): Array<ChapterReport> => {
   const extra = isMediaStructureRecord(track?.extra) ? track.extra : undefined
 
   if (!extra) {
@@ -377,18 +223,12 @@ const displayName = (value: string | undefined, sourceUrl: string) => {
   return name && isValidFilename(name) ? name : basename(sourceUrl)
 }
 
-const createFileReport = (
-  general: MediaTrackJSON | undefined,
-  sourceUrl: string
-): MediaFileReport => {
+const createFileReport = (general: MediaTrackJSON | undefined, sourceUrl: string): MediaFileReport => {
   const archiveName = text(general, "Archive_Name")
   const archiveStatus = text(general, "Archive_Sizing_Status")
 
   const fileBase = {
-    displayName: displayName(
-      text(general, "CompleteName", "File_Name"),
-      sourceUrl
-    ),
+    displayName: displayName(text(general, "CompleteName", "File_Name"), sourceUrl),
     duration: text(general, "Duration_String", "Duration/String", "Duration"),
     size: text(general, "FileSize_String", "FileSize/String", "FileSize"),
   }
@@ -397,23 +237,15 @@ const createFileReport = (
     return fileBase
   }
 
-  const archiveSizingSource = (
-    [
-      "zip-local-header",
-      "zip-central-directory",
-      "tar-header",
-      "unknown",
-    ] as const
-  ).find((value) => value === text(general, "Archive_Sizing_Source"))
+  const archiveSizingSource = (["zip-local-header", "zip-central-directory", "tar-header", "unknown"] as const).find(
+    (value) => value === text(general, "Archive_Sizing_Source")
+  )
   return {
     ...fileBase,
     archive: {
       name: displayName(archiveName, ""),
       sizing: {
-        confidence:
-          archiveStatus === "verified" || archiveStatus === "estimated"
-            ? archiveStatus
-            : "unknown",
+        confidence: archiveStatus === "verified" || archiveStatus === "estimated" ? archiveStatus : "unknown",
         source: archiveSizingSource,
         warning: text(general, "Archive_Sizing_Warning"),
       },
@@ -421,16 +253,14 @@ const createFileReport = (
   }
 }
 
-const toAudioTrackReport = (
-  track: MediaTrackJSON,
-  index: number
-): AudioTrackReport => {
+const toAudioTrackReport = (track: MediaTrackJSON, index: number) => {
   const structure = audioStructure(track)
   const trackLanguage = language(track)
   const title = text(track, "Title")
   const displayTitle = cleanAudioTrackTitle(title, track, trackLanguage)
 
-  const audioReport: AudioTrackReport = {
+  return {
+    displayTitle: displayTitle ?? undefined,
     key: trackKey("audio", track, index),
     order: text(track, "@typeorder"),
     id: text(track, "ID"),
@@ -451,13 +281,7 @@ const toAudioTrackReport = (
     language: trackLanguage,
     title,
     channels: text(track, "Channels"),
-    channelsText: text(
-      track,
-      "Channel(s)_String",
-      "Channels_String",
-      "Channel(s)",
-      "Channels"
-    ),
+    channelsText: text(track, "Channel(s)_String", "Channels_String", "Channel(s)", "Channels"),
     channelPositions: text(track, "ChannelPositions"),
     channelLayout: text(track, "ChannelLayout"),
     isDefault: yes(track, "Default"),
@@ -475,9 +299,7 @@ const toAudioTrackReport = (
     sourceDelaySource: text(structure.extra, "Source_Delay_Source"),
     dialogueNormalization:
       text(structure.extra, "dialnorm_String") ??
-      (text(structure.extra, "dialnorm")
-        ? `${text(structure.extra, "dialnorm")} dB`
-        : undefined),
+      (text(structure.extra, "dialnorm") ? `${text(structure.extra, "dialnorm")} dB` : undefined),
     compressionMode: text(track, "Compression_Mode"),
     compressionModeText: text(track, "Compression_Mode_String"),
     encodedLibrary: text(track, "Encoded_Library"),
@@ -490,19 +312,15 @@ const toAudioTrackReport = (
     presentations: structure.presentations,
     signalGroups: structure.signalGroups,
   }
-
-  return displayTitle ? { ...audioReport, displayTitle } : audioReport
 }
 
-const toSubtitleTrackReport = (
-  track: MediaTrackJSON,
-  index: number
-): SubtitleTrackReport => {
+const toSubtitleTrackReport = (track: MediaTrackJSON, index: number) => {
   const trackLanguage = language(track)
   const title = text(track, "Title")
   const displayTitle = cleanSubtitleTrackTitle(title, track, trackLanguage)
 
-  const subtitleReport: SubtitleTrackReport = {
+  return {
+    displayTitle: displayTitle ?? undefined,
     key: trackKey("subtitle", track, index),
     order: text(track, "@typeorder"),
     id: text(track, "ID"),
@@ -516,14 +334,9 @@ const toSubtitleTrackReport = (
     isDefault: yes(track, "Default"),
     isForced: yes(track, "Forced"),
   }
-
-  return displayTitle ? { ...subtitleReport, displayTitle } : subtitleReport
 }
 
-const toVideoTrackReport = (
-  track: MediaTrackJSON,
-  index: number
-): VideoTrackReport => ({
+const toVideoTrackReport = (track: MediaTrackJSON, index: number) => ({
   key: trackKey("video", track, index),
   id: text(track, "ID"),
   uniqueId: text(track, "UniqueID"),
@@ -569,10 +382,7 @@ const toVideoTrackReport = (
   encodedLibrary: text(track, "Encoded_Library"),
   encodedLibraryName: text(track, "Encoded_Library_Name"),
   encodedLibraryVersion: text(track, "Encoded_Library_Version"),
-  codecConfigurationBox: text(
-    isMediaStructureRecord(track.extra) ? track.extra : undefined,
-    "CodecConfigurationBox"
-  ),
+  codecConfigurationBox: text(isMediaStructureRecord(track.extra) ? track.extra : undefined, "CodecConfigurationBox"),
 })
 
 const groupTrackRecords = (records: Array<MediaTrackJSON>) => ({
@@ -583,7 +393,7 @@ const groupTrackRecords = (records: Array<MediaTrackJSON>) => ({
   subtitles: records.filter((track) => text(track, "@type") === "Text"),
 })
 
-const createContainerReport = (general: MediaTrackJSON): ContainerReport => ({
+const createContainerReport = (general: MediaTrackJSON) => ({
   format: format(general),
   codecId: text(general, "CodecID"),
   compatibleCodecIds: text(general, "CodecID_Compatible"),
@@ -593,9 +403,7 @@ const createContainerReport = (general: MediaTrackJSON): ContainerReport => ({
 })
 
 const createEngineReport = (document: RawRecord) => {
-  const library = isMediaStructureRecord(document.creatingLibrary)
-    ? document.creatingLibrary
-    : undefined
+  const library = isMediaStructureRecord(document.creatingLibrary) ? document.creatingLibrary : undefined
 
   const name = text(library, "name")
   const version = text(library, "version")
@@ -611,15 +419,9 @@ const createMediaReport = (
 ): MediaReportParseSuccess => {
   const tracks = groupTrackRecords(records)
 
-  const accessibility = getAccessibilityFeatures(
-    tracks.audios,
-    tracks.subtitles,
-    tracks.general
-  )
+  const accessibility = getAccessibilityFeatures(tracks.audios, tracks.subtitles, tracks.general)
 
-  const container = tracks.general
-    ? createContainerReport(tracks.general)
-    : undefined
+  const container = tracks.general ? createContainerReport(tracks.general) : undefined
 
   const engine = createEngineReport(document)
 
@@ -665,13 +467,7 @@ const invalidDocument = (): MediaReportParseResult => ({
   },
 })
 
-export const parseMediaReport = ({
-  json,
-  sourceUrl,
-}: {
-  json: string
-  sourceUrl: string
-}): MediaReportParseResult => {
+export const parseMediaReport = ({ json, sourceUrl }: { json: string; sourceUrl: string }): MediaReportParseResult => {
   if (!json.trim()) {
     return {
       ok: false,
@@ -713,9 +509,7 @@ export const parseMediaReport = ({
       isMediaStructureRecord(track) &&
       typeof track["@type"] === "string" &&
       Object.entries(track).every(([key, value]) =>
-        key === "extra"
-          ? isMediaStructureRecord(value)
-          : value === null || typeof value !== "object"
+        key === "extra" ? isMediaStructureRecord(value) : value === null || typeof value !== "object"
       )
   )
   return createMediaReport(document, records, sourceUrl)

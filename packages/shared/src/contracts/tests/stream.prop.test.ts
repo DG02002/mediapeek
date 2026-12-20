@@ -21,12 +21,8 @@ it("matches truncation and rejection across arbitrary chunks", async () => {
             }
           },
         }).getReader()
-        expect(
-          await readStreamBytesWithinLimit({ reader, maxBytes, overflow })
-        ).toEqual(
-          overflow === "reject" && bytes.length > maxBytes
-            ? null
-            : bytes.slice(0, maxBytes)
+        expect(await readStreamBytesWithinLimit({ reader, maxBytes, overflow })).toEqual(
+          overflow === "reject" && bytes.length > maxBytes ? null : bytes.slice(0, maxBytes)
         )
       }
     ),
@@ -46,9 +42,7 @@ it("decodes split UTF-8 and cancels an oversized open stream", async () => {
       cancelled = true
     },
   }).getReader()
-  await expect(
-    readLines(reader, (line) => lines.push(line), 4)
-  ).rejects.toThrow(RangeError)
+  await expect(readLines(reader, (line) => lines.push(line), 4)).rejects.toThrow(RangeError)
   expect(lines).toEqual(["🎧"])
   expect(cancelled).toBe(true)
 })

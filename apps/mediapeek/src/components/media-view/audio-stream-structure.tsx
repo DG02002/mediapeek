@@ -7,9 +7,7 @@ interface AudioStreamStructureProps {
   track: AudioTrackReport
 }
 
-export const AudioStreamStructure = memo(function AudioStreamStructure({
-  track,
-}: AudioStreamStructureProps) {
+export const AudioStreamStructure = memo(function AudioStreamStructure({ track }: AudioStreamStructureProps) {
   const structures = useMemo(
     () =>
       [
@@ -19,10 +17,7 @@ export const AudioStreamStructure = memo(function AudioStreamStructure({
     [track.presentations, track.signalGroups]
   )
 
-  if (
-    Object.keys(track.globalStructure).length === 0 &&
-    structures.length === 0
-  ) {
+  if (Object.keys(track.globalStructure).length === 0 && structures.length === 0) {
     return null
   }
 

@@ -5,21 +5,10 @@ import { cn } from "~/lib/utils"
 
 export function ClipboardAccessIcon({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn("relative inline-flex text-primary/25", className)}
-    >
-      <HugeiconsIcon
-        icon={AiContentGenerator01Icon}
-        strokeWidth={1.5}
-        className="size-full"
-      />
+    <span aria-hidden="true" className={cn("relative inline-flex text-primary/25", className)}>
+      <HugeiconsIcon icon={AiContentGenerator01Icon} strokeWidth={1.5} className="size-full" />
       <span className="clipboard-icon-shimmer absolute inset-0 text-primary">
-        <HugeiconsIcon
-          icon={AiContentGenerator01Icon}
-          strokeWidth={1.5}
-          className="size-full"
-        />
+        <HugeiconsIcon icon={AiContentGenerator01Icon} strokeWidth={1.5} className="size-full" />
       </span>
     </span>
   )

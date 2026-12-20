@@ -1,5 +1,3 @@
-"use client"
-
 import { TurnstileVerificationDialog } from "~/modules/analysis/turnstile-verification-dialog"
 import type { TurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
 
@@ -10,12 +8,7 @@ interface TurnstileTokenDialogProps {
   readonly onVerified?: (token: string) => void
 }
 
-export const TurnstileTokenDialog = ({
-  verification,
-  onCancel,
-  onError,
-  onVerified,
-}: TurnstileTokenDialogProps) => {
+export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerified }: TurnstileTokenDialogProps) => {
   if (!verification.enabled) {
     return null
   }

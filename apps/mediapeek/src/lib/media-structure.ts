@@ -4,23 +4,12 @@ export interface MediaStructureObject {
 
 export type MediaStructureArray = ReadonlyArray<MediaStructureValue>
 
-export type MediaStructureValue =
-  | null
-  | boolean
-  | number
-  | string
-  | MediaStructureArray
-  | MediaStructureObject
+export type MediaStructureValue = null | boolean | number | string | MediaStructureArray | MediaStructureObject
 
 export type MediaStructurePrimitive = boolean | number | string
 
 function isJsonValue(value: unknown): boolean {
-  if (
-    value === null ||
-    typeof value === "boolean" ||
-    typeof value === "string" ||
-    typeof value === "number"
-  ) {
+  if (value === null || typeof value === "boolean" || typeof value === "string" || typeof value === "number") {
     return true
   }
   if (Array.isArray(value)) {
@@ -28,42 +17,23 @@ function isJsonValue(value: unknown): boolean {
   }
   return typeof value === "object" && Object.values(value).every(isJsonValue)
 }
-export const isMediaStructureRecord = <Value>(
-  value: Value
-): value is Value & MediaStructureObject =>
+export const isMediaStructureRecord = <Value>(value: Value): value is Value & MediaStructureObject =>
   value !== null && typeof value === "object" && !Array.isArray(value)
 
-export const isMediaStructureValue = <Value>(
-  value: Value
-): value is Value & MediaStructureValue => isJsonValue(value)
+export const isMediaStructureValue = <Value>(value: Value): value is Value & MediaStructureValue => isJsonValue(value)
 
-export const isMediaStructureArray = <Value>(
-  value: Value
-): value is Value & MediaStructureArray => Array.isArray(value)
+export const isMediaStructureArray = <Value>(value: Value): value is Value & MediaStructureArray => Array.isArray(value)
 
-export const isMediaStructureString = <Value>(
-  value: Value
-): value is Value & string => typeof value === "string"
+export const isMediaStructureString = <Value>(value: Value): value is Value & string => typeof value === "string"
 
-export const isMediaStructureNumber = <Value>(
-  value: Value
-): value is Value & number => typeof value === "number"
+export const isMediaStructureNumber = <Value>(value: Value): value is Value & number => typeof value === "number"
 
-const isMediaStructureBoolean = <Value>(
-  value: Value
-): value is Value & boolean => typeof value === "boolean"
+const isMediaStructureBoolean = <Value>(value: Value): value is Value & boolean => typeof value === "boolean"
 
-export const isMediaStructurePrimitive = (
-  value: unknown
-): value is MediaStructurePrimitive =>
-  isMediaStructureString(value) ||
-  isMediaStructureNumber(value) ||
-  isMediaStructureBoolean(value)
+export const isMediaStructurePrimitive = (value: unknown): value is MediaStructurePrimitive =>
+  isMediaStructureString(value) || isMediaStructureNumber(value) || isMediaStructureBoolean(value)
 
-export const getMediaStructureString = (
-  value: MediaStructureValue | undefined,
-  key: string
-): string | undefined => {
+export const getMediaStructureString = (value: MediaStructureValue | undefined, key: string): string | undefined => {
   if (isMediaStructureRecord(value)) {
     const property = value[key]
 
@@ -73,9 +43,7 @@ export const getMediaStructureString = (
   return undefined
 }
 
-export const safeMediaStructureString = (
-  value: MediaStructureValue | undefined
-): string => {
+export const safeMediaStructureString = (value: MediaStructureValue | undefined): string => {
   if (value === null || value === undefined) {
     return ""
   }
