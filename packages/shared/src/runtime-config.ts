@@ -19,12 +19,12 @@ export interface RuntimeConfigEnv {
 export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = {
   appEnv: "production",
   logSampleRate: 0.1,
-  logSlowRequestMs: 2_000,
+  logSlowRequestMs: 2000,
   logForceAllRequests: false,
   turnstileEnabled: false,
 }
 
-const APP_ENV_VALUES: AppEnvironment[] = [
+const APP_ENV_VALUES: Array<AppEnvironment> = [
   "development",
   "staging",
   "production",
@@ -60,7 +60,7 @@ const parseBoundedNumber = ({
   minimum,
   maximum,
 }: BoundedNumberOptions) => {
-  const parsed = parseFloat(value ?? "")
+  const parsed = Number.parseFloat(value ?? "")
 
   if (!Number.isFinite(parsed)) {
     return fallback

@@ -1,6 +1,6 @@
 // DO NOT EDIT! File generated using `generate-types` script.
 
-export const INT_FIELDS: string[] = [
+export const INT_FIELDS: Array<string> = [
   "Active_Height",
   "Active_Width",
   "AudioCount",
@@ -74,7 +74,7 @@ export const INT_FIELDS: string[] = [
   "Width",
 ]
 
-export const FLOAT_FIELDS: string[] = [
+export const FLOAT_FIELDS: Array<string> = [
   "Active_DisplayAspectRatio",
   "BitRate_Encoded",
   "BitRate_Maximum",

@@ -65,7 +65,7 @@ const definitions = {
 } as const satisfies Record<
   AnalysisOutputId,
   {
-    aliases: readonly AnalysisOutputRequest[]
+    aliases: ReadonlyArray<AnalysisOutputRequest>
     generationName: string
     label: AnalysisOutputChoice["label"]
     mediaInfo: { format: string; full: boolean }
@@ -94,7 +94,7 @@ const decodeAnalysisOutputSelection = Schema.decodeUnknownSync(
 
 const canonicalizeEffectOutputRequests = (
   requests: ReadonlyArray<AnalysisOutputRequest>
-): readonly AnalysisOutputId[] => [
+): ReadonlyArray<AnalysisOutputId> => [
   ...new Set(requests.map((request) => effectAliases[request])),
 ]
 
@@ -110,7 +110,7 @@ const choices = Object.freeze(
 export const analysisOutputFormats = Object.freeze({
   parse(
     input: Parameters<typeof decodeAnalysisOutputSelection>[0]
-  ): readonly AnalysisOutputId[] {
+  ): ReadonlyArray<AnalysisOutputId> {
     if (input === undefined) {
       return canonicalizeEffectOutputRequests(["JSON"])
     }
@@ -120,7 +120,7 @@ export const analysisOutputFormats = Object.freeze({
     )
   },
 
-  choices(): readonly AnalysisOutputChoice[] {
+  choices(): ReadonlyArray<AnalysisOutputChoice> {
     return choices
   },
 

@@ -1,8 +1,8 @@
-import { isValidFilename } from "@mediapeek/shared/filename-resolution"
+import { isValidFilename } from "@mediapeek/shared/filename"
 import {
   getAccessibilityFeatures,
   getMediaBadges,
-} from "@mediapeek/shared/media-utils"
+} from "@mediapeek/shared/media/badges"
 import { Result, Schema } from "effect"
 
 import { cleanAudioTrackTitle, cleanSubtitleTrackTitle } from "~/lib/formatters"

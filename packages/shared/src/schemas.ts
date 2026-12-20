@@ -3,8 +3,8 @@ import { Effect, Schema, SchemaGetter } from "effect"
 import {
   analysisOutputFormats,
   AnalysisOutputIdSchema,
-  type AnalysisOutputId,
 } from "./analysis-output-formats"
+import type { AnalysisOutputId } from "./analysis-output-formats"
 import { AnalyzeFormatSchema } from "./analyze-contract"
 import { ANALYZE_URL_MAX_LENGTH } from "./constants"
 

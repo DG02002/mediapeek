@@ -57,7 +57,7 @@ export function isValidFilename(str?: string | null): str is string {
     if (
       code < 32 ||
       code === 127 ||
-      code === 0xfffd ||
+      code === 0xff_fd ||
       (code >= 0x80 && code <= 0x9f)
     ) {
       suspiciousCount += 1
@@ -71,7 +71,7 @@ export function extractFilenameFromUrl(url: string): string {
   try {
     const { pathname } = new URL(url)
     const segments = pathname.split("/").filter(Boolean)
-    const basename = segments[segments.length - 1]
+    const basename = segments.at(-1)
 
     if (basename) {
       return decodeURIComponent(basename)
@@ -140,16 +140,18 @@ export function getMediaInfoMetadataFilename(
     return undefined
   }
 
-  if (isValidFilename(track.Title)) {
+  const title = normalizeFilenameCandidate(track.Title)
+  if (isValidFilename(title)) {
     return {
-      filename: normalizeFilenameCandidate(track.Title)!,
+      filename: title,
       source: "mediainfo-title",
     }
   }
 
-  if (isValidFilename(track.Movie)) {
+  const movie = normalizeFilenameCandidate(track.Movie)
+  if (isValidFilename(movie)) {
     return {
-      filename: normalizeFilenameCandidate(track.Movie)!,
+      filename: movie,
       source: "mediainfo-movie",
     }
   }

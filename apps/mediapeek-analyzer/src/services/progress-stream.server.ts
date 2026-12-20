@@ -1,19 +1,26 @@
-import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
+import type { AnalyzeStreamEvent } from "@mediapeek/shared/analyze-progress"
 import {
   ANALYZE_PROGRESS_STREAM_CONTENT_TYPE,
   encodeAnalyzeStreamEvent,
-  type AnalyzeProgressReporter,
 } from "@mediapeek/shared/analyze-progress"
+import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
+import { advanceStream } from "@mediapeek/shared/contracts/stream"
+import type {
+  StreamState,
+  StreamEvent,
+} from "@mediapeek/shared/contracts/stream"
 
 import type { AnalysisExecutionInput } from "./analysis-execution.server"
 import {
   classifyAnalyzeError,
   getAnalysisWarnings,
-  type AnalyzeRequestState,
-  type AnalyzerAnalysisExecutor,
-  type AnalyzerResponder,
-  type RunAnalyzeRequest,
-  type SetLogContextValue,
+} from "./analyze-responses.server"
+import type {
+  AnalyzeRequestState,
+  AnalyzerAnalysisExecutor,
+  AnalyzerResponder,
+  RunAnalyzeRequest,
+  SetLogContextValue,
 } from "./analyze-responses.server"
 
 interface ProgressStreamState {
@@ -21,99 +28,51 @@ interface ProgressStreamState {
   controller?: ReadableStreamDefaultController<Uint8Array>
   encoder: TextEncoder
   signal: AbortSignal
-  finished: boolean
+  status: StreamState
+}
+
+function transition(
+  state: ProgressStreamState,
+  event:
+    | AnalyzeStreamEvent
+    | Exclude<StreamEvent, "progress" | "success" | "error">
+) {
+  const next = advanceStream(
+    state.status,
+    typeof event === "string" ? event : event.type
+  )
+  state.status = next.state
+  try {
+    if (next.emit && typeof event !== "string") {
+      state.controller?.enqueue(
+        state.encoder.encode(encodeAnalyzeStreamEvent(event))
+      )
+      if (next.settle) {
+        state.controller?.close()
+      }
+    } else if (next.settle && event !== "cancel") {
+      state.controller?.error(state.signal.reason)
+    }
+  } finally {
+    if (next.settle) {
+      finalizeProgressStream(state)
+    }
+  }
 }
 
 const createProgressReporter =
   (state: ProgressStreamState): AnalyzeProgressReporter =>
   (stage, title, message) => {
-    if (state.finished || state.signal.aborted) {
-      return
-    }
-
-    const { controller } = state
-
-    if (!controller) {
-      return
-    }
-
-    controller.enqueue(
-      state.encoder.encode(
-        encodeAnalyzeStreamEvent({
-          type: "progress",
-          requestId: state.requestState.requestId,
-          stage,
-          title,
-          message,
-        })
-      )
-    )
-  }
-
-const closeProgressStream = (state: ProgressStreamState): void => {
-  state.finished = true
-  state.controller?.close()
-}
-
-const writeProgressSuccess = (
-  state: ProgressStreamState,
-  results: Record<string, string>,
-  warnings?: Array<AnalyzeWarningCode>
-): void => {
-  if (state.finished || state.signal.aborted) {
-    return
-  }
-
-  const { controller } = state
-
-  if (!controller) {
-    return
-  }
-
-  controller.enqueue(
-    state.encoder.encode(
-      encodeAnalyzeStreamEvent({
-        type: "success",
+    if (!state.signal.aborted) {
+      transition(state, {
+        type: "progress",
         requestId: state.requestState.requestId,
-        results,
-        warnings,
+        stage,
+        title,
+        message,
       })
-    )
-  )
-
-  closeProgressStream(state)
-}
-
-const writeProgressError = (
-  state: ProgressStreamState,
-  cause: unknown,
-  setLogContextValue: SetLogContextValue
-): void => {
-  const classified = classifyAnalyzeError(
-    cause,
-    state.requestState.context,
-    setLogContextValue
-  )
-
-  state.requestState.setStatus(classified.status)
-  state.requestState.setSeverity(classified.severity)
-
-  state.controller?.enqueue(
-    state.encoder.encode(
-      encodeAnalyzeStreamEvent({
-        type: "error",
-        requestId: state.requestState.requestId,
-        error: {
-          code: classified.code,
-          message: classified.message,
-          retryable: classified.retryable,
-        },
-      })
-    )
-  )
-
-  closeProgressStream(state)
-}
+    }
+  }
 
 const classifyProgressAbort = (
   state: ProgressStreamState,
@@ -157,27 +116,39 @@ const runProgressAnalysis = async (options: {
       analysisExecutor: options.analysisExecutor,
     })
 
-    writeProgressSuccess(
-      options.state,
-      result.results,
-      getAnalysisWarnings(result.diagnostics)
-    )
+    options.state.signal.throwIfAborted()
+    transition(options.state, {
+      type: "success",
+      requestId: options.state.requestState.requestId,
+      results: result.results,
+      warnings: getAnalysisWarnings(result.diagnostics),
+    })
   } catch (error) {
-    if (options.state.finished) {
+    const { state, setLogContextValue } = options
+    if (state.status !== "open") {
       return
     }
-
-    if (options.state.signal.aborted) {
-      classifyProgressAbort(options.state, options.setLogContextValue)
-      options.state.finished = true
-      options.state.controller?.error(options.state.signal.reason)
-
+    if (state.signal.aborted) {
+      classifyProgressAbort(state, setLogContextValue)
+      transition(state, "upstreamAbort")
       return
     }
-
-    writeProgressError(options.state, error, options.setLogContextValue)
-  } finally {
-    finalizeProgressStream(options.state)
+    const classified = classifyAnalyzeError(
+      error,
+      state.requestState.context,
+      setLogContextValue
+    )
+    state.requestState.setStatus(classified.status)
+    state.requestState.setSeverity(classified.severity)
+    transition(state, {
+      type: "error",
+      requestId: state.requestState.requestId,
+      error: {
+        code: classified.code,
+        message: classified.message,
+        retryable: classified.retryable,
+      },
+    })
   }
 }
 
@@ -203,7 +174,7 @@ export const createProgressResponse = (options: {
     controller: undefined,
     encoder: new TextEncoder(),
     signal,
-    finished: false,
+    status: "open",
   }
 
   const stream = new ReadableStream<Uint8Array>({
@@ -221,10 +192,14 @@ export const createProgressResponse = (options: {
       })
     },
     cancel() {
-      streamState.finished = true
+      if (streamState.status !== "open") {
+        return
+      }
       streamAbortController.abort(
         new DOMException("Analysis stream cancelled.", "AbortError")
       )
+      classifyProgressAbort(streamState, options.setLogContextValue)
+      transition(streamState, "cancel")
     },
   })
 

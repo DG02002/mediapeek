@@ -1,5 +1,5 @@
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
-import { readStreamBytesWithinLimit } from "@mediapeek/shared/bounded-stream-read"
+import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 
 import { UpstreamFetchError, ValidationFailureError } from "../lib/error-utils"
 import { getEmulationHeaders } from "../lib/server-utils"

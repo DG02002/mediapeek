@@ -7,11 +7,11 @@ import {
   ARCHIVE_SIZING_WARNING,
   extractFirstFileFromArchive,
   type ArchiveEntryInspection,
-} from "@mediapeek/shared/archive-inspection"
+} from "@mediapeek/shared/archive"
 import {
   type FilenameSource,
   getMediaInfoMetadataFilename,
-} from "@mediapeek/shared/filename-resolution"
+} from "@mediapeek/shared/filename"
 import { Schema } from "effect"
 
 import {

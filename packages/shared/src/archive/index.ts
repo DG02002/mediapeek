@@ -1,6 +1,6 @@
-const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50
-const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50
-const UINT32_LIMIT = 0x100000000
+const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04_03_4b_50
+const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02_01_4b_50
+const UINT32_LIMIT = 0x1_00_00_00_00
 
 export type ArchiveKind = "zip" | "tar"
 
@@ -159,7 +159,7 @@ const parseZipExtraInfo = (
       break
     }
 
-    if (headerId === 0x0001) {
+    if (headerId === 0x00_01) {
       return readZip64ExtraValues({
         extra,
         fieldStart,
@@ -201,9 +201,9 @@ const readZipEntryFields = (view: DataView, offset: number): ZipEntryFields => {
     fileNameLength: view.getUint16(offset + 28, true),
     extraLength: view.getUint16(offset + 30, true),
     commentLength: view.getUint16(offset + 32, true),
-    needsUncompressed: uncompressedSize32 === 0xffffffff,
-    needsCompressed: compressedSize32 === 0xffffffff,
-    needsOffset: localHeaderOffset32 === 0xffffffff,
+    needsUncompressed: uncompressedSize32 === 0xff_ff_ff_ff,
+    needsCompressed: compressedSize32 === 0xff_ff_ff_ff,
+    needsOffset: localHeaderOffset32 === 0xff_ff_ff_ff,
   }
 }
 
@@ -254,9 +254,7 @@ const parseCentralDirectoryHeader = (
   }
 
   return {
-    name: new TextDecoder().decode(
-      buffer.subarray(fileNameStart, extraStart - fields.extraLength)
-    ),
+    name: new TextDecoder().decode(buffer.subarray(fileNameStart, extraStart)),
     fields,
     extra: buffer.subarray(extraStart, extraStart + fields.extraLength),
     nextOffset,
@@ -277,12 +275,12 @@ const parseCentralDirectoryEntry = (
   const zip64 = parseZipExtraInfo(header.extra, fields)
 
   const compressedSize =
-    fields.compressedSize32 === 0xffffffff
+    fields.compressedSize32 === 0xff_ff_ff_ff
       ? zip64.compressedSize
       : fields.compressedSize32
 
   const uncompressedSize =
-    fields.uncompressedSize32 === 0xffffffff
+    fields.uncompressedSize32 === 0xff_ff_ff_ff
       ? zip64.uncompressedSize
       : fields.uncompressedSize32
 
@@ -292,8 +290,7 @@ const parseCentralDirectoryEntry = (
       method: fields.method,
       compressedSize,
       uncompressedSize,
-      dataOffset: zip64.localHeaderOffset ?? fields.localHeaderOffset32,
-      hasDataDescriptor: (fields.flags & 0x08) !== 0,
+      hasDataDescriptor: false,
       source: "zip-central-directory",
     }),
     nextOffset: header.nextOffset,
@@ -310,16 +307,53 @@ const findZipCentralDirectoryEntry = (
     tailBuffer.byteLength
   )
 
-  for (let offset = 0; offset + 46 <= tailBuffer.byteLength;) {
+  // Directory offsets are absolute but this buffer may contain only the tail.
+  let start = 0
+  let end = tailBuffer.length
+  for (
+    let position = end - 22;
+    position >= Math.max(0, end - 65_557);
+    position--
+  ) {
+    if (
+      view.getUint32(position, true) !== 0x06_05_4b_50 ||
+      position + 22 + view.getUint16(position + 20, true) !== end
+    ) {
+      continue
+    }
+    end = position
+    let size = view.getUint32(position + 12, true)
+    if (
+      position >= 20 &&
+      view.getUint32(position - 20, true) === 0x07_06_4b_50
+    ) {
+      for (let record = position - 76; record >= 0; record--) {
+        if (
+          view.getUint32(record, true) !== 0x06_06_4b_50 ||
+          record + 12 + readZip64Value(tailBuffer, record + 4) !== position - 20
+        ) {
+          continue
+        }
+        size = readZip64Value(tailBuffer, record + 40)
+        end = record
+        break
+      }
+    }
+    start = Math.max(0, end - size)
+    break
+  }
+  const directory = tailBuffer.subarray(0, end)
+  for (let offset = start; offset + 46 <= end;) {
     if (view.getUint32(offset, true) !== ZIP_CENTRAL_DIRECTORY_SIGNATURE) {
       offset += 1
       continue
     }
 
-    const parsed = parseCentralDirectoryEntry(tailBuffer, offset)
+    const parsed = parseCentralDirectoryEntry(directory, offset)
 
     if (!parsed) {
-      break
+      offset += 1
+      continue
     }
 
     if (parsed.entry.name === name && !endsWithSlash(name)) {
@@ -382,8 +416,8 @@ const parseLocalZipEntry = (
     return null
   }
 
-  const needsUncompressed = header.uncompressedSize32 === 0xffffffff
-  const needsCompressed = header.compressedSize32 === 0xffffffff
+  const needsUncompressed = header.uncompressedSize32 === 0xff_ff_ff_ff
+  const needsCompressed = header.compressedSize32 === 0xff_ff_ff_ff
 
   const zip64 = parseZipExtraInfo(header.extra, {
     needsUncompressed,
@@ -392,12 +426,12 @@ const parseLocalZipEntry = (
   })
 
   const compressedSize =
-    header.compressedSize32 === 0xffffffff
+    header.compressedSize32 === 0xff_ff_ff_ff
       ? zip64.compressedSize
       : header.compressedSize32
 
   const uncompressedSize =
-    header.uncompressedSize32 === 0xffffffff
+    header.uncompressedSize32 === 0xff_ff_ff_ff
       ? zip64.uncompressedSize
       : header.uncompressedSize32
 
@@ -485,9 +519,18 @@ const readTarString = (buffer: Uint8Array, start: number, length: number) => {
 }
 
 const readTarSize = (buffer: Uint8Array, offset: number) => {
+  if (buffer[offset + 124] === 0x80) {
+    let size = 0
+    for (const byte of buffer.subarray(offset + 125, offset + 136)) {
+      size = size * 256 + byte
+    }
+    return size
+  }
   const sizeStr = readTarString(buffer, offset + 124, 12).trim()
 
-  return parseInt(sizeStr || "0", 8) || 0
+  return /^[0-7]*$/.test(sizeStr)
+    ? Number.parseInt(sizeStr || "0", 8)
+    : Number.NaN
 }
 
 interface TarEntryHeader {
@@ -508,7 +551,10 @@ const readTarEntryHeader = (
   const size = readTarSize(buffer, offset)
   const dataOffset = offset + 512
   const paddedSize = Math.ceil(size / 512) * 512
-  const defaultName = readTarString(buffer, offset, 100)
+  const prefix =
+    buffer[offset + 262] === 0 ? readTarString(buffer, offset + 345, 155) : ""
+  const basename = readTarString(buffer, offset, 100)
+  const defaultName = prefix ? prefix + "/" + basename : basename
 
   return {
     typeFlag,
@@ -534,14 +580,70 @@ const readTarLongName = (
   }
 }
 
+function readPax(data: Uint8Array) {
+  const fields = new Map<string, string>()
+  const decoder = new TextDecoder()
+  for (let start = 0; start < data.length;) {
+    const space = data.indexOf(32, start)
+    if (space < 0) {
+      return null
+    }
+    const length = Number(decoder.decode(data.subarray(start, space)))
+    const end = start + length
+    if (
+      !Number.isSafeInteger(length) ||
+      end <= space + 2 ||
+      end > data.length ||
+      data[end - 1] !== 10
+    ) {
+      return null
+    }
+    const field = decoder.decode(data.subarray(space + 1, end - 1))
+    const separator = field.indexOf("=")
+    if (separator < 1) {
+      return null
+    }
+    fields.set(field.slice(0, separator), field.slice(separator + 1))
+    start = end
+  }
+  return fields
+}
+
 const inspectTarArchiveEntry = (
   buffer: Uint8Array
 ): ArchiveEntryInspection | null => {
   let offset = 0
   let nextNameOverride: string | null = null
+  let nextSize: number | undefined
 
   while (offset + 512 <= buffer.byteLength) {
     const header = readTarEntryHeader(buffer, offset, nextNameOverride)
+    if (!Number.isSafeInteger(header.size)) {
+      return null
+    }
+    if (header.typeFlag === "x" || header.typeFlag === "g") {
+      if (header.dataOffset + header.size > buffer.length) {
+        return null
+      }
+      const fields = readPax(
+        buffer.subarray(header.dataOffset, header.dataOffset + header.size)
+      )
+      if (!fields) {
+        return null
+      }
+      if (header.typeFlag === "x") {
+        nextNameOverride = fields.get("path") ?? nextNameOverride
+        const size = fields.get("size")
+        if (size !== undefined) {
+          if (!/^\d+$/.test(size) || !Number.isSafeInteger(Number(size))) {
+            return null
+          }
+          nextSize = Number(size)
+        }
+      }
+      offset = header.dataOffset + header.paddedSize
+      continue
+    }
     nextNameOverride = null
 
     if (!header.defaultName) {
@@ -561,20 +663,26 @@ const inspectTarArchiveEntry = (
       continue
     }
 
-    if (header.typeFlag !== "5" && header.name && !endsWithSlash(header.name)) {
+    const size = nextSize ?? header.size
+    nextSize = undefined
+    if (
+      ["0", "\0", "7"].includes(header.typeFlag) &&
+      header.name &&
+      !endsWithSlash(header.name)
+    ) {
       return {
         name: header.name,
         archiveKind: "tar",
         compression: "stored",
         dataOffset: header.dataOffset,
-        compressedSize: header.size,
-        uncompressedSize: header.size,
+        compressedSize: size,
+        uncompressedSize: size,
         sizeStatus: "verified",
         sizeSource: "tar-header",
       }
     }
 
-    offset = header.dataOffset + header.paddedSize
+    offset = header.dataOffset + Math.ceil(size / 512) * 512
   }
 
   return null

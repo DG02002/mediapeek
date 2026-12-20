@@ -4,11 +4,11 @@ import {
   ARCHIVE_SIZING_WARNING,
   extractFirstFileFromArchive,
   inspectArchiveEntry,
-} from "./archive-inspection"
+} from "../index"
 
 const writeUint64LE = (view: DataView, offset: number, value: number) => {
   view.setUint32(offset, value >>> 0, true)
-  view.setUint32(offset + 4, Math.floor(value / 0x100000000), true)
+  view.setUint32(offset + 4, Math.floor(value / 0x1_00_00_00_00), true)
 }
 
 const createLocalZipEntry = ({
@@ -30,11 +30,11 @@ const createLocalZipEntry = ({
   const header = new Uint8Array(30 + nameBytes.length)
   const view = new DataView(header.buffer)
 
-  view.setUint32(0, 0x04034b50, true)
+  view.setUint32(0, 0x04_03_4b_50, true)
   view.setUint16(4, 20, true)
   view.setUint16(6, useDataDescriptor ? 0x08 : 0, true)
   view.setUint16(8, compressionMethod, true)
-  view.setUint32(14, 0x12345678, true)
+  view.setUint32(14, 0x12_34_56_78, true)
   view.setUint32(18, useDataDescriptor ? 0 : compressedSize, true)
   view.setUint32(22, useDataDescriptor ? 0 : uncompressedSize, true)
   view.setUint16(26, nameBytes.length, true)
@@ -65,7 +65,7 @@ const writeZip64Extra = (
     localHeaderOffset,
   }: CentralDirectoryEntryOptions
 ) => {
-  view.setUint16(46 + nameByteLength, 0x0001, true)
+  view.setUint16(46 + nameByteLength, 0x00_01, true)
   view.setUint16(46 + nameByteLength + 2, 24, true)
   writeUint64LE(view, 46 + nameByteLength + 4, uncompressedSize)
   writeUint64LE(view, 46 + nameByteLength + 12, compressedSize)
@@ -86,16 +86,16 @@ const writeCentralDirectoryFields = (
     extraLength,
   } = options
 
-  view.setUint32(0, 0x02014b50, true)
+  view.setUint32(0, 0x02_01_4b_50, true)
   view.setUint16(4, 20, true)
   view.setUint16(6, 20, true)
   view.setUint16(10, compressionMethod, true)
-  view.setUint32(16, 0x12345678, true)
-  view.setUint32(20, useZip64 ? 0xffffffff : compressedSize, true)
-  view.setUint32(24, useZip64 ? 0xffffffff : uncompressedSize, true)
+  view.setUint32(16, 0x12_34_56_78, true)
+  view.setUint32(20, useZip64 ? 0xff_ff_ff_ff : compressedSize, true)
+  view.setUint32(24, useZip64 ? 0xff_ff_ff_ff : uncompressedSize, true)
   view.setUint16(28, nameBytes.length, true)
   view.setUint16(30, extraLength, true)
-  view.setUint32(42, useZip64 ? 0xffffffff : localHeaderOffset, true)
+  view.setUint32(42, useZip64 ? 0xff_ff_ff_ff : localHeaderOffset, true)
 
   if (useZip64) {
     writeZip64Extra(view, nameBytes.length, options)
@@ -115,7 +115,7 @@ const createCentralDirectoryEntry = (options: CentralDirectoryEntryOptions) => {
   return entry
 }
 
-const createZipTail = (entries: Uint8Array[]) => {
+const createZipTail = (entries: Array<Uint8Array>) => {
   const totalEntriesLength = entries.reduce(
     (sum, entry) => sum + entry.length,
     0
@@ -130,7 +130,7 @@ const createZipTail = (entries: Uint8Array[]) => {
   }
 
   const view = new DataView(tail.buffer)
-  view.setUint32(offset, 0x06054b50, true)
+  view.setUint32(offset, 0x06_05_4b_50, true)
   view.setUint16(offset + 8, entries.length, true)
   view.setUint16(offset + 10, entries.length, true)
   view.setUint32(offset + 12, totalEntriesLength, true)
@@ -139,7 +139,7 @@ const createZipTail = (entries: Uint8Array[]) => {
   return tail
 }
 
-const concat = (...parts: Uint8Array[]) => {
+const concat = (...parts: Array<Uint8Array>) => {
   const total = parts.reduce((sum, part) => sum + part.length, 0)
   const out = new Uint8Array(total)
   let offset = 0
@@ -295,4 +295,61 @@ describe("inspectArchiveEntry", () => {
       sizeSource: "tar-header",
     })
   })
+})
+
+import fc from "fast-check"
+it("retains the local payload position when resolving ZIP64 descriptor sizes past false signatures", () => {
+  fc.assert(
+    fc.property(fc.nat(), fc.nat(), (id, extra) => {
+      const name = "🎧" + String(id) + ".flac"
+      const uncompressedSize = 2 ** 33 + extra
+      const { header } = createLocalZipEntry({
+        name,
+        compressedSize: 1,
+        uncompressedSize,
+        useDataDescriptor: true,
+      })
+      const fake = new Uint8Array(46)
+      fake.set([80, 75, 1, 2])
+      fake.set([255, 255], 28)
+      const entry = createCentralDirectoryEntry({
+        name,
+        compressedSize: 1,
+        uncompressedSize,
+        localHeaderOffset: 0,
+        useZip64: true,
+      })
+      entry[8] = 8
+      expect(
+        inspectArchiveEntry(header, {
+          tailBuffer: createZipTail([fake, entry]),
+        })
+      ).toMatchObject({
+        name,
+        dataOffset: header.length,
+        uncompressedSize,
+        sizeStatus: "verified",
+      })
+    }),
+    { seed: 42 }
+  )
+})
+it("recognizes base-256 sizes, USTAR prefixes and local PAX records", () => {
+  const header = createTarHeader("track", "0", 0)
+  header.fill(0, 124, 136)
+  header[124] = 128
+  header[131] = 2
+  header.set(new TextEncoder().encode("disk"), 345)
+  expect(inspectArchiveEntry(header)).toMatchObject({
+    name: "disk/track",
+    uncompressedSize: 2 ** 33,
+  })
+  const record = new TextEncoder().encode("17 path=clip.mkv\n11 size=42\n")
+  const payload = new Uint8Array(512)
+  payload.set(record)
+  expect(
+    inspectArchiveEntry(
+      concat(createTarHeader("Pax", "x", record.length), payload, header)
+    )
+  ).toMatchObject({ name: "clip.mkv", uncompressedSize: 42, dataOffset: 1536 })
 })

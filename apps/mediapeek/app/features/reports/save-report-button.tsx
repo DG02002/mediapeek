@@ -1,4 +1,4 @@
-import { extractFilenameFromUrl } from "@mediapeek/shared/filename-resolution"
+import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { useState } from "react"
 
 import { Button } from "~/components/ui/button"

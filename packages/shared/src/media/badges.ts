@@ -1,5 +1,3 @@
-import { Schema } from "effect"
-
 import {
   FOUR_K_WIDTH_PX,
   HIGH_DEFINITION_WIDTH_PX,
@@ -10,8 +8,9 @@ import {
   IMAX_WIDE_ASPECT_RATIO,
   LOSSLESS_MIN_BIT_DEPTH_BITS,
   STANDARD_DEFINITION_WIDTH_PX,
-} from "./constants"
-import { MEDIA_CONSTANTS, type MediaTrackMetadata } from "./media"
+} from "../constants"
+import { MEDIA_CONSTANTS } from "./index"
+import type { MediaTrackMetadata } from "./index"
 
 export interface AccessibilityFeatures {
   readonly hasSDH: boolean
@@ -20,14 +19,14 @@ export interface AccessibilityFeatures {
 }
 
 export interface MediaBadgeInput {
-  readonly videoTracks: readonly MediaTrackMetadata[]
-  readonly audioTracks: readonly MediaTrackMetadata[]
-  readonly textTracks: readonly MediaTrackMetadata[]
+  readonly videoTracks: ReadonlyArray<MediaTrackMetadata>
+  readonly audioTracks: ReadonlyArray<MediaTrackMetadata>
+  readonly textTracks: ReadonlyArray<MediaTrackMetadata>
   readonly generalTrack?: MediaTrackMetadata
 }
 
-const isNumber = Schema.is(Schema.Number)
-const isString = Schema.is(Schema.String)
+const isNumber = (value: unknown) => typeof value === "number"
+const isString = (value: unknown) => typeof value === "string"
 
 const KNOWN_LOSSLESS_AUDIO_FORMATS = new Set([
   "alac",
@@ -53,8 +52,8 @@ export const isAppleTvFilename = (filename: string): boolean => {
 }
 
 export const getAccessibilityFeatures = (
-  audioTracks: readonly MediaTrackMetadata[],
-  textTracks: readonly MediaTrackMetadata[],
+  audioTracks: ReadonlyArray<MediaTrackMetadata>,
+  textTracks: ReadonlyArray<MediaTrackMetadata>,
   generalTrack?: MediaTrackMetadata
 ): AccessibilityFeatures => {
   const hasSDH = textTracks.some((track) => (track.Title ?? "").includes("SDH"))
@@ -64,7 +63,7 @@ export const getAccessibilityFeatures = (
     const format = (track.Format ?? "").toLowerCase()
 
     return (
-      title.includes("cc") ||
+      /\bcc\b/i.test(title) ||
       title.includes("closed captions") ||
       format.includes("closed captions")
     )
@@ -82,7 +81,7 @@ export const getAccessibilityFeatures = (
         format.includes("srt") ||
         format.includes("subrip") ||
         format.includes("timed text") ||
-        format.includes("utf-8") ||
+        /utf-?8/.test(format) ||
         codecId.includes("tx3g") ||
         codecId.includes("utf8")
       )
@@ -95,7 +94,7 @@ export const getAccessibilityFeatures = (
     const serviceKind = (track.ServiceKind ?? "").toLowerCase()
 
     return (
-      title.includes("ad") ||
+      /\bad\b/i.test(title) ||
       title.includes("audio description") ||
       title.includes("commentary") ||
       serviceKind.includes("audio description") ||
@@ -109,7 +108,7 @@ export const getAccessibilityFeatures = (
 const getResolutionBadge = (rawWidth?: string | number): string | undefined => {
   const width = Number(rawWidth ?? "0")
 
-  if (Number.isNaN(width)) {
+  if (!Number.isFinite(width) || width <= 0) {
     return undefined
   }
 
@@ -129,11 +128,11 @@ const getResolutionBadge = (rawWidth?: string | number): string | undefined => {
 }
 
 const getVideoBadges = (
-  videoTracks: readonly MediaTrackMetadata[],
+  videoTracks: ReadonlyArray<MediaTrackMetadata>,
   generalTrack?: MediaTrackMetadata
-): string[] => {
-  const badges: string[] = []
-  const [firstVideoTrack] = videoTracks
+): Array<string> => {
+  const badges: Array<string> = []
+  const firstVideoTrack = videoTracks.at(0)
 
   if (firstVideoTrack) {
     const resolutionBadge = getResolutionBadge(firstVideoTrack.Width)
@@ -172,8 +171,8 @@ const getVideoBadges = (
   return badges
 }
 
-const getVideoHdrBadges = (track: MediaTrackMetadata): string[] => {
-  const badges: string[] = []
+const getVideoHdrBadges = (track: MediaTrackMetadata): Array<string> => {
+  const badges: Array<string> = []
   const hdrFormat = track.HDR_Format ?? ""
   const hdrCompatibility = track.HDR_Format_Compatibility ?? ""
 
@@ -225,7 +224,7 @@ const getAudioTrackCodecFlags = (
 }
 
 const getAudioCodecFlags = (
-  audioTracks: readonly MediaTrackMetadata[]
+  audioTracks: ReadonlyArray<MediaTrackMetadata>
 ): AudioCodecFlags => {
   const flags: AudioCodecFlags = {
     hasAtmos: false,
@@ -247,12 +246,12 @@ const getAudioCodecFlags = (
 }
 
 const getAudioCodecBadges = (
-  audioTracks: readonly MediaTrackMetadata[]
-): string[] => {
+  audioTracks: ReadonlyArray<MediaTrackMetadata>
+): Array<string> => {
   const { hasAtmos, hasDtsX, hasDts, hasDolby } =
     getAudioCodecFlags(audioTracks)
 
-  const badges: string[] = []
+  const badges: Array<string> = []
 
   if (hasAtmos) {
     badges.push(MEDIA_CONSTANTS.BADGES.DOLBY_ATMOS)
@@ -277,7 +276,7 @@ const getSampleRate = (value: string | number | undefined): number => {
   if (isString(value)) {
     const parsedRate = Number.parseFloat(value.replaceAll(/[^0-9.]/g, ""))
 
-    return value.toLowerCase().includes("k") ? parsedRate * 1_000 : parsedRate
+    return value.toLowerCase().includes("k") ? parsedRate * 1000 : parsedRate
   }
 
   return 0
@@ -300,7 +299,6 @@ const findBitDepthInTitle = (title: string): number | undefined => {
 
     while (
       digitsStart > 0 &&
-      title[digitsStart - 1] !== undefined &&
       title[digitsStart - 1] >= "0" &&
       title[digitsStart - 1] <= "9"
     ) {
@@ -345,7 +343,7 @@ const getBitDepth = (
 }
 
 const getAudioQualityBadge = (
-  audioTracks: readonly MediaTrackMetadata[]
+  audioTracks: ReadonlyArray<MediaTrackMetadata>
 ): string | undefined => {
   let hasHiResLossless = false
   let hasLossless = false
@@ -397,7 +395,7 @@ export const getMediaBadges = ({
   audioTracks,
   textTracks,
   generalTrack,
-}: MediaBadgeInput): string[] => {
+}: MediaBadgeInput): Array<string> => {
   const badges = getVideoBadges(videoTracks, generalTrack)
 
   badges.push(...getAudioCodecBadges(audioTracks))

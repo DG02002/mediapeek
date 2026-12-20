@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { collapseDiffLines, diffLines, toSideBySideDiffRows } from "./line-diff"
+import { collapseDiffLines, diffLines, toSideBySideDiffRows } from "../index"
 
 const kindsOf = (rows: ReadonlyArray<{ kind: string }>) =>
   rows.map((row) => row.kind)
@@ -196,4 +196,44 @@ describe("toSideBySideDiffRows", () => {
       },
     ])
   })
+})
+
+import fc from "fast-check"
+
+it("reconstructs both inputs with a shortest edit script across newline conventions", () => {
+  const lines = fc.array(fc.constantFrom("alpha", "beta", "gamma", "δ"), {
+    maxLength: 40,
+  })
+  fc.assert(
+    fc.property(lines, lines, (left, right) => {
+      const rows = diffLines(left.join("\r\n"), right.join("\n"))
+      expect(
+        rows.filter((row) => row.kind !== "added").map((row) => row.text)
+      ).toEqual(left)
+      expect(
+        rows.filter((row) => row.kind !== "removed").map((row) => row.text)
+      ).toEqual(right)
+      const lengths = new Uint32Array(right.length + 1)
+      for (const text of left) {
+        let previous = 0
+        right.forEach((value, index) => {
+          const saved = lengths[index + 1]
+          lengths[index + 1] =
+            text === value ? previous + 1 : Math.max(lengths[index], saved)
+          previous = saved
+        })
+      }
+      expect(rows.filter((row) => row.kind === "context")).toHaveLength(
+        lengths[right.length]
+      )
+      const collapsed = collapseDiffLines(rows)
+      expect(
+        collapsed.reduce(
+          (count, row) => count + (row.kind === "gap" ? row.hiddenCount : 1),
+          0
+        )
+      ).toBe(rows.length)
+    }),
+    { seed: 1234, numRuns: 1000 }
+  )
 })

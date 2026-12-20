@@ -5,7 +5,7 @@ import {
   getMediaInfoMetadataFilename,
   isValidFilename,
   parseContentDispositionFilename,
-} from "./filename-resolution"
+} from "../index"
 
 describe("filename-resolution", () => {
   it("parses UTF-8 filename* values", () => {
@@ -85,4 +85,21 @@ describe("filename-resolution", () => {
     expect(isValidFilename(null)).toBe(false)
     expect(isValidFilename("E\u001a\u0000garbage")).toBe(false)
   })
+})
+
+import fc from "fast-check"
+it("decodes Unicode filenames exactly once", () => {
+  fc.assert(
+    fc.property(fc.string({ unit: "grapheme" }), (text) => {
+      const name = "file-" + text + ".mkv"
+      if (isValidFilename(name)) {
+        expect(
+          parseContentDispositionFilename(
+            "attachment; filename*=UTF-8''" + encodeURIComponent(name)
+          )
+        ).toBe(name)
+      }
+    }),
+    { seed: 44 }
+  )
 })

@@ -1,4 +1,4 @@
-import { readStreamBytesWithinLimit } from "@mediapeek/shared/bounded-stream-read"
+import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 import { Result, Schema } from "effect"
 
 import type { AnalysisPolicyInput } from "~/services/analysis-policy.server"

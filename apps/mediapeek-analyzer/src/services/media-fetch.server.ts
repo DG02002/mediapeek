@@ -2,12 +2,12 @@ import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress
 import {
   type ArchiveEntryInspection,
   inspectArchiveEntry,
-} from "@mediapeek/shared/archive-inspection"
-import { readStreamBytesWithinLimit } from "@mediapeek/shared/bounded-stream-read"
+} from "@mediapeek/shared/archive"
+import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 import {
   type FilenameSource,
   parseContentDispositionFilename,
-} from "@mediapeek/shared/filename-resolution"
+} from "@mediapeek/shared/filename"
 
 import {
   AnalyzerReadTimeoutError,

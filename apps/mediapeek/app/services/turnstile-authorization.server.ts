@@ -1,5 +1,5 @@
 import type { AnalyzeErrorCode } from "@mediapeek/shared/analyze-contract"
-import { readStreamBytesWithinLimit } from "@mediapeek/shared/bounded-stream-read"
+import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 import { summarizeSensitiveToken } from "@mediapeek/shared/log-redaction"
 import type { RuntimeConfig } from "@mediapeek/shared/runtime-config"
 import type { TurnstileResponse } from "@mediapeek/shared/schemas"

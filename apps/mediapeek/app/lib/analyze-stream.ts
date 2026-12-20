@@ -6,6 +6,7 @@ import {
   type AnalyzeStreamProgressEvent,
   type AnalyzeStreamSuccessEvent,
 } from "@mediapeek/shared/analyze-progress"
+import { readLines } from "@mediapeek/shared/contracts/stream"
 import { Result, Schema } from "effect"
 
 type AnalyzeStreamTerminalEvent =
@@ -45,51 +46,9 @@ const parseAnalyzeStreamEvent = (line: string): AnalyzeStreamEvent | null => {
 
 export function isAnalyzeProgressStreamResponse(response: Response): boolean {
   return (
-    response.headers
-      .get("content-type")
-      ?.includes(ANALYZE_PROGRESS_STREAM_CONTENT_TYPE) ?? false
+    response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ===
+    ANALYZE_PROGRESS_STREAM_CONTENT_TYPE
   )
-}
-
-const processAvailableLines = (
-  input: string,
-  processLine: (line: string) => void
-) => {
-  let buffer = input
-  let newlineIndex = buffer.indexOf("\n")
-
-  while (newlineIndex >= 0) {
-    processLine(buffer.slice(0, newlineIndex))
-    buffer = buffer.slice(newlineIndex + 1)
-    newlineIndex = buffer.indexOf("\n")
-  }
-
-  return buffer
-}
-
-interface ConsumeStreamOptions {
-  reader: ReadableStreamDefaultReader<Uint8Array>
-  decoder: TextDecoder
-  buffer: string
-  processLine: (line: string) => void
-}
-
-const consumeStream = async ({
-  reader,
-  decoder,
-  buffer,
-  processLine,
-}: ConsumeStreamOptions): Promise<string> => {
-  const chunk = await reader.read()
-
-  if (chunk.done) {
-    return buffer + decoder.decode()
-  }
-
-  const nextBuffer = buffer + decoder.decode(chunk.value, { stream: true })
-  const remaining = processAvailableLines(nextBuffer, processLine)
-
-  return consumeStream({ reader, decoder, buffer: remaining, processLine })
 }
 
 export async function readAnalyzeStreamResponse(
@@ -102,7 +61,6 @@ export async function readAnalyzeStreamResponse(
     throw new Error("The analysis response stream has no readable body.")
   }
 
-  const decoder = new TextDecoder()
   let terminalEvent: AnalyzeStreamTerminalEvent | undefined
 
   const processLine = (line: string) => {
@@ -131,24 +89,10 @@ export async function readAnalyzeStreamResponse(
     terminalEvent = event
   }
 
-  try {
-    const finalBuffer = await consumeStream({
-      reader,
-      decoder,
-      buffer: "",
-      processLine,
-    })
-
-    processLine(finalBuffer)
-
-    if (!terminalEvent) {
-      throw new Error(
-        "The analysis response stream ended before a result arrived."
-      )
-    }
-
-    return terminalEvent
-  } finally {
-    reader.releaseLock()
-  }
+  await readLines(reader, processLine)
+  if (!terminalEvent)
+    throw new Error(
+      "The analysis response stream ended before a result arrived."
+    )
+  return terminalEvent
 }

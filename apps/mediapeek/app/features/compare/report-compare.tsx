@@ -1,12 +1,6 @@
 "use client"
 
 import { ArrowLeftRightIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
-import { useNavigate, useSearch } from "@tanstack/react-router"
-import { useId, useState } from "react"
-
-import { Button } from "~/components/ui/button"
-import { Icon } from "~/components/ui/icon"
-import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import {
   collapseDiffLines,
   diffLines,
@@ -14,7 +8,13 @@ import {
   type LineDiffRow,
   type LineDiffRowKind,
   toSideBySideDiffRows,
-} from "~/features/compare/line-diff"
+} from "@mediapeek/shared/diff"
+import { useNavigate, useSearch } from "@tanstack/react-router"
+import { useId, useMemo, useState } from "react"
+
+import { Button } from "~/components/ui/button"
+import { Icon } from "~/components/ui/icon"
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import type { StoredReport } from "~/features/reports/report-storage"
 import { cn } from "~/lib/utils"
 
@@ -172,12 +172,16 @@ export function ReportCompare({
       ].filter((side) => side !== null)
     : []
 
-  const diff = buildCompareDiff({
-    baseReport,
-    targetReport,
-    isSwapped,
-    format: resolvedFormat,
-  })
+  const diff = useMemo(
+    () =>
+      buildCompareDiff({
+        baseReport,
+        targetReport,
+        isSwapped,
+        format: resolvedFormat,
+      }),
+    [baseReport, targetReport, isSwapped, resolvedFormat]
+  )
 
   const sideBySideItems = diff
     ? toSideBySideDiffRows(diff.rows).map((row, index) => ({

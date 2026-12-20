@@ -36,7 +36,7 @@ export type SensitiveLogValue =
   | boolean
   | null
   | Date
-  | readonly SensitiveLogValue[]
+  | ReadonlyArray<SensitiveLogValue>
   | SensitiveLogObject
 
 const isLikelyAbsoluteUrl = (value: string) =>
@@ -61,7 +61,7 @@ export const redactSensitiveUrl = (rawUrl: string) => {
 
   try {
     const parsed = new URL(rawUrl)
-    const keys: string[] = []
+    const keys: Array<string> = []
     parsed.searchParams.forEach((_value, key) => {
       if (keys.indexOf(key) === -1) {
         keys.push(key)

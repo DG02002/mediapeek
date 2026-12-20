@@ -1,4 +1,4 @@
-import { readStreamBytesWithinLimit } from "@mediapeek/shared/bounded-stream-read"
+import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 import { Schema } from "effect"
 
 import {

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./diff": "./src/diff/index.ts",
     "./analysis-output-formats": {
       "types": "./dist/analysis-output-formats.d.ts",
       "default": "./src/analysis-output-formats.ts"
@@ -16,14 +17,6 @@
       "types": "./dist/analyze-progress.d.ts",
       "default": "./src/analyze-progress.ts"
     },
-    "./bounded-stream-read": {
-      "types": "./dist/bounded-stream-read.d.ts",
-      "default": "./src/bounded-stream-read.ts"
-    },
-    "./archive-inspection": {
-      "types": "./dist/archive-inspection.d.ts",
-      "default": "./src/archive-inspection.ts"
-    },
     "./telemetry": {
       "types": "./dist/telemetry.d.ts",
       "default": "./src/telemetry.ts"
@@ -35,18 +28,6 @@
     "./schemas": {
       "types": "./dist/schemas.d.ts",
       "default": "./src/schemas.ts"
-    },
-    "./media": {
-      "types": "./dist/media.d.ts",
-      "default": "./src/media.ts"
-    },
-    "./media-utils": {
-      "types": "./dist/media-utils.d.ts",
-      "default": "./src/media-utils.ts"
-    },
-    "./filename-resolution": {
-      "types": "./dist/filename-resolution.d.ts",
-      "default": "./src/filename-resolution.ts"
     },
     "./media-info-result": {
       "types": "./dist/media-info-result.d.ts",
@@ -75,7 +56,12 @@
     "./evlog": {
       "types": "./dist/evlog.d.ts",
       "default": "./src/evlog.ts"
-    }
+    },
+    "./archive": "./src/archive/index.ts",
+    "./filename": "./src/filename/index.ts",
+    "./media/badges": "./src/media/badges.ts",
+    "./contracts/stream": "./src/contracts/stream.ts",
+    "./media": "./src/media/index.ts"
   },
   "scripts": {
     "check": "pnpm run fmt:check && pnpm run lint && pnpm run typecheck",

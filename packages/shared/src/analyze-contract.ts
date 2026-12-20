@@ -1,9 +1,7 @@
 import { Schema } from "effect"
 
-import {
-  AnalysisOutputRequestSchema,
-  type AnalysisOutputRequest,
-} from "./analysis-output-formats"
+import { AnalysisOutputRequestSchema } from "./analysis-output-formats"
+import type { AnalysisOutputRequest } from "./analysis-output-formats"
 
 export const ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN = "source_size_unknown"
 export const ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED = "archive_entry_truncated"
