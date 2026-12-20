@@ -9,9 +9,6 @@ const BLOCKED_HOSTS = new Set([
   "metadata.google.internal",
 ])
 
-// Headers are static, so we can reuse the same object or recreate from a static init.
-// However, Headers API is mutable, so returning a fresh instance is safer if callers modify it.
-// But we can define the static values once.
 const EMULATION_HEADERS_INIT = {
   accept:
     "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
@@ -80,20 +77,20 @@ const isBlockedIpv4 = (host: string) => {
     bits === 0 || value >>> (32 - bits) === network >>> (32 - bits)
 
   return [
-    [0x00000000, 8],
-    [0x0a000000, 8],
-    [0x64400000, 10],
-    [0x7f000000, 8],
-    [0xa9fe0000, 16],
-    [0xac100000, 12],
-    [0xc0000000, 24],
-    [0xc0000200, 24],
-    [0xc0a80000, 16],
-    [0xc6120000, 15],
-    [0xc6336400, 24],
-    [0xcb007100, 24],
-    [0xe0000000, 4],
-    [0xf0000000, 4],
+    [0x00_00_00_00, 8],
+    [0x0a_00_00_00, 8],
+    [0x64_40_00_00, 10],
+    [0x7f_00_00_00, 8],
+    [0xa9_fe_00_00, 16],
+    [0xac_10_00_00, 12],
+    [0xc0_00_00_00, 24],
+    [0xc0_00_02_00, 24],
+    [0xc0_a8_00_00, 16],
+    [0xc6_12_00_00, 15],
+    [0xc6_33_64_00, 24],
+    [0xcb_00_71_00, 24],
+    [0xe0_00_00_00, 4],
+    [0xf0_00_00_00, 4],
   ].some(([network, bits]) => inRange(network, bits))
 }
 
@@ -176,11 +173,11 @@ const isBlockedIpLiteral = (host: string) => {
     value >> (128n - bits) === network >> (128n - bits)
 
   return (
-    !prefix(0x2000n << 112n, 3n) ||
-    prefix(0x20010db8n << 96n, 32n) ||
-    prefix(0x20010000n << 96n, 23n) ||
-    prefix(0x2002n << 112n, 16n) ||
-    prefix(0x3fff0000n << 96n, 20n)
+    !prefix(0x20_00n << 112n, 3n) ||
+    prefix(0x20_01_0d_b8n << 96n, 32n) ||
+    prefix(0x20_01_00_00n << 96n, 23n) ||
+    prefix(0x20_02n << 112n, 16n) ||
+    prefix(0x3f_ff_00_00n << 96n, 20n)
   )
 }
 

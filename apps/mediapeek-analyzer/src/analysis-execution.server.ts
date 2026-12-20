@@ -1,15 +1,14 @@
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
 
-import { fetchMediaChunk, type FetchDiagnostics } from "./media-fetch.server"
-import {
-  analyzeMediaBuffer,
-  type MediaInfoDiagnostics,
-} from "./mediainfo.server"
+import { fetchMediaChunk } from "./fetch/media-fetch.server"
+import type { FetchDiagnostics } from "./fetch/media-fetch.server"
+import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
+import type { MediaInfoDiagnostics } from "./mediainfo/mediainfo.server"
 
 export interface AnalysisExecutionInput {
   readonly url: string
-  readonly formats: readonly AnalysisOutputId[]
+  readonly formats: ReadonlyArray<AnalysisOutputId>
   readonly cpuBudgetMs: number
   readonly signal: AbortSignal
   readonly reportProgress?: AnalyzeProgressReporter

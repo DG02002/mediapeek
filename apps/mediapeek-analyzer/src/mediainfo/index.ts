@@ -1,7 +1,5 @@
-import { Schema } from "effect"
-
-import type { JsonMediaInfo } from "../lib/mediainfo-json"
 import { mediaInfoFactory } from "./lib/mediainfo-bundle.js"
+import type { JsonMediaInfo } from "./mediainfo-json"
 
 type MediaInfoOptions = Awaited<ReturnType<typeof mediaInfoFactory>>["options"]
 
@@ -37,10 +35,7 @@ export const createMediaInfo = async (): Promise<MediaInfoInstance> => {
     factoryCreateTimeMs,
     options: mediaInfo.options,
     reset: () => mediaInfo.reset(),
-    analyzeData: async (size, readChunk) =>
-      Schema.decodeUnknownSync(Schema.Json)(
-        await mediaInfo.analyzeData(size, readChunk)
-      ),
+    analyzeData: (size, readChunk) => mediaInfo.analyzeData(size, readChunk),
     inform: () => mediaInfo.inform(),
     close: () => mediaInfo.close(),
   }

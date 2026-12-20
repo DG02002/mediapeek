@@ -1,7 +1,7 @@
 import { expect, it } from "vitest"
 
-import { updateRangeCache } from "./remote-byte-source"
-import type { RangeCache } from "./remote-byte-source"
+import { updateRangeCache } from "../remote-byte-source"
+import type { RangeCache } from "../remote-byte-source"
 
 it("exhausts touches, replacements and insertions under cache and download limits", () => {
   const queue: Array<RangeCache> = [
@@ -13,7 +13,9 @@ it("exhausts touches, replacements and insertions under cache and download limit
       state.remaining,
       ...Array.from(state.chunks, ([id, value]) => [id, value.length]),
     ])
-    if (seen.has(key)) continue
+    if (seen.has(key)) {
+      continue
+    }
     seen.add(key)
     for (const id of [0, 1, 2]) {
       for (const length of [0, 1, 2]) {
@@ -28,7 +30,9 @@ it("exhausts touches, replacements and insertions under cache and download limit
         const expected = Array.from(state.chunks.keys()).filter(
           (value) => value !== id
         )
-        if (length || state.chunks.has(id)) expected.push(id)
+        if (length || state.chunks.has(id)) {
+          expected.push(id)
+        }
         const sum = () =>
           expected.reduce(
             (total, value) =>
@@ -37,7 +41,9 @@ it("exhausts touches, replacements and insertions under cache and download limit
                 state.chunks.get(value))!.length,
             0
           )
-        while (sum() > 3) expected.shift()
+        while (sum() > 3) {
+          expected.shift()
+        }
         expect([...next.chunks.keys()]).toEqual(expected)
         expect(next.bytes).toBe(sum())
         expect(next.remaining).toBe(state.remaining - length)

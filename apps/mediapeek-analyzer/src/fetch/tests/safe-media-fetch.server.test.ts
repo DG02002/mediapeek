@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { validateUrl } from "../lib/server-utils"
-import { safeMediaFetch } from "./safe-media-fetch.server"
+import { safeMediaFetch } from "../safe-media-fetch.server"
+import { validateUrl } from "../server-utils"
 
 describe("outbound media URL policy", () => {
   it.each([
@@ -59,18 +59,10 @@ describe("safeMediaFetch redirects", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     const [, redirectedCall] = fetchMock.mock.calls
 
-    if (!redirectedCall) {
-      throw new Error("Expected the redirected fetch call.")
-    }
-
     const [redirectedInput, redirectedInit] = redirectedCall
     expect(redirectedInput).toBeInstanceOf(URL)
 
-    if (!(redirectedInput instanceof URL)) {
-      throw new Error("Expected the redirected fetch input to be a URL.")
-    }
-
-    expect(redirectedInput.href).toBe("https://example.com/next")
+    expect(String(redirectedInput)).toBe("https://example.com/next")
     expect(new Headers(redirectedInit?.headers).get("range")).toBe("bytes=0-9")
     expect(cancel).toHaveBeenCalledTimes(1)
   })

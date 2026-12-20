@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { UpstreamFetchError } from "../lib/error-utils"
-import { createRemoteByteSource } from "./remote-byte-source"
-import type { safeMediaFetch } from "./safe-media-fetch.server"
+import { UpstreamFetchError } from "../error-utils"
+import { createRemoteByteSource } from "../remote-byte-source"
+import type { safeMediaFetch } from "../safe-media-fetch.server"
 
 const REMOTE_RANGE_CHUNK_SIZE = 256 * 1024
 
@@ -304,10 +304,11 @@ it("matches a byte array across prefix and random seek reads", async () => {
               new Response(bytes.slice(1), { status: 206 }),
           }
         )
-        for (const [size, offset] of reads)
+        for (const [size, offset] of reads) {
           expect(await source.readChunk(size, offset)).toEqual(
             bytes.slice(offset, offset + size)
           )
+        }
       }
     ),
     { seed: 24 }

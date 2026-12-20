@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { UpstreamFetchError, ValidationFailureError } from "../lib/error-utils"
-import { fetchMediaChunk } from "./media-fetch.server"
-import { MAX_INITIAL_READ_BYTES } from "./remote-byte-source"
+import { UpstreamFetchError, ValidationFailureError } from "../error-utils"
+import { fetchMediaChunk } from "../media-fetch.server"
+import { MAX_INITIAL_READ_BYTES } from "../remote-byte-source"
 
 const makeResponse = (
   body: Uint8Array | null,
@@ -27,7 +27,7 @@ const createZipDirectoryHeader = () => {
   const header = new Uint8Array(30 + name.length)
   const view = new DataView(header.buffer)
 
-  view.setUint32(0, 0x04034b50, true)
+  view.setUint32(0, 0x04_03_4b_50, true)
   view.setUint16(4, 20, true)
   view.setUint16(8, 0, true)
   view.setUint32(18, 0, true)
@@ -44,7 +44,7 @@ const createZipFileHeader = (dataDescriptor = false) => {
   const header = new Uint8Array(30 + name.length + 4)
   const view = new DataView(header.buffer)
 
-  view.setUint32(0, 0x04034b50, true)
+  view.setUint32(0, 0x04_03_4b_50, true)
   view.setUint16(4, 20, true)
   view.setUint16(6, dataDescriptor ? 0x08 : 0, true)
   view.setUint16(8, 0, true)
@@ -64,7 +64,7 @@ const createZipPrefixWithFileSize = (fileSize: number, prefixSize: number) => {
   const prefix = new Uint8Array(prefixSize)
   const view = new DataView(prefix.buffer)
 
-  view.setUint32(0, 0x04034b50, true)
+  view.setUint32(0, 0x04_03_4b_50, true)
   view.setUint16(4, 20, true)
   view.setUint16(8, 0, true)
   view.setUint32(18, fileSize, true)

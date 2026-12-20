@@ -1,9 +1,9 @@
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
 import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 
-import { UpstreamFetchError, ValidationFailureError } from "../lib/error-utils"
-import { getEmulationHeaders } from "../lib/server-utils"
+import { UpstreamFetchError, ValidationFailureError } from "./error-utils"
 import { safeMediaFetch } from "./safe-media-fetch.server"
+import { getEmulationHeaders } from "./server-utils"
 
 const EXTERNAL_READ_TIMEOUT_MS = 30_000
 export const MAX_INITIAL_READ_BYTES = 2 * 1024 * 1024
@@ -40,7 +40,8 @@ export const getExternalReadError = (cause: unknown, signal?: AbortSignal) => {
     return new UpstreamFetchError("Media source read timed out.", cause)
   }
 
-  return signal.reason ?? cause
+  const reason: unknown = signal.reason
+  return reason ?? cause
 }
 
 export const readResponseBodyWithinLimit = async (
@@ -48,7 +49,8 @@ export const readResponseBodyWithinLimit = async (
   maxBytes: number,
   signal?: AbortSignal
 ): Promise<Uint8Array | null> => {
-  const reader = response.body?.getReader()
+  const body: ReadableStream<Uint8Array> | null = response.body
+  const reader = body?.getReader()
 
   if (!reader) {
     return new Uint8Array(0)
@@ -61,8 +63,8 @@ export const readResponseBodyWithinLimit = async (
       overflow: "reject",
       signal,
     })
-  } catch (cause) {
-    throw getExternalReadError(cause, signal)
+  } catch (error) {
+    throw getExternalReadError(error, signal)
   } finally {
     reader.releaseLock()
   }
@@ -129,16 +131,21 @@ export function updateRangeCache(
 ): RangeCache {
   const previous = cache.chunks.get(key)
   const value = incoming ?? previous
-  if (!value) return cache
+  if (!value) {
+    return cache
+  }
   const remaining = cache.remaining - (incoming?.length ?? 0)
-  if (remaining < 0)
+  if (remaining < 0) {
     throw new UpstreamFetchError("Remote read budget exceeded.")
+  }
   const chunks = new Map(cache.chunks)
   chunks.delete(key)
   chunks.set(key, value)
   let bytes = cache.bytes + value.length - (previous?.length ?? 0)
   for (const [oldest, chunk] of chunks) {
-    if (bytes <= capacity) break
+    if (bytes <= capacity) {
+      break
+    }
     chunks.delete(oldest)
     bytes -= chunk.length
   }
@@ -266,8 +273,9 @@ export const createRemoteByteSource = (
       return
     }
 
-    if (spanEnd - spanStart > cache.remaining)
+    if (spanEnd - spanStart > cache.remaining) {
       throw new UpstreamFetchError("Remote read budget exceeded.")
+    }
     if (!didReportRemoteSeekFetch) {
       didReportRemoteSeekFetch = true
       await reportProgress?.(
@@ -335,8 +343,9 @@ export const createRemoteByteSource = (
       if (
         !Number.isSafeInteger(requestedEnd) ||
         requestedEnd - offset > 12 * 1024 * 1024
-      )
+      ) {
         throw new UpstreamFetchError("Invalid read size.")
+      }
       const result = new Uint8Array(requestedEnd - offset)
       let cursor = offset
       while (cursor < requestedEnd) {
@@ -344,12 +353,16 @@ export const createRemoteByteSource = (
         const prefix = cursor < remoteBaseOffset
         const key = prefix ? 0 : getRemoteChunkStart(cursor)
         if (!prefix) {
-          if (!cache.chunks.has(key))
+          if (!cache.chunks.has(key)) {
             await fetchRemoteSpan(cursor, requestedEnd)
-          else cache = updateRangeCache(cache, key)
+          } else {
+            cache = updateRangeCache(cache, key)
+          }
         }
         const bytes = prefix ? initialBuffer : cache.chunks.get(key)
-        if (!bytes || cursor - key >= bytes.length) break
+        if (!bytes || cursor - key >= bytes.length) {
+          break
+        }
         const part = bytes.subarray(cursor - key, requestedEnd - key)
         result.set(part, cursor - offset)
         cursor += part.length

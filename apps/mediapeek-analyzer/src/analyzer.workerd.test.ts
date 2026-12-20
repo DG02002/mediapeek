@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { validateUrl } from "./server-utils"
+import { validateUrl } from "./fetch/server-utils"
 
 const blockedHosts = [
   { host: "0x7f.0.0.1", canonicalHost: "127.0.0.1" },
@@ -27,7 +27,7 @@ describe("validateUrl in workerd", () => {
   })
 })
 
-import { analyzeMediaBuffer } from "../services/mediainfo.server"
+import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
 it("parses real WAV bytes repeatedly with the precompiled module", async () => {
   const fileBuffer = new Uint8Array(2044)
   const view = new DataView(fileBuffer.buffer)
@@ -39,17 +39,19 @@ it("parses real WAV bytes repeatedly with the precompiled module", async () => {
     [4, 2036],
     [16, 16],
     [24, 8000],
-    [28, 16000],
+    [28, 16_000],
     [40, 2000],
-  ])
+  ]) {
     view.setUint32(offset, value, true)
+  }
   for (const [offset, value] of [
     [20, 1],
     [22, 1],
     [32, 2],
     [34, 16],
-  ])
+  ]) {
     view.setUint16(offset, value, true)
+  }
   for (const filename of ["first.wav", "second.wav"]) {
     const result = await analyzeMediaBuffer({
       filename,

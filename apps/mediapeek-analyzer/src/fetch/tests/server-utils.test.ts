@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { validateUrl } from "./server-utils"
+import { validateUrl } from "../server-utils"
 
 const blockedIpv4Hosts = [
   "127.0.0.1",

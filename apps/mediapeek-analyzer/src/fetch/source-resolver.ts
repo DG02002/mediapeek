@@ -86,8 +86,8 @@ export const resolveSource = (sourceUrl: string): SourceResolution => {
 
   try {
     url = new URL(sourceUrl)
-  } catch (cause) {
-    throw new ValidationFailureError("Invalid media URL.", cause)
+  } catch (error) {
+    throw new ValidationFailureError("Invalid media URL.", error)
   }
 
   const hostname = url.hostname.toLowerCase()

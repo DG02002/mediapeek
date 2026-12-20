@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { resolveSource } from "./source-resolver"
+import { resolveSource } from "../source-resolver"
 
 describe("resolveSource", () => {
   it.each([

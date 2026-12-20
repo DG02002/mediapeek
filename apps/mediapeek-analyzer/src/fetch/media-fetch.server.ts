@@ -1,13 +1,9 @@
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
-import {
-  type ArchiveEntryInspection,
-  inspectArchiveEntry,
-} from "@mediapeek/shared/archive"
+import { inspectArchiveEntry } from "@mediapeek/shared/archive"
+import type { ArchiveEntryInspection } from "@mediapeek/shared/archive"
 import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
-import {
-  type FilenameSource,
-  parseContentDispositionFilename,
-} from "@mediapeek/shared/filename"
+import { parseContentDispositionFilename } from "@mediapeek/shared/filename"
+import type { FilenameSource } from "@mediapeek/shared/filename"
 
 import {
   AnalyzerReadTimeoutError,
@@ -15,14 +11,7 @@ import {
   UpstreamFetchError,
   ValidationFailureError,
   DiagnosticsError,
-} from "../lib/error-utils"
-import {
-  extractFilenameFromUrl,
-  getEmulationHeaders,
-  isArchiveExtension,
-  validateUrl,
-} from "../lib/server-utils"
-import { resolveSource } from "../lib/source-resolver"
+} from "./error-utils"
 import {
   assertByteFetchStatus,
   createExternalReadSignal,
@@ -30,9 +19,16 @@ import {
   getExternalReadError,
   MAX_INITIAL_READ_BYTES,
   readResponseBodyWithinLimit,
-  type MediaByteSource,
 } from "./remote-byte-source"
+import type { MediaByteSource } from "./remote-byte-source"
 import { safeMediaFetch } from "./safe-media-fetch.server"
+import {
+  extractFilenameFromUrl,
+  getEmulationHeaders,
+  isArchiveExtension,
+  validateUrl,
+} from "./server-utils"
+import { resolveSource } from "./source-resolver"
 
 export interface FetchDiagnostics {
   headRequestDurationMs: number
@@ -84,7 +80,7 @@ const resolveResponseFileSize = (response: Response): number | undefined => {
     const match = /\/(\d+)$/.exec(contentRange)
 
     if (match) {
-      return parseInt(match[1], 10)
+      return Number.parseInt(match[1], 10)
     }
   }
 
@@ -98,7 +94,7 @@ const resolveResponseFileSize = (response: Response): number | undefined => {
     return undefined
   }
 
-  return parseInt(contentLength, 10)
+  return Number.parseInt(contentLength, 10)
 }
 
 const isHtmlResponse = (response: Response) =>
@@ -150,8 +146,8 @@ const readStreamIntoBuffer = async (options: {
         signal: options.signal,
       })) ?? new Uint8Array(0)
     )
-  } catch (cause) {
-    throw getExternalReadError(cause, options.signal)
+  } catch (error) {
+    throw getExternalReadError(error, options.signal)
   }
 }
 
@@ -464,7 +460,8 @@ const createInitialResponseRead = async (options: {
 
   assertByteFetchStatus(response)
 
-  const reader = response.body?.getReader()
+  const body: ReadableStream<Uint8Array> | null = response.body
+  const reader = body?.getReader()
 
   if (!reader) {
     throw new UpstreamFetchError("Failed to retrieve response body stream.")

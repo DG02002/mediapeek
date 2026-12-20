@@ -1,5 +1,5 @@
-import { UpstreamFetchError } from "../lib/error-utils"
-import { validateUrl } from "../lib/server-utils"
+import { UpstreamFetchError } from "./error-utils"
+import { validateUrl } from "./server-utils"
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const MAX_REDIRECTS = 5
@@ -20,7 +20,8 @@ const getFetchError = (cause: unknown, signal?: AbortSignal) => {
       return new UpstreamFetchError("Media source request timed out.", cause)
     }
 
-    return signal.reason ?? cause
+    const reason: unknown = signal.reason
+    return reason ?? cause
   }
 
   return new UpstreamFetchError("Unable to retrieve media source.", cause)
@@ -39,8 +40,8 @@ const followSafeMediaRedirects = async (
       headers: options.headers,
       redirect: "manual",
     })
-  } catch (cause) {
-    throw getFetchError(cause, options.init.signal ?? undefined)
+  } catch (error) {
+    throw getFetchError(error, options.init.signal ?? undefined)
   }
 
   if (!REDIRECT_STATUSES.has(response.status)) {

@@ -306,7 +306,9 @@ class MediaInfo {
    * @returns Parsed JSON object
    */
   parseResultJson(resultString) {
-    const result = JSON.parse(resultString);
+    const result = JSON.parse(resultString, (_, value) =>
+      value && typeof value === "object" && Object.hasOwn(value, "#value") ? value["#value"] : value
+    );
     for (const track of result.media?.track ?? []) {
       for (const [key, value] of Object.entries(track)) {
         if (typeof value !== 'string') continue;

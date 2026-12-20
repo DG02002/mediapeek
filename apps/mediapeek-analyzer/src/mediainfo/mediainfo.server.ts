@@ -1,32 +1,23 @@
-import {
-  analysisOutputFormats,
-  type AnalysisOutputId,
-} from "@mediapeek/shared/analysis-output-formats"
+import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
+import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
 import {
   ARCHIVE_SIZING_WARNING,
   extractFirstFileFromArchive,
-  type ArchiveEntryInspection,
 } from "@mediapeek/shared/archive"
-import {
-  type FilenameSource,
-  getMediaInfoMetadataFilename,
-} from "@mediapeek/shared/filename"
-import { Schema } from "effect"
+import type { ArchiveEntryInspection } from "@mediapeek/shared/archive"
+import { getMediaInfoMetadataFilename } from "@mediapeek/shared/filename"
+import type { FilenameSource } from "@mediapeek/shared/filename"
 
 import {
   CpuBudgetExceededError,
   DiagnosticsError,
   isAnalyzerFailure,
-} from "../lib/error-utils"
-import {
-  MediaInfoResultSchema,
-  normalizeMediaInfo,
-  type JsonMediaInfo,
-  type MediaInfoTrack,
-} from "../lib/mediainfo-json"
-import { isArchiveExtension } from "../lib/server-utils"
-import { createMediaInfo, type MediaInfoInstance } from "../mediainfo"
+} from "../fetch/error-utils"
+import { isArchiveExtension } from "../fetch/server-utils"
+import { createMediaInfo } from "./index"
+import type { MediaInfoInstance } from "./index"
+import type { JsonMediaInfo, MediaInfoTrack } from "./mediainfo-json"
 
 export const DEFAULT_ANALYSIS_CPU_BUDGET_MS = 25_000
 
@@ -65,7 +56,7 @@ export interface AnalyzeMediaBufferOptions {
   fileSize?: number
   filename: string
   filenameSource?: FilenameSource
-  requestedFormats?: readonly AnalysisOutputId[]
+  requestedFormats?: ReadonlyArray<AnalysisOutputId>
   cpuBudgetMs?: number
   archiveEntry?: ArchiveEntryInspection
   remoteReadChunk?: ReadChunk
@@ -106,8 +97,8 @@ const unsupportedAnalysisOutput = (format: never): never => {
 }
 
 const selectFormats = (
-  requestedFormats?: readonly AnalysisOutputId[]
-): FormatRequest[] =>
+  requestedFormats?: ReadonlyArray<AnalysisOutputId>
+): Array<FormatRequest> =>
   analysisOutputFormats.parse(requestedFormats).map((key) => ({
     key,
     type: resolveFormatType(key),
@@ -151,7 +142,10 @@ const createReadChunk =
       : readLocalChunk(options.fileBuffer, size, offset)
   }
 
-const findTextFilenameInsertIndex = (lines: string[], generalIndex: number) => {
+const findTextFilenameInsertIndex = (
+  lines: Array<string>,
+  generalIndex: number
+) => {
   for (let index = generalIndex + 1; index < lines.length; index += 1) {
     if (lines[index].trim().startsWith("Unique ID")) {
       return index + 1
@@ -228,12 +222,10 @@ const processObjectResult = (options: {
   state: FormatState
 }) => {
   try {
-    const normalizedResult = normalizeMediaInfo(options.resultData)
-
-    const json = Schema.decodeUnknownSync(MediaInfoResultSchema)(
-      normalizedResult
-    )
-
+    const json = options.resultData
+    if (typeof json === "string") {
+      throw new Error("Expected a MediaInfo object.")
+    }
     if (!json.media?.track) {
       return JSON.stringify(json)
     }
@@ -389,7 +381,7 @@ const renderFormatResult = (
 
 const generateFormatsSequentially = async (parameters: {
   index: number
-  formats: FormatRequest[]
+  formats: Array<FormatRequest>
   infoInstance: MediaInfoInstance
   options: {
     fileSize: number
@@ -402,7 +394,7 @@ const generateFormatsSequentially = async (parameters: {
   }
   state: FormatState
 }): Promise<void> => {
-  const format = parameters.formats[parameters.index]
+  const format = parameters.formats.at(parameters.index)
 
   if (!format) {
     return
@@ -439,7 +431,7 @@ const generateFormatsSequentially = async (parameters: {
 // A checked-out instance is never visible to another request. Keep only one warm heap.
 let idleInstance: MediaInfoInstance | undefined
 const runMediaInfo = async (
-  formats: FormatRequest[],
+  formats: Array<FormatRequest>,
   options: {
     fileSize: number
     readChunk: ReadChunk
@@ -456,7 +448,9 @@ const runMediaInfo = async (
   const factoryStart = performance.now()
   const shared = options.dependencies === defaultMediaInfoAnalysisDependencies
   const available = shared ? idleInstance : undefined
-  if (shared) idleInstance = undefined
+  if (shared) {
+    idleInstance = undefined
+  }
   const infoInstance =
     available ?? (await options.dependencies.createMediaInfo())
   let reusable = false
@@ -488,8 +482,11 @@ const runMediaInfo = async (
       Object.keys(state.diagnostics.formatErrors).length === 0 &&
       !state.diagnostics.objectProcessError
   } finally {
-    if (reusable && !idleInstance) idleInstance = infoInstance
-    else infoInstance.close()
+    if (reusable && !idleInstance) {
+      idleInstance = infoInstance
+    } else {
+      infoInstance.close()
+    }
   }
 }
 
@@ -564,8 +561,9 @@ export async function analyzeMediaBuffer({
       state
     )
   } catch (error) {
-    if (timeout.aborted && signal.reason === timeout.reason)
+    if (timeout.aborted && signal.reason === timeout.reason) {
       throw new CpuBudgetExceededError("Media analysis timed out.", error)
+    }
     signal.throwIfAborted()
 
     state.diagnostics.wasmLoadError =
