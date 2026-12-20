@@ -325,10 +325,26 @@ it("propagates caller cancellation to an in-flight range", async () => {
 })
 
 it("matches a byte array across prefix and random seek reads", async () => {
+  const read = fc
+    .tuple(fc.nat(300), fc.nat(300))
+    .map(
+      ([size, offset]): fc.AsyncCommand<
+        Uint8Array,
+        ReturnType<typeof createRemoteByteSource>
+      > => ({
+        check: () => true,
+        toString: () => "read " + String(size) + " at " + String(offset),
+        async run(bytes, source) {
+          expect(await source.readChunk(size, offset)).toEqual(
+            bytes.slice(offset, offset + size)
+          )
+        },
+      })
+    )
   await fc.assert(
     fc.asyncProperty(
       fc.uint8Array({ minLength: 2, maxLength: 256 }),
-      fc.array(fc.tuple(fc.nat(300), fc.nat(300))),
+      fc.commands([read], { maxCommands: 30 }),
       async (bytes, reads) => {
         const source = createRemoteByteSource(
           {
@@ -342,11 +358,7 @@ it("matches a byte array across prefix and random seek reads", async () => {
               new Response(bytes.slice(1), { status: 206 }),
           }
         )
-        for (const [size, offset] of reads) {
-          expect(await source.readChunk(size, offset)).toEqual(
-            bytes.slice(offset, offset + size)
-          )
-        }
+        await fc.asyncModelRun(() => ({ model: bytes, real: source }), reads)
       }
     ),
     { seed: 24 }

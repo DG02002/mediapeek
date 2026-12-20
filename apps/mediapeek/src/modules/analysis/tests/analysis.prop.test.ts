@@ -258,3 +258,59 @@ it("merges concurrent lazy outputs and caches empty values in either completion 
     )
   )
 })
+
+it("preserves queue membership through arbitrary removals and effect replays", () => {
+  type Model = { urls: Array<string> }
+  type Queue = ReturnType<typeof createAnalysisQueue>
+  const command = fc
+    .tuple(fc.constantFrom("add", "remove", "remount"), fc.nat(4))
+    .map(([action, id]): fc.Command<Model, Queue> => {
+      const target = url + String(id)
+      return {
+        check: () => true,
+        toString: () => action + " " + target,
+        run(model, queue) {
+          if (action === "add") {
+            queue.add(target)
+            if (!model.urls.includes(target)) {
+              model.urls.push(target)
+            }
+          } else if (action === "remove") {
+            const item = queue
+              .getSnapshot()
+              .items.find((value) => value.url === target)
+            if (item) {
+              queue.remove(item.id)
+            }
+            model.urls = model.urls.filter((value) => value !== target)
+          } else {
+            queue.dispose()
+            queue.activate()
+          }
+          const { items, activeItemId } = queue.getSnapshot()
+          expect(items.map((item) => item.url)).toEqual(model.urls)
+          expect(
+            items
+              .filter((item) => item.status === "analyzing")
+              .map((item) => item.id)
+          ).toEqual(activeItemId ? [activeItemId] : [])
+        },
+      }
+    })
+  fc.assert(
+    fc.property(fc.commands([command], { maxCommands: 25 }), (commands) => {
+      const pending = Promise.withResolvers<typeof initialAnalysis>()
+      const queue = createAnalysisQueue({
+        ...createBrowserAnalysisSession(),
+        analyze: () => pending.promise,
+      })
+      queue.activate()
+      try {
+        fc.modelRun(() => ({ model: { urls: [] }, real: queue }), commands)
+      } finally {
+        queue.dispose()
+        pending.resolve(initialAnalysis)
+      }
+    })
+  )
+})
