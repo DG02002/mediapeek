@@ -21,6 +21,8 @@ const local = developmentLimiter()
 const headers = {
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
+  "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()",
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
   "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",

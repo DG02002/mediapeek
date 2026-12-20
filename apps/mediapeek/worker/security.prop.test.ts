@@ -32,6 +32,8 @@ it("fails closed and keeps arbitrary upstream errors out of responses", async ()
         })
         expect(failed.status).toBe(500)
         expect(await failed.text()).not.toContain("secret-")
+        expect(failed.headers.get("strict-transport-security")).toContain("max-age=31536000")
+        expect(failed.headers.get("permissions-policy")).toContain("geolocation=()")
         expect(failed.headers.get("x-content-type-options")).toBe("nosniff")
       }),
       { seed: 21, numRuns: 25 }
