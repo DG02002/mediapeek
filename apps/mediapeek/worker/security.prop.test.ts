@@ -56,6 +56,6 @@ it("bounds development buckets on insertion and enforces each window", async () 
       }
       expect((await limiter.limit({ key: keys[0] })).success).toBe(true)
     }),
-    { numRuns: 10 }
+    { seed: 73, numRuns: 10 }
   )
 })

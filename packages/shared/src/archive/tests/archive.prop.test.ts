@@ -310,3 +310,18 @@ it("preserves the archive member while cleaning control characters from its disp
   const { header } = createLocalZipEntry({ name: "test\nvideo.mkv", compressedSize: 0, uncompressedSize: 0 })
   expect(inspectArchiveEntry(header)?.name).toBe("test_video.mkv")
 })
+
+it("does not mistake arbitrary payloads for archives", () => {
+  fc.assert(
+    fc.property(fc.uint8Array({ maxLength: 1024 }), (bytes) => {
+      const entry = inspectArchiveEntry(bytes)
+      if (entry) {
+        expect(entry.name).not.toMatch(/\p{Cc}/u)
+        expect(entry.archiveKind === "zip" ? Array.from(bytes.slice(0, 4)) : Array.from(bytes.slice(257, 262))).toEqual(
+          entry.archiveKind === "zip" ? [80, 75, 3, 4] : [117, 115, 116, 97, 114]
+        )
+      }
+    }),
+    { seed: 246 }
+  )
+})

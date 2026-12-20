@@ -20,3 +20,18 @@ it("requires separate AD and CC tokens and a positive width for SD", () => {
     expect(getMediaBadges({ videoTracks: [{ Width }], audioTracks: [], textTracks: [] })).not.toContain("sd")
   }
 })
+
+it("keeps both HDR and Dolby Vision without duplicate badges", () => {
+  fc.assert(
+    fc.property(fc.array(fc.integer({ min: 1, max: 8000 }), { minLength: 1, maxLength: 8 }), (widths) => {
+      const badges = getMediaBadges({
+        videoTracks: widths.map((Width) => ({ Width, HDR_Format: "Dolby Vision", HDR_Format_Compatibility: "HDR10" })),
+        audioTracks: [],
+        textTracks: [],
+      })
+      expect(badges).toEqual(expect.arrayContaining(["hdr", "dolby-vision"]))
+      expect(new Set(badges).size).toBe(badges.length)
+    }),
+    { seed: 45 }
+  )
+})

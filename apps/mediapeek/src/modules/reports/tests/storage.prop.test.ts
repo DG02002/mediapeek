@@ -29,7 +29,8 @@ it("retains every output across reload and publishes writes without loading flas
         expect(store.getSnapshot().reports).toEqual([])
         await store.list()
         expect(store.getSnapshot().reports).toEqual([])
-      })
+      }),
+      { seed: 1019 }
     )
     expect(loading).not.toContain(true)
   } finally {
@@ -252,4 +253,28 @@ it("rejects a PrivateBin failure even when an id is present", async () => {
   } finally {
     mock.mockRestore()
   }
+})
+
+it("keeps nested values and track extras and cleans titles idempotently", () => {
+  fc.assert(
+    fc.property(
+      fc.string(),
+      fc.dictionary(fc.string(), fc.jsonValue()),
+      fc.integer({ min: 1, max: 6 }),
+      (title, extra, depth) => {
+        let format: unknown = "HEVC"
+        for (let i = 0; i < depth; i++) format = { "#value": format }
+        const json = JSON.stringify({ media: { track: [{ "@type": "Video", Format: format, extra }] } })
+        expect(parseMediaReport({ json, sourceUrl: "" })).toMatchObject({
+          ok: true,
+          report: { videos: [{ formatName: "HEVC" }] },
+        })
+        for (const clean of [cleanAudioTrackTitle, cleanSubtitleTrackTitle]) {
+          const once = clean(title, {}, "English")
+          expect(clean(once, {}, "English")).toBe(once)
+        }
+      }
+    ),
+    { seed: 24, numRuns: 300 }
+  )
 })

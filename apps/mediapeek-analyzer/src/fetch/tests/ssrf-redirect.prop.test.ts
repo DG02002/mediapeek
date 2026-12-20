@@ -239,6 +239,7 @@ it("bounds redirect chains and cancels each intermediate response", async () => 
       } finally {
         mock.mockRestore()
       }
-    })
+    }),
+    { seed: 7909 }
   )
 })

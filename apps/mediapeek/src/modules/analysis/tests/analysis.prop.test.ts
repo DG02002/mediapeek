@@ -46,7 +46,8 @@ it("preserves progress, warnings and unicode outputs across arbitrary stream bou
         url,
         progress: { title: progress.title, message: progress.message },
       })
-    })
+    }),
+    { seed: 1447 }
   )
 })
 it.each(["{", "{}", JSON.stringify(progress), [terminal, terminal].map((value) => JSON.stringify(value)).join("\n")])(
@@ -199,7 +200,8 @@ it("merges concurrent lazy outputs and caches empty values in either completion 
         fetchSpy.mockRestore()
         session.dispose()
       }
-    })
+    }),
+    { seed: 7103 }
   )
 })
 
@@ -248,6 +250,7 @@ it("preserves queue membership through arbitrary removals and effect replays", (
         queue.dispose()
         pending.resolve(initialAnalysis)
       }
-    })
+    }),
+    { seed: 9591 }
   )
 })
