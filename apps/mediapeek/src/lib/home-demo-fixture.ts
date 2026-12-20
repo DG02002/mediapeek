@@ -1,18 +1,6 @@
 import type { MediaInfoJSON } from "~/types/media"
 
-interface DemoHighlight {
-  label: string
-  value: string
-}
-
-export interface HomeDemoFixture {
-  sourceUrl: string
-  inspectedAt: string
-  highlights: Array<DemoHighlight>
-  results: { object: MediaInfoJSON; json: string; text: string }
-}
-
-const sampleObjectResult: MediaInfoJSON = {
+const sampleObjectResult = {
   media: {
     track: [
       {
@@ -46,8 +34,8 @@ const sampleObjectResult: MediaInfoJSON = {
       { "@type": "Text", Format: "utf8", Language: "English", Title: "CC" },
     ],
   },
-  creatingLibrary: { name: "MediaInfoLib", version: "24.12", url: "https://mediaarea.net/MediaInfo" },
-}
+  creatingLibrary: { name: "MediaInfoLib", version: "26.10", url: "https://mediaarea.net/MediaInfo" },
+} satisfies MediaInfoJSON
 
 const sampleTextResult = [
   "General",
@@ -68,15 +56,29 @@ const sampleTextResult = [
   "Channels                                 : 6 channels",
   "Sampling rate                            : 48.0 kHz",
 ].join("\n")
-export const homeDemoFixture: HomeDemoFixture = {
+const tracks = sampleObjectResult.media.track.map((track) => {
+  const fields = Object.entries(track).filter(([name]) => name !== "@type")
+  return {
+    xml:
+      '<track type="' +
+      track["@type"] +
+      '">' +
+      fields.map(([name, value]) => "<" + name + ">" + String(value) + "</" + name + ">").join("") +
+      "</track>",
+    html:
+      "<h2>" +
+      track["@type"] +
+      "</h2><dl>" +
+      fields.map(([name, value]) => "<dt>" + name + "</dt><dd>" + String(value) + "</dd>").join("") +
+      "</dl>",
+  }
+})
+export const homeDemoFixture = {
   sourceUrl: "https://cdn.example.com/public/media/MediaPeek-Demo-Pack.zip#Demo-Showcase-Clip.mkv",
-  inspectedAt: "2026-02-15T13:30:00Z",
-  highlights: [
-    { label: "Container", value: "Matroska" },
-    { label: "Resolution", value: "3840 x 2160 (4K)" },
-    { label: "HDR", value: "Dolby Vision + HDR10" },
-    { label: "Audio", value: "Dolby Atmos (E-AC-3 JOC)" },
-    { label: "Duration", value: "2 min 14 s" },
-  ],
-  results: { object: sampleObjectResult, json: JSON.stringify(sampleObjectResult, null, 2), text: sampleTextResult },
+  results: {
+    json: JSON.stringify(sampleObjectResult, null, 2),
+    text: sampleTextResult,
+    xml: "<MediaInfo><media>" + tracks.map((track) => track.xml).join("") + "</media></MediaInfo>",
+    html: "<!doctype html><html><body>" + tracks.map((track) => track.html).join("") + "</body></html>",
+  },
 }

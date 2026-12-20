@@ -12,6 +12,7 @@ import { useMediaActions } from "~/modules/share/use-media-actions"
 import type { MediaPngExportTheme } from "./media-export"
 
 interface OptionsMenuProps {
+  stored: boolean
   data: Partial<Record<string, string>>
   url: string
   filename: string
@@ -44,6 +45,7 @@ const copyShareLinkToClipboard = async (url: string) => {
 }
 
 export function OptionsMenu({
+  stored,
   data,
   url,
   filename,
@@ -58,6 +60,7 @@ export function OptionsMenu({
   isExportingPng,
 }: OptionsMenuProps) {
   const { handleCopy, getShareUrl } = useMediaActions({ data, url, session, requestTurnstileToken })
+  const available = stored ? formats.filter(({ id }) => data[id] !== undefined) : formats
   const [open, setOpen] = useState(false)
   const [link, setLink] = useState<{ url: string; label: string } | null>(null)
   const [sharing, setSharing] = useState(false)
@@ -155,7 +158,7 @@ export function OptionsMenu({
                 </Button>
               ))}
             </div>
-            {formats.map(({ id, label }) => (
+            {available.map(({ id, label }) => (
               <div key={id} className="grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
@@ -171,6 +174,7 @@ export function OptionsMenu({
                 </Button>
               </div>
             ))}
+            {stored && available.length < formats.length && <p>Only formats saved with this report are available.</p>}
             {sharing && <p role="status">Encrypting and uploading…</p>}
           </>
         )}

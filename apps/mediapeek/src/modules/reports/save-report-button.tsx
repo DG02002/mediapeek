@@ -2,6 +2,7 @@ import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { useState } from "react"
 
 import { Button } from "~/components/controls"
+import { toast } from "~/components/notifications"
 import type { AnalysisResult, AnalysisSession } from "~/modules/analysis/analysis-session"
 import { parseMediaReport } from "~/modules/reports/media-report"
 import { reportStorageStore } from "~/modules/reports/report-storage"
@@ -42,7 +43,7 @@ export function SaveReportButton({ analysis, session, requestTurnstileToken, onS
         analysis.warnings ? { ...reportInput, warnings: [...analysis.warnings] } : reportInput
       )
       onSaved?.(report)
-      setMessage(
+      toast.success(
         textUnavailable ? "Saved to your reports. The text output could not be added." : "Saved to your reports."
       )
     } catch (error) {

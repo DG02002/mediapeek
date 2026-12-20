@@ -24,21 +24,21 @@ interface MediaViewProps {
   warnings?: ReadonlyArray<AnalyzeWarningCode>
   session?: AnalysisSession
   requestTurnstileToken?: () => Promise<string | null>
-  allowLazyTextOutput?: boolean
+  stored?: boolean
 }
 
 function TextOutput({
   session,
   requestTurnstileToken,
   data,
-  allowLazyTextOutput = true,
+  stored = false,
 }: MediaViewProps & { session: Pick<AnalysisSession, "output"> }) {
   const [error, setError] = useState<string>()
   const [text, setText] = useState<string>()
   const [full, setFull] = useState(false)
   const output = data.text ?? text
   useEffect(() => {
-    if (!allowLazyTextOutput || output !== undefined || error !== undefined) return
+    if (stored || output !== undefined || error !== undefined) return
     const lifetime = new AbortController()
     void session.output("text", requestTurnstileToken).then(
       (value) => {
@@ -53,7 +53,7 @@ function TextOutput({
       }
     )
     return () => lifetime.abort()
-  }, [session, requestTurnstileToken, allowLazyTextOutput, output, error])
+  }, [session, requestTurnstileToken, stored, output, error])
   useEffect(() => {
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -86,7 +86,7 @@ function TextOutput({
             Retry
           </Button>
         </div>
-      ) : output === undefined && allowLazyTextOutput ? (
+      ) : output === undefined && !stored ? (
         <div role="status" aria-label="Loading text" className="space-y-3 p-4">
           {[1, 2, 3, 4, 5].map((line) => (
             <Skeleton key={line} className="h-4 w-3/4" />
@@ -99,7 +99,7 @@ function TextOutput({
             full ? "viewport-panel" : "viewport-limit sm:max-w-none"
           )}
         >
-          {output || "No text data available."}
+          {output ?? "No text data available."}
         </pre>
       )}
     </div>
@@ -157,6 +157,7 @@ export function MediaView(props: MediaViewProps) {
           setIsTextView={(value) => startNativeViewTransition(() => setText(value))}
           showOriginalTitles={showOriginalTitles}
           setShowOriginalTitles={(value) => startNativeViewTransition(() => setOriginal(value))}
+          stored={props.stored === true}
           data={data}
           session={session}
           requestTurnstileToken={requestTurnstileToken}

@@ -17,8 +17,8 @@ export function Header({ className, sticky = true }: HeaderProps) {
         className
       )}
     >
-      <div className="flex h-14 w-full items-center gap-3 px-6 md:h-16 md:px-8 lg:px-10 xl:px-14">
-        <Link to="/" viewTransition className="flex min-w-0 items-center gap-3 no-underline">
+      <div className="flex h-14 w-full items-center gap-2 px-3 sm:gap-3 sm:px-6 md:h-16 md:px-8 lg:px-10 xl:px-14">
+        <Link to="/" viewTransition className="flex min-w-0 items-center gap-2 sm:gap-3 no-underline">
           <div className="relative h-10 w-10 shrink-0">
             <img
               src="/badges/icon-light.webp"
@@ -32,7 +32,7 @@ export function Header({ className, sticky = true }: HeaderProps) {
             />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-lg font-semibold tracking-tight">MediaPeek</p>
+            <p className="truncate text-base sm:text-lg font-semibold tracking-tight">MediaPeek</p>
           </div>
         </Link>
         <div className="ml-auto flex items-center gap-2">

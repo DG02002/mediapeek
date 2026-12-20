@@ -2,6 +2,8 @@ import { render, screen, fireEvent } from "@testing-library/react"
 import { renderHook } from "@testing-library/react"
 import { it, expect, vi } from "vitest"
 
+import { MediaView } from "~/components/media-view"
+import { homeDemoFixture } from "~/lib/home-demo-fixture"
 import { uploadToPrivateBin } from "~/modules/share/privatebin"
 import { useMediaActions } from "~/modules/share/use-media-actions"
 
@@ -47,4 +49,29 @@ it("scopes a share link to one report even when URLs match", async () => {
   rerender({ session: { output: async () => "" } })
   expect(await share()).toBe("second")
   expect(upload).toHaveBeenCalledTimes(2)
+})
+
+it("offers only saved formats and renders an empty text result without fetching", () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch")
+  const dialog = HTMLDialogElement.prototype
+  const original = { showModal: dialog.showModal, close: dialog.close }
+  Object.assign(dialog, { showModal: vi.fn(), close: vi.fn() })
+  try {
+    const { container, unmount } = render(
+      <MediaView stored url={homeDemoFixture.sourceUrl} data={{ json: homeDemoFixture.results.json, text: "" }} />
+    )
+    fireEvent.click(screen.getByLabelText("Options"))
+    expect(screen.queryByText("Copy XML")).toBeNull()
+    expect(screen.getByText("Copy Text")).toBeEnabled()
+    fireEvent.click(screen.getByLabelText("View as Text"))
+    expect(container.querySelector("pre")).toBeEmptyDOMElement()
+    expect(fetchSpy).not.toHaveBeenCalled()
+    unmount()
+  } finally {
+    for (const key of ["showModal", "close"] as const) {
+      if (typeof original[key] === "function") Object.assign(dialog, { [key]: original[key] })
+      else Reflect.deleteProperty(dialog, key)
+    }
+    fetchSpy.mockRestore()
+  }
 })

@@ -1,6 +1,7 @@
 import { FileZipIcon, FlashIcon, KeyframesMultipleIcon, SecurityLockIcon } from "@hugeicons/core-free-icons"
 import { MEDIA_CONSTANTS } from "@mediapeek/shared/media"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { lazy, Suspense } from "react"
 
 import { buttonVariants } from "~/components/controls"
 import { Footer } from "~/components/footer"
@@ -78,16 +79,9 @@ const capabilityIcons = {
   "encrypted-sharing": SecurityLockIcon,
 } satisfies Record<CapabilityId, typeof FlashIcon>
 
+const DemoReport = lazy(() => import("~/components/demo-report"))
+
 function HomePage() {
-  const previewEmbed = (
-    <iframe
-      src="/preview"
-      title="MediaPeek Preview"
-      className="h-230 w-full bg-transparent"
-      loading="lazy"
-      sandbox="allow-scripts"
-    />
-  )
   return (
     <div className="flex min-h-screen flex-col font-sans">
       <Header />
@@ -121,7 +115,14 @@ function HomePage() {
         </section>
         <section className="w-full px-6 pt-0 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
           <div className="soft-gradient isolate overflow-hidden rounded-3xl border p-2 raised sm:p-3">
-            <div className="bg-background overflow-hidden rounded-2xl border">{previewEmbed}</div>
+            <section
+              aria-label="MediaPeek Preview"
+              className="bg-background h-230 overflow-auto rounded-2xl border p-4 sm:px-8"
+            >
+              <Suspense fallback={null}>
+                <DemoReport />
+              </Suspense>
+            </section>
           </div>
         </section>
         <section className="w-full px-6 pb-16 md:px-8 md:pb-24 lg:px-10 xl:px-14">

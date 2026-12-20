@@ -22,7 +22,7 @@ export function StoredReportView({ report }: { report: StoredReport }) {
       url={report.sourceUrl}
       warnings={report.warnings}
       session={session}
-      allowLazyTextOutput={false}
+      stored
     />
   )
 }
