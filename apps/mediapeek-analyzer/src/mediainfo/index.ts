@@ -1,7 +1,7 @@
 import { Schema } from "effect"
 
-import { mediaInfoFactory } from "../lib/mediainfo-bundle.js"
 import type { JsonMediaInfo } from "../lib/mediainfo-json"
+import { mediaInfoFactory } from "./lib/mediainfo-bundle.js"
 
 type MediaInfoOptions = Awaited<ReturnType<typeof mediaInfoFactory>>["options"]
 
@@ -20,7 +20,7 @@ export interface MediaInfoInstance {
 
 export const createMediaInfo = async (): Promise<MediaInfoInstance> => {
   const wasmLoadStart = performance.now()
-  const { default: wasmModule } = await import("./MediaInfoModule.wasm")
+  const { default: wasmModule } = await import("./lib/MediaInfoModule.wasm")
   const wasmLoadTimeMs = Math.round(performance.now() - wasmLoadStart)
 
   const factoryCreateStart = performance.now()

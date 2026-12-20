@@ -1,6 +1,4 @@
-// MediaPeek vendored copy of mediainfo.js v0.3.8 esm-bundle.
-// Cloudflare patches pass the imported WebAssembly.Module through the factory
-// and instantiate it directly, avoiding runtime WebAssembly compilation.
+// mediainfo.js 0.3.9 with precompiled WASM and in-place numeric conversion.
 function isError(error) {
   return error !== null && typeof error === 'object' && Object.prototype.hasOwnProperty.call(error, 'message');
 }
@@ -18,6 +16,14 @@ const FLOAT_FIELDS = ['Active_DisplayAspectRatio', 'BitRate_Encoded', 'BitRate_M
  * instead of re-initializing the parser. The native file reader uses it for every seek.
  */
 const POSITION_ONLY = -1;
+
+/**
+ * Status bits for `Open_Buffer_Continue()`.
+ * Bit 0: container format recognized.
+ * Bit 3: parser finished.
+ */
+const STATUS_IS_ACCEPTED = 0x01;
+const STATUS_IS_FINISHED = 0x08;
 const DEFAULT_OPTIONS = {
   coverData: false,
   chunkSize: 256 * 1024,
@@ -36,6 +42,9 @@ class MediaInfo {
   mediainfoModule;
   ptr;
   isAnalyzing = false;
+
+  /** True if container format is recognized. */
+  isFormatAccepted = false;
 
   /** @group General Use */
   options;
@@ -95,11 +104,7 @@ class MediaInfo {
       try {
         this.openBufferFinalize();
         const result = this.inform();
-        if (this.options.format === 'object') {
-          callback(this.parseResultJson(result));
-        } else {
-          callback(result);
-        }
+        callback(this.options.format === 'object' ? this.parseResultJson(result) : result);
       } finally {
         this.isAnalyzing = false;
       }
@@ -140,9 +145,9 @@ class MediaInfo {
           // the walk FLV does backwards from end of file to find them (issue #164). Only a parser
           // that already reported "finished" needs the full re-init, to get that flag cleared
           // (issue #188).
-          // Known limit: when one readChunk() call delivers the whole file, MediaInfoLib raises the
-          // walk seek together with "finished", so the re-init is unavoidable and resets the walk -
-          // handing the parser smaller pieces internally is what would be needed to cover it.
+          // Known limit: if format is only recognized from the whole file, MediaInfoLib
+          // triggers the seek and "finished" together, making re-init unavoidable.
+          // nextReadSize() avoids this for header-recognized formats.
           this.openBufferInit(isFinished ? fileSize : POSITION_ONLY, seekTo);
           return true;
         }
@@ -150,12 +155,30 @@ class MediaInfo {
         offset += data.length;
         return offset < fileSize && !isFinished;
       };
+
+      /**
+       * Number of bytes to request for the read at `offset`.
+       *
+       * MediaInfoLib ends format detection when a read reaches EOF. If the whole file is read,
+       * it may hand the container to a parser that already finished. Re-initializing
+       * that parser later can cause duplicate header values (issue #190) or missing fields
+       * if no seek is possible (e.g. MPEG-TS).
+       *
+       * Halving the read during detection prevents premature EOF, mimicking a streaming
+       * reader. Truncating the tail (all but the last byte) is avoided as some parsers
+       * (e.g. Matroska) stop analysis upon detecting a truncated container.
+       */
+      const nextReadSize = () => {
+        const remaining = fileSize - offset;
+        const size = Math.min(this.options.chunkSize, remaining);
+        const shouldStopBeforeEndOfFile = !this.isFormatAccepted && size > 1 && size === remaining;
+        return shouldStopBeforeEndOfFile ? Math.ceil(size / 2) : size;
+      };
       try {
         this.openBufferInit(fileSize, offset);
         for (;;) {
-          // await (also for synchronous readers) keeps this iterative, a mutual recursion with
-          // shouldReadMore() would add a stack frame per chunk
-          const data = await readChunk(Math.min(this.options.chunkSize, fileSize - offset), offset);
+          // await keeps this iterative; mutual recursion with shouldReadMore() would add stack frames per chunk.
+          const data = await readChunk(nextReadSize(), offset);
           if (!shouldReadMore(data)) {
             break;
           }
@@ -194,6 +217,7 @@ class MediaInfo {
     if (this.ptr) {
       this.mediainfoModule._mi_delete(this.ptr);
     }
+    this.isFormatAccepted = false;
     this.ptr = this.instantiateModuleInstance();
   }
 
@@ -226,8 +250,10 @@ class MediaInfo {
     this.mediainfoModule.HEAPU8.set(data, dataPtr);
     const result = this.mediainfoModule._mi_open_buffer_continue(this.ptr, dataPtr, size);
     this.mediainfoModule._free(dataPtr);
-    // Bit 3 set (0x08) means processing is complete
-    return !!(result & 0x08);
+    if (result & STATUS_IS_ACCEPTED) {
+      this.isFormatAccepted = true;
+    }
+    return !!(result & STATUS_IS_FINISHED);
   }
 
   /**
@@ -280,46 +306,13 @@ class MediaInfo {
    * @returns Parsed JSON object
    */
   parseResultJson(resultString) {
-    const intFields = INT_FIELDS;
-    const floatFields = FLOAT_FIELDS;
-
-    // Parse JSON
     const result = JSON.parse(resultString);
-    if (result.media) {
-      const newMedia = {
-        ...result.media,
-        track: []
-      };
-      if (Array.isArray(result.media.track)) {
-        for (const track of result.media.track) {
-          let newTrack = {
-            '@type': track['@type']
-          };
-          for (const [key, val] of Object.entries(track)) {
-            if (typeof val === 'string' && intFields.includes(key)) {
-              newTrack = {
-                ...newTrack,
-                [key]: Number.parseInt(val, 10)
-              };
-            } else if (typeof val === 'string' && floatFields.includes(key)) {
-              newTrack = {
-                ...newTrack,
-                [key]: Number.parseFloat(val)
-              };
-            } else {
-              newTrack = {
-                ...newTrack,
-                [key]: val
-              };
-            }
-          }
-          newMedia.track.push(newTrack);
-        }
+    for (const track of result.media?.track ?? []) {
+      for (const [key, value] of Object.entries(track)) {
+        if (typeof value !== 'string') continue;
+        if (INT_FIELDS.includes(key)) track[key] = Number.parseInt(value, 10);
+        else if (FLOAT_FIELDS.includes(key)) track[key] = Number.parseFloat(value);
       }
-      return {
-        ...result,
-        media: newMedia
-      };
     }
     return result;
   }
@@ -344,16 +337,13 @@ class MediaInfo {
 
 async function Module(moduleArg = {}) {
   var Module = moduleArg;
-  var thisProgram = './this.program';
   var quit_ = (status, toThrow) => {
     throw toThrow
   };
   var _scriptName = import.meta.url;
   var scriptDirectory = '';
   function locateFile(path) {
-    if (Module['locateFile']) {
-      return Module['locateFile'](path, scriptDirectory)
-    }
+    if (Module['locateFile']) return Module['locateFile'](path, scriptDirectory)
     return scriptDirectory + path
   }
   var readAsync;
@@ -361,19 +351,14 @@ async function Module(moduleArg = {}) {
     try {
       scriptDirectory = new URL('.', _scriptName).href;
     } catch {}
-    {
-      readAsync = async (url) => {
-        var response = await fetch(url, { credentials: 'same-origin' });
-        if (response.ok) {
-          return response.arrayBuffer()
-        }
-        throw new Error(response.status + ' : ' + response.url)
-      };
-    }
+    readAsync = async (url) => {
+      var response = await fetch(url, { credentials: 'same-origin' });
+      if (response.ok) return response.arrayBuffer()
+      throw new Error(response.status + ' : ' + response.url)
+    };
   }
   var out = console.log.bind(console);
   var err = console.error.bind(console);
-  var wasmBinary;
   var ABORT = false;
   var EXITSTATUS;
   function getMemoryBuffer() {
@@ -396,26 +381,20 @@ async function Module(moduleArg = {}) {
     err(what);
     ABORT = true;
     what += '. Build with -sASSERTIONS for more info.';
-    var e = new WebAssembly.RuntimeError(what);
-    throw e
+    throw new WebAssembly.RuntimeError(what)
   }
   var wasmBinaryFile;
   function findWasmBinary() {
-    if (Module['locateFile']) {
-      return locateFile('MediaInfoModule.wasm')
-    }
+    if (Module['locateFile']) return locateFile('MediaInfoModule.wasm')
     return new URL('MediaInfoModule.wasm', import.meta.url).href
   }
   function getBinarySync(file) {
     throw 'both async and sync fetching of the wasm failed'
   }
   async function getWasmBinary(binaryFile) {
-    {
-      try {
-        var response = await readAsync(binaryFile);
-        return new Uint8Array(response)
+    try {
+        return await readAsync(binaryFile)
       } catch {}
-    }
     return getBinarySync()
   }
   async function instantiateArrayBuffer(binaryFile, imports) {
@@ -429,18 +408,7 @@ async function Module(moduleArg = {}) {
     }
   }
   async function instantiateAsync(binary, binaryFile, imports) {
-    // Use the pre-compiled module imported by Vite for Cloudflare Workers.
-    if (Module['wasmModule']) {
-      try {
-        var instance = await WebAssembly.instantiate(Module['wasmModule'], imports);
-        return { instance: instance, module: Module['wasmModule'] };
-      } catch (reason) {
-        err(`wasm instantiation failed: ${reason}`);
-        abort(reason);
-      }
-    }
-    {
-      try {
+    try {
         var response = fetch(binaryFile, { credentials: 'same-origin' });
         var instantiationResult = await WebAssembly.instantiateStreaming(response, imports);
         return instantiationResult
@@ -448,28 +416,11 @@ async function Module(moduleArg = {}) {
         err(`wasm streaming compile failed: ${reason}`);
         err('falling back to ArrayBuffer instantiation');
       }
-    }
     return instantiateArrayBuffer(binaryFile, imports)
   }
   function getWasmImports() {
     var imports = { a: wasmImports };
     return imports
-  }
-  async function createWasm() {
-    function receiveInstance(instance) {
-      wasmExports = instance.exports;
-      assignWasmExports(wasmExports);
-      updateMemoryViews();
-      return wasmExports
-    }
-    function receiveInstantiationResult(result) {
-      return receiveInstance(result['instance'])
-    }
-    var info = getWasmImports();
-    wasmBinaryFile ??= findWasmBinary();
-    var result = await instantiateAsync(wasmBinary, wasmBinaryFile, info);
-    var exports = receiveInstantiationResult(result);
-    return exports
   }
   class ExitStatus {
     name = 'ExitStatus'
@@ -479,67 +430,30 @@ async function Module(moduleArg = {}) {
     }
   }
   var HEAP8;
-  var __abort_js = () => abort('');
-  var __emscripten_runtime_keepalive_clear = () => {
-  };
-  var INT53_MAX = 9007199254740992;
-  var INT53_MIN = -9007199254740992;
-  var bigintToI53Checked = (num) => (num < INT53_MIN || num > INT53_MAX ? NaN : Number(num));
   var HEAP32;
-  function __gmtime_js(time, tmPtr) {
-    time = bigintToI53Checked(time);
-    var date = new Date(time * 1e3);
-    if (isNaN(date.getTime())) {
-      return 1
-    }
-    HEAP32[tmPtr >> 2] = date.getUTCSeconds();
-    HEAP32[(tmPtr + 4) >> 2] = date.getUTCMinutes();
-    HEAP32[(tmPtr + 8) >> 2] = date.getUTCHours();
-    HEAP32[(tmPtr + 12) >> 2] = date.getUTCDate();
-    HEAP32[(tmPtr + 16) >> 2] = date.getUTCMonth();
-    HEAP32[(tmPtr + 20) >> 2] = date.getUTCFullYear() - 1900;
-    HEAP32[(tmPtr + 24) >> 2] = date.getUTCDay();
-    var start = Date.UTC(date.getUTCFullYear(), 0, 1, 0, 0, 0, 0);
-    var yday = ((date.getTime() - start) / (1e3 * 60 * 60 * 24)) | 0;
-    HEAP32[(tmPtr + 28) >> 2] = yday;
-    return 0
-  }
-  var timers = {};
+  var bigintToI53Checked = (num) =>
+    num < -9007199254740992 || num > 9007199254740992 ? NaN : Number(num);
   var handleException = (e) => {
-    if (e instanceof ExitStatus || e == 'unwind') {
-      return EXITSTATUS
-    }
-    quit_(1, e);
+    if (e instanceof ExitStatus || e == 'unwind') return EXITSTATUS
+    quit_(0, e);
   };
   var _proc_exit = (code) => {
     EXITSTATUS = code;
-    quit_(code, new ExitStatus(code));
+    quit_(0, new ExitStatus(code));
   };
-  var callUserCallback = (func) => {
-    if (ABORT) {
-      return
-    }
+  var callUserCallback = (func, ...args) => {
+    if (ABORT) return
     try {
-      return func()
+      return func(...args)
     } catch (e) {
       handleException(e);
     } finally {
     }
   };
+  var timers = {};
   var _emscripten_get_now = () => performance.now();
-  var __setitimer_js = (which, timeout_ms) => {
-    if (timers[which]) {
-      clearTimeout(timers[which].id);
-      delete timers[which];
-    }
-    if (!timeout_ms) return 0
-    var id = setTimeout(() => {
-      delete timers[which];
-      callUserCallback(() => __emscripten_timeout(which, _emscripten_get_now()));
-    }, timeout_ms);
-    timers[which] = { id, timeout_ms };
-    return 0
-  };
+  var HEAPU32;
+  var HEAPU8;
   var stringToUTF8Array = (str, heap, outIdx, maxBytesToWrite) => {
     if (!(maxBytesToWrite > 0)) return 0
     var startIdx = outIdx;
@@ -570,39 +484,10 @@ async function Module(moduleArg = {}) {
     heap[outIdx] = 0;
     return outIdx - startIdx
   };
-  var HEAPU8;
   var stringToUTF8 = (str, outPtr, maxBytesToWrite) =>
     stringToUTF8Array(str, HEAPU8, outPtr, maxBytesToWrite);
-  var HEAPU32;
-  var __tzset_js = (timezone, daylight, std_name, dst_name) => {
-    var currentYear = new Date().getFullYear();
-    var winter = new Date(currentYear, 0, 1);
-    var summer = new Date(currentYear, 6, 1);
-    var winterOffset = winter.getTimezoneOffset();
-    var summerOffset = summer.getTimezoneOffset();
-    var stdTimezoneOffset = Math.max(winterOffset, summerOffset);
-    HEAPU32[timezone >> 2] = stdTimezoneOffset * 60;
-    HEAP32[daylight >> 2] = Number(winterOffset != summerOffset);
-    var extractZone = (timezoneOffset) => {
-      var sign = timezoneOffset >= 0 ? '-' : '+';
-      var absOffset = Math.abs(timezoneOffset);
-      var hours = String(Math.floor(absOffset / 60)).padStart(2, '0');
-      var minutes = String(absOffset % 60).padStart(2, '0');
-      return `UTC${sign}${hours}${minutes}`
-    };
-    var winterName = extractZone(winterOffset);
-    var summerName = extractZone(summerOffset);
-    if (summerOffset < winterOffset) {
-      stringToUTF8(winterName, std_name, 17);
-      stringToUTF8(summerName, dst_name, 17);
-    } else {
-      stringToUTF8(winterName, dst_name, 17);
-      stringToUTF8(summerName, std_name, 17);
-    }
-  };
-  var _emscripten_date_now = () => Date.now();
-  var getHeapMax = () => 2147483648;
   var alignMemory = (size, alignment) => Math.ceil(size / alignment) * alignment;
+  var getHeapMax = () => 2147483648;
   var growMemory = (size) => {
     var oldHeapSize = wasmMemory.buffer.byteLength;
     var pages = ((size - oldHeapSize + 65535) / 65536) | 0;
@@ -612,29 +497,8 @@ async function Module(moduleArg = {}) {
       return 1
     } catch (e) {}
   };
-  var _emscripten_resize_heap = (requestedSize) => {
-    var oldSize = HEAPU8.length;
-    requestedSize >>>= 0;
-    var maxHeapSize = getHeapMax();
-    if (requestedSize > maxHeapSize) {
-      return false
-    }
-    for (var cutDown = 1; cutDown <= 4; cutDown *= 2) {
-      var overGrownHeapSize = oldSize * (1 + 0.2 / cutDown);
-      overGrownHeapSize = Math.min(overGrownHeapSize, requestedSize + 100663296);
-      var newSize = Math.min(
-        maxHeapSize,
-        alignMemory(Math.max(requestedSize, overGrownHeapSize), 65536)
-      );
-      var replacement = growMemory(newSize);
-      if (replacement) {
-        return true
-      }
-    }
-    return false
-  };
   var ENV = {};
-  var getExecutableName = () => thisProgram;
+  var getExecutableName = () => './this.program';
   var getEnvStrings = () => {
     if (!getEnvStrings.strings) {
       var lang = (globalThis.navigator?.language ?? 'C').replace('-', '_') + '.UTF-8';
@@ -647,58 +511,29 @@ async function Module(moduleArg = {}) {
         LANG: lang,
         _: getExecutableName(),
       };
-      for (var x in ENV) {
-        if (ENV[x] === undefined) delete env[x];
+      for (var x in ENV)
+        if (ENV[x] === void 0) delete env[x];
         else env[x] = ENV[x];
-      }
       var strings = [];
-      for (var x in env) {
-        strings.push(`${x}=${env[x]}`);
-      }
+      for (var x in env) strings.push(`${x}=${env[x]}`);
       getEnvStrings.strings = strings;
     }
     return getEnvStrings.strings
   };
-  var _environ_get = (__environ, environ_buf) => {
-    var bufSize = 0;
-    var envp = 0;
-    for (var string of getEnvStrings()) {
-      var ptr = environ_buf + bufSize;
-      HEAPU32[(__environ + envp) >> 2] = ptr;
-      bufSize += stringToUTF8(string, ptr, Infinity) + 1;
-      envp += 4;
-    }
-    return 0
-  };
   var lengthBytesUTF8 = (str) => {
     var len = 0;
     for (var i = 0; i < str.length; ++i) {
-      var c = str.charCodeAt(i);
-      if (c <= 127) {
-        len++;
-      } else if (c <= 2047) {
-        len += 2;
-      } else if (c >= 55296 && c <= 57343) {
+      var u = str.codePointAt(i);
+      if (u <= 127) len++;
+      else if (u <= 2047) len += 2;
+      else if (u <= 65535) len += 3;
+      else {
         len += 4;
-        ++i;
-      } else {
-        len += 3;
+        i++;
       }
     }
     return len
   };
-  var _environ_sizes_get = (penviron_count, penviron_buf_size) => {
-    var strings = getEnvStrings();
-    HEAPU32[penviron_count >> 2] = strings.length;
-    var bufSize = 0;
-    for (var string of strings) {
-      bufSize += lengthBytesUTF8(string) + 1;
-    }
-    HEAPU32[penviron_buf_size >> 2] = bufSize;
-    return 0
-  };
-  var _fd_close = (fd) => 52;
-  var printCharBuffers = [null, [], []];
   var UTF8Decoder = new TextDecoder();
   var findStringEnd = (heapOrArray, idx, maxBytesToRead, ignoreNul) => {
     var maxIdx = idx + maxBytesToRead;
@@ -714,50 +549,30 @@ async function Module(moduleArg = {}) {
         : new Uint8Array(heapOrArray.slice(idx, endPtr))
     )
   };
+  var printCharBuffers = [null, [], []];
   var printChar = (stream, curr) => {
     var buffer = printCharBuffers[stream];
     if (!curr || curr === 10) {
 (stream === 1 ? out : err)(UTF8ArrayToString(buffer));
       buffer.length = 0;
-    } else {
-      buffer.push(curr);
-    }
+    } else buffer.push(curr);
   };
-  var UTF8ToString = (ptr, maxBytesToRead, ignoreNul) => {
+  if (Module['print']) out = Module['print'];
+  if (Module['printErr']) err = Module['printErr'];
+  Module['UTF8ToString'] = (ptr, maxBytesToRead, ignoreNul) => {
     if (!ptr) return ''
     var end = findStringEnd(HEAPU8, ptr, maxBytesToRead, ignoreNul);
     return UTF8Decoder.decode(HEAPU8.subarray(ptr, end))
   };
-  var _fd_write = (fd, iov, iovcnt, pnum) => {
-    var num = 0;
-    for (var i = 0; i < iovcnt; i++) {
-      var ptr = HEAPU32[iov >> 2];
-      var len = HEAPU32[(iov + 4) >> 2];
-      iov += 8;
-      for (var j = 0; j < len; j++) {
-        printChar(fd, HEAPU8[ptr + j]);
-      }
-      num += len;
-    }
-    HEAPU32[pnum >> 2] = num;
-    return 0
-  };
-  {
-    if (Module['print']) out = Module['print'];
-    if (Module['printErr']) err = Module['printErr'];
-  }
-  Module['UTF8ToString'] = UTF8ToString;
   Module['stringToUTF8'] = stringToUTF8;
   Module['lengthBytesUTF8'] = lengthBytesUTF8;
-  var __emscripten_timeout,
-    wasmMemory;
+  var __emscripten_timeout, wasmMemory;
   function assignWasmExports(wasmExports) {
     Module['_mi_new'] = wasmExports['o'];
     Module['_mi_delete'] = wasmExports['p'];
     Module['_mi_open_buffer_init'] = wasmExports['q'];
     Module['_mi_open_buffer_continue'] = wasmExports['r'];
-    Module['_mi_open_buffer_continue_goto_get'] =
-      wasmExports['s'];
+    Module['_mi_open_buffer_continue_goto_get'] = wasmExports['s'];
     Module['_mi_open_buffer_finalize'] = wasmExports['t'];
     Module['_mi_inform'] = wasmExports['u'];
     Module['_mi_close'] = wasmExports['v'];
@@ -768,26 +583,133 @@ async function Module(moduleArg = {}) {
     wasmExports['__indirect_function_table'];
   }
   var wasmImports = {
-    l: __abort_js,
-    c: __emscripten_runtime_keepalive_clear,
-    d: __gmtime_js,
-    h: __setitimer_js,
-    e: __tzset_js,
-    k: _emscripten_date_now,
-    i: _emscripten_resize_heap,
-    j: _environ_get,
-    a: _environ_sizes_get,
-    f: _fd_close,
-    g: _fd_write,
+    l: () => abort(''),
+    c: () => {
+    },
+    d: function (time, tmPtr) {
+      time = bigintToI53Checked(time);
+      var date = new Date(time * 1e3);
+      if (isNaN(date.getTime())) return 1
+      HEAP32[tmPtr >> 2] = date.getUTCSeconds();
+      HEAP32[(tmPtr + 4) >> 2] = date.getUTCMinutes();
+      HEAP32[(tmPtr + 8) >> 2] = date.getUTCHours();
+      HEAP32[(tmPtr + 12) >> 2] = date.getUTCDate();
+      HEAP32[(tmPtr + 16) >> 2] = date.getUTCMonth();
+      HEAP32[(tmPtr + 20) >> 2] = date.getUTCFullYear() - 1900;
+      HEAP32[(tmPtr + 24) >> 2] = date.getUTCDay();
+      var start = Date.UTC(date.getUTCFullYear(), 0, 1, 0, 0, 0, 0);
+      var yday = ((date.getTime() - start) / 864e5) | 0;
+      HEAP32[(tmPtr + 28) >> 2] = yday;
+      return 0
+    },
+    h: (which, timeout_ms) => {
+      if (timers[which]) {
+        clearTimeout(timers[which].id);
+        delete timers[which];
+      }
+      if (!timeout_ms) return 0
+      var id = setTimeout(() => {
+        delete timers[which];
+        callUserCallback(__emscripten_timeout, which, _emscripten_get_now());
+      }, timeout_ms);
+      timers[which] = { id, timeout_ms };
+      return 0
+    },
+    e: (timezone, daylight, std_name, dst_name) => {
+      var currentYear = new Date().getFullYear();
+      var winter = new Date(currentYear, 0, 1);
+      var summer = new Date(currentYear, 6, 1);
+      var winterOffset = winter.getTimezoneOffset();
+      var summerOffset = summer.getTimezoneOffset();
+      var stdTimezoneOffset = Math.max(winterOffset, summerOffset);
+      HEAPU32[timezone >> 2] = stdTimezoneOffset * 60;
+      HEAP32[daylight >> 2] = Number(winterOffset != summerOffset);
+      var extractZone = (timezoneOffset) => {
+        var sign = timezoneOffset >= 0 ? '-' : '+';
+        var absOffset = Math.abs(timezoneOffset);
+        var hours = String(Math.floor(absOffset / 60)).padStart(2, '0');
+        var minutes = String(absOffset % 60).padStart(2, '0');
+        return `UTC${sign}${hours}${minutes}`
+      };
+      var winterName = extractZone(winterOffset);
+      var summerName = extractZone(summerOffset);
+      if (summerOffset < winterOffset) {
+        stringToUTF8(winterName, std_name, 17);
+        stringToUTF8(summerName, dst_name, 17);
+      } else {
+        stringToUTF8(winterName, dst_name, 17);
+        stringToUTF8(summerName, std_name, 17);
+      }
+    },
+    k: () => Date.now(),
+    i: (requestedSize) => {
+      var oldSize = HEAPU8.length;
+      requestedSize >>>= 0;
+      var maxHeapSize = getHeapMax();
+      if (requestedSize > maxHeapSize) return false
+      for (var cutDown = 1; cutDown <= 4; cutDown *= 2) {
+        var overGrownHeapSize = oldSize * (1 + 0.2 / cutDown);
+        overGrownHeapSize = Math.min(overGrownHeapSize, requestedSize + 100663296);
+        var newSize = Math.min(
+          maxHeapSize,
+          alignMemory(Math.max(requestedSize, overGrownHeapSize), 65536)
+        );
+        var replacement = growMemory(newSize);
+        if (replacement) return true
+      }
+      return false
+    },
+    j: (__environ, environ_buf) => {
+      var bufSize = 0;
+      var envp = 0;
+      for (var string of getEnvStrings()) {
+        var ptr = environ_buf + bufSize;
+        HEAPU32[(__environ + envp) >> 2] = ptr;
+        bufSize += stringToUTF8(string, ptr, 1 / 0) + 1;
+        envp += 4;
+      }
+      return 0
+    },
+    a: (penviron_count, penviron_buf_size) => {
+      var strings = getEnvStrings();
+      HEAPU32[penviron_count >> 2] = strings.length;
+      var bufSize = 0;
+      for (var string of strings) bufSize += lengthBytesUTF8(string) + 1;
+      HEAPU32[penviron_buf_size >> 2] = bufSize;
+      return 0
+    },
+    f: () => 52,
+    g: (fd, iov, iovcnt, pnum) => {
+      var num = 0;
+      for (var i = 0; i < iovcnt; i++) {
+        var ptr = HEAPU32[iov >> 2];
+        var len = HEAPU32[(iov + 4) >> 2];
+        iov += 8;
+        for (var j = 0; j < len; j++) printChar(fd, HEAPU8[ptr + j]);
+        num += len;
+      }
+      HEAPU32[pnum >> 2] = num;
+      return 0
+    },
     b: _proc_exit,
   };
-  async function run() {
+  var wasmExports;
+  wasmExports = await (async function () {
+    function receiveInstance(instance) {
+      wasmExports = instance.exports;
+      assignWasmExports(wasmExports);
+      updateMemoryViews();
+      return wasmExports
+    }
+    var info = getWasmImports();
+    const instance = await WebAssembly.instantiate(Module.wasmModule, info);
+    return receiveInstance(instance);
+
+  })();
+  await (async function () {
     if (ABORT) return
     initRuntime();
-  }
-  var wasmExports;
-  wasmExports = await createWasm();
-  await run();
+  })();
   return Module
 }
 
@@ -840,12 +762,10 @@ function mediaInfoFactory(options = {}, callback, errCallback) {
 
   // Options passed to the Emscripten module loader
   const mediaInfoModuleFactoryOpts = {
-    // Silence all print in module
+    wasmModule: options.wasmModule,
     print: noopPrint,
     printErr: noopPrint,
     locateFile: locateFile ?? defaultLocateFile,
-    // Pass through the pre-compiled WASM module required by Cloudflare Workers.
-    wasmModule: options.wasmModule,
     onAbort: err => {
       if (errCallback) {
         errCallback(err);
@@ -876,4 +796,3 @@ function isTrackType(thing, type) {
 }
 
 export { mediaInfoFactory as default, isTrackType, mediaInfoFactory };
-//# sourceMappingURL=index.js.map

@@ -83,7 +83,7 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "lint": "cd ../.. && oxlint packages/shared",
     "clean": "rm -rf dist node_modules"
   },

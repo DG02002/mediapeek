@@ -26,10 +26,7 @@ import {
   type MediaInfoTrack,
 } from "../lib/mediainfo-json"
 import { isArchiveExtension } from "../lib/server-utils"
-import {
-  createMediaInfo,
-  type MediaInfoInstance,
-} from "./mediainfo-factory.server"
+import { createMediaInfo, type MediaInfoInstance } from "../mediainfo"
 
 export const DEFAULT_ANALYSIS_CPU_BUDGET_MS = 25_000
 

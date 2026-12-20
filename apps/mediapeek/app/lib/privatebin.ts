@@ -20,7 +20,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
     binary += String.fromCharCode(bytes[i])
   }
 
-  return window.btoa(binary)
+  return globalThis.btoa(binary)
 }
 
 export async function uploadToPrivateBin(
@@ -55,14 +55,14 @@ export async function uploadToPrivateBin(
 }
 
 const encryptPrivateBinContent = async (content: string) => {
-  const keyBytes = window.crypto.getRandomValues(new Uint8Array(32))
-  const iv = window.crypto.getRandomValues(new Uint8Array(12))
-  const salt = window.crypto.getRandomValues(new Uint8Array(8))
+  const keyBytes = globalThis.crypto.getRandomValues(new Uint8Array(32))
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12))
+  const salt = globalThis.crypto.getRandomValues(new Uint8Array(8))
   const iterations = 100000
   const keySize = 256
   const tagSize = 128
 
-  const passphraseKey = await window.crypto.subtle.importKey(
+  const passphraseKey = await globalThis.crypto.subtle.importKey(
     "raw",
     keyBytes,
     { name: "PBKDF2" },
@@ -70,7 +70,7 @@ const encryptPrivateBinContent = async (content: string) => {
     ["deriveKey", "deriveBits"]
   )
 
-  const cryptoKey = await window.crypto.subtle.deriveKey(
+  const cryptoKey = await globalThis.crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
       salt: salt,
@@ -108,7 +108,7 @@ const encryptPrivateBinContent = async (content: string) => {
     JSON.stringify({ paste: content })
   )
 
-  const encrypted = await window.crypto.subtle.encrypt(
+  const encrypted = await globalThis.crypto.subtle.encrypt(
     {
       name: "AES-GCM",
       iv: iv,

@@ -20,7 +20,7 @@
     ".roo/**",
     ".windsurf/**",
     "apps/mediapeek/app/components/ui/**",
-    "apps/mediapeek-analyzer/src/lib/mediainfo-bundle.js",
+    "apps/mediapeek-analyzer/src/mediainfo/lib/mediainfo-bundle.js",
     "apps/mediapeek/app/lib/mediainfo-bundle.js",
     "tools/oxlint/anti-slop/**",
     "**/worker-configuration.d.ts",
@@ -33,7 +33,7 @@
     "public/build",
     "*.d.ts"
   ],
-  "tailwindStylesheet": "packages/ui/src/styles/globals.css",
+  "tailwindStylesheet": "apps/mediapeek/src/app.css",
   "tailwindFunctions": ["cn", "cva"],
   "sortImports": true
 }

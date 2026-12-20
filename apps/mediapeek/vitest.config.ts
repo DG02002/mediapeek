@@ -1,51 +1,24 @@
-import { fileURLToPath } from "node:url"
-
-import { cloudflareTest } from "@cloudflare/vitest-plugin"
 import { defineConfig } from "vitest/config"
 
-import { createScriptedAnalyzerFetcher } from "./app/test/analyze-server.ts"
-
-const testWasmModule = fileURLToPath(
-  new URL("./app/test/media-info-wasm.ts", import.meta.url)
-)
-
 export default defineConfig({
-  resolve: {
-    tsconfigPaths: true,
-    alias: [
-      {
-        find: "./MediaInfoModule.wasm",
-        replacement: testWasmModule,
-      },
-    ],
-  },
+  resolve: { tsconfigPaths: true },
   test: {
     projects: [
       {
+        extends: true,
         test: {
           name: "client",
-          globals: true,
           environment: "jsdom",
           setupFiles: ["./app/test/setup.ts"],
-          include: ["app/**/*.{test,spec}.{ts,tsx}"],
-          exclude: ["app/**/*.server.test.ts"],
+          include: ["app/**/*.test.tsx", "app/**/media-export.test.ts"],
         },
       },
       {
-        plugins: [
-          cloudflareTest({
-            wrangler: { configPath: "./wrangler.jsonc" },
-            miniflare: {
-              serviceBindings: {
-                ANALYZER: (request) => createScriptedAnalyzerFetcher(request),
-              },
-            },
-          }),
-        ],
+        extends: true,
         test: {
-          name: "server",
-          globals: true,
-          include: ["app/**/*.server.test.ts"],
+          name: "node",
+          include: ["app/**/*.test.ts"],
+          exclude: ["app/**/media-export.test.ts"],
         },
       },
     ],

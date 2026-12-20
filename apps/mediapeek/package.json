@@ -12,9 +12,9 @@
     "start": "wrangler dev",
     "postinstall": "pnpm run cf-typegen",
     "generate-routes": "tsr generate && oxfmt app/routeTree.gen.ts",
-    "typecheck": "tsc -b",
+    "typecheck": "tsrs --noEmit",
     "cf-typegen": "wrangler types",
-    "lint": "cd ../.. && oxlint --config .oxlintrc.json apps/mediapeek",
+    "lint": "cd ../.. && oxlint apps/mediapeek",
     "test": "vitest",
     "clean": "rm -rf dist .wrangler node_modules"
   },

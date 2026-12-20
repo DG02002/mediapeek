@@ -92,11 +92,11 @@ const trademarkBadges = [
 
 const METADATA_ENGINE = {
   mediainfoJs: {
-    version: "0.3.8",
+    version: "0.3.9",
     url: "https://mediainfo.js.org/",
   },
   mediaInfoLib: {
-    version: "25.10",
+    version: "26.10",
     url: "https://github.com/MediaArea/MediaInfoLib",
   },
 } as const
