@@ -64,6 +64,25 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
   const origin = Math.ceil((left.length + right.length) / 2) + 1
   const forward = new Int32Array(2 * origin + 1)
   const reverse = new Int32Array(2 * origin + 1)
+  const bucket = (line: string) => {
+    let hash = line.length
+    for (let i = 0; i < line.length; i++) hash = Math.imul(hash, 31) + line.charCodeAt(i)
+    return (hash >>> 0) % forward.length
+  }
+  // Reuse the two frontiers as bucket heads and collision chains before the first bisection.
+  const disjoint = (endX: number, endY: number) => {
+    for (let i = x; i < endX; i++) {
+      const key = bucket(left[i])
+      reverse[i] = forward[key]
+      forward[key] = i + 1
+    }
+    for (let j = y; j < endY; j++) {
+      for (let link = forward[bucket(right[j])]; link; link = reverse[link - 1]) {
+        if (left[link - 1] === right[j]) return false
+      }
+    }
+    return true
+  }
   const bisect = (endX: number, endY: number) => {
     const width = endX - x
     const height = endY - y
@@ -107,7 +126,7 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     }
     return [x, y]
   }
-  const visit = (endX: number, endY: number) => {
+  const visit = (endX: number, endY: number, first = false) => {
     while (x < endX && y < endY && left[x] === right[y]) {
       emit("context")
     }
@@ -117,7 +136,7 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     }
     const a = endX - suffix
     const b = endY - suffix
-    if (x < a && y < b) {
+    if (x < a && y < b && !(first && a - x + b - y > 256 && disjoint(a, b))) {
       const [midX, midY] = bisect(a, b)
       if ((midX > x || midY > y) && (midX < a || midY < b)) {
         visit(midX, midY)
@@ -129,7 +148,7 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
       emit("context")
     }
   }
-  visit(left.length, right.length)
+  visit(left.length, right.length, true)
   return rows
 }
 

@@ -132,3 +132,18 @@ it("reconstructs both inputs with a shortest edit script across newline conventi
     { seed: 1234, numRuns: 1000 }
   )
 })
+
+it("distinguishes colliding lines and preserves shared context in large replacements", () => {
+  const length = 150
+  const lines = (prefix: string) => Array.from({ length }, (_, i) => prefix + String(i))
+  const left = lines("Aa")
+  const right = lines("BB")
+  const compare = () => diffLines(["start", ...left, "end"].join("\n"), ["start", ...right, "end"].join("\n"))
+  expect(kindsOf(compare())).toEqual(["context", ...Array(150).fill("removed"), ...Array(150).fill("added"), "context"])
+  right[75] = left[60]
+  expect(
+    compare()
+      .filter((row) => row.kind === "context")
+      .map((row) => row.text)
+  ).toEqual(["start", "Aa60", "end"])
+})
