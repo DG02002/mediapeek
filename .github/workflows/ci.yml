@@ -63,18 +63,7 @@ jobs:
       - *pnpm
       - *install
       - run: pnpm build
-      - name: Check uncompressed Worker and client bundles
-        run: |
-          check_size() {
-            local bytes
-            bytes=$(find "apps/$1/.cloudflare/output/v1/workers/default/$2" -type f -name "*.$3" -printf '%s\n' | awk '{total+=$1} END {print total+0}')
-            echo "$1 $2 $3 uses $bytes bytes of $4"
-            ((bytes > 0 && bytes <= $4))
-          }
-          check_size mediapeek-analyzer bundle js 50000
-          check_size mediapeek bundle js 30000
-          check_size mediapeek assets js 300000
-          check_size mediapeek assets css 45000
+      - run: python3 scripts/check-budgets.py
       - if: github.ref_type == 'tag'
         run: python3 scripts/package-release.py
       - if: github.ref_type == 'tag'
