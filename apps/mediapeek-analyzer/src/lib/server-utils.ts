@@ -50,7 +50,11 @@ export const validateUrl = (url: string) => {
     .replaceAll(/^\[|\]$/g, "")
     .replace(/\.+$/, "")
 
-  if (BLOCKED_HOSTS.has(host) || isBlockedIpLiteral(host)) {
+  if (
+    host.endsWith(".localhost") ||
+    BLOCKED_HOSTS.has(host) ||
+    isBlockedIpLiteral(host)
+  ) {
     throw new ValidationFailureError(
       "Invalid URL: Access to local, private, or reserved resources is denied."
     )
@@ -172,16 +176,11 @@ const isBlockedIpLiteral = (host: string) => {
     value >> (128n - bits) === network >> (128n - bits)
 
   return (
-    value === 0n ||
-    value === 1n ||
-    prefix(0xfc00n << 112n, 7n) ||
-    prefix(0xfe80n << 112n, 10n) ||
-    prefix(0xff00n << 112n, 8n) ||
+    !prefix(0x2000n << 112n, 3n) ||
     prefix(0x20010db8n << 96n, 32n) ||
-    prefix(0x20010000n << 96n, 32n) ||
+    prefix(0x20010000n << 96n, 23n) ||
     prefix(0x2002n << 112n, 16n) ||
-    prefix(0n, 96n) ||
-    prefix(0xffffn << 32n, 96n)
+    prefix(0x3fff0000n << 96n, 20n)
   )
 }
 

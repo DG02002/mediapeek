@@ -30,15 +30,6 @@ import { createMediaInfo, type MediaInfoInstance } from "../mediainfo"
 
 export const DEFAULT_ANALYSIS_CPU_BUDGET_MS = 25_000
 
-const checkCpuBudget = (
-  start: number,
-  limitMs = DEFAULT_ANALYSIS_CPU_BUDGET_MS
-) => {
-  if (performance.now() - start > limitMs) {
-    throw new CpuBudgetExceededError()
-  }
-}
-
 export interface MediaInfoDiagnostics {
   wasmLoadTimeMs: number
   factoryCreateTimeMs: number
@@ -149,15 +140,11 @@ const readLocalChunk = (
 const createReadChunk =
   (options: {
     fileBuffer: Uint8Array
-    startTime: number
-    cpuBudgetMs: number
     remoteReadChunk?: ReadChunk
     signal?: AbortSignal
   }): ReadChunk =>
   async (size, offset) => {
     options.signal?.throwIfAborted()
-
-    checkCpuBudget(options.startTime, options.cpuBudgetMs)
 
     return options.remoteReadChunk
       ? options.remoteReadChunk(size, offset)
@@ -308,7 +295,6 @@ const analyzeRawFormat = async (options: {
   options.signal?.throwIfAborted()
 
   analysisOutputFormats.configure(options.format.key, options.infoInstance)
-  options.infoInstance.reset()
 
   const resultData = await options.infoInstance.analyzeData(
     () => options.fileSize,
@@ -450,6 +436,8 @@ const generateFormatsSequentially = async (parameters: {
   })
 }
 
+// A checked-out instance is never visible to another request. Keep only one warm heap.
+let idleInstance: MediaInfoInstance | undefined
 const runMediaInfo = async (
   formats: FormatRequest[],
   options: {
@@ -466,7 +454,12 @@ const runMediaInfo = async (
   state: FormatState
 ) => {
   const factoryStart = performance.now()
-  const infoInstance = await options.dependencies.createMediaInfo()
+  const shared = options.dependencies === defaultMediaInfoAnalysisDependencies
+  const available = shared ? idleInstance : undefined
+  if (shared) idleInstance = undefined
+  const infoInstance =
+    available ?? (await options.dependencies.createMediaInfo())
+  let reusable = false
   state.diagnostics.wasmLoadTimeMs = infoInstance.wasmLoadTimeMs ?? 0
   state.diagnostics.factoryCreateTimeMs =
     infoInstance.factoryCreateTimeMs ??
@@ -475,7 +468,7 @@ const runMediaInfo = async (
   try {
     options.signal?.throwIfAborted()
 
-    infoInstance.options.chunkSize = 5 * 1024 * 1024
+    infoInstance.options.chunkSize = 256 * 1024
     infoInstance.options.coverData = false
     await options.reportProgress?.(
       "analysis_started",
@@ -489,8 +482,14 @@ const runMediaInfo = async (
       options,
       state,
     })
+    options.signal?.throwIfAborted()
+    reusable =
+      shared &&
+      Object.keys(state.diagnostics.formatErrors).length === 0 &&
+      !state.diagnostics.objectProcessError
   } finally {
-    infoInstance.close()
+    if (reusable && !idleInstance) idleInstance = infoInstance
+    else infoInstance.close()
   }
 }
 
@@ -504,10 +503,14 @@ export async function analyzeMediaBuffer({
   archiveEntry,
   remoteReadChunk,
   reportProgress,
-  signal,
+  signal: clientSignal,
   dependencies = defaultMediaInfoAnalysisDependencies,
 }: AnalyzeMediaBufferOptions): Promise<MediaInfoAnalysis> {
-  signal?.throwIfAborted()
+  const timeout = AbortSignal.timeout(cpuBudgetMs)
+  const signal = clientSignal
+    ? AbortSignal.any([clientSignal, timeout])
+    : timeout
+  signal.throwIfAborted()
 
   const startTime = performance.now()
   const effectiveFileSize = fileSize ?? fileBuffer.byteLength
@@ -546,8 +549,7 @@ export async function analyzeMediaBuffer({
         fileSize: effectiveFileSize,
         readChunk: createReadChunk({
           fileBuffer,
-          startTime,
-          cpuBudgetMs,
+
           remoteReadChunk,
           signal,
         }),
@@ -562,7 +564,9 @@ export async function analyzeMediaBuffer({
       state
     )
   } catch (error) {
-    signal?.throwIfAborted()
+    if (timeout.aborted && signal.reason === timeout.reason)
+      throw new CpuBudgetExceededError("Media analysis timed out.", error)
+    signal.throwIfAborted()
 
     state.diagnostics.wasmLoadError =
       error instanceof Error ? error.message : String(error)

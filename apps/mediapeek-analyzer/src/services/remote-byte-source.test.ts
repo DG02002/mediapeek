@@ -4,7 +4,7 @@ import { UpstreamFetchError } from "../lib/error-utils"
 import { createRemoteByteSource } from "./remote-byte-source"
 import type { safeMediaFetch } from "./safe-media-fetch.server"
 
-const REMOTE_RANGE_CHUNK_SIZE = 2 * 1024 * 1024
+const REMOTE_RANGE_CHUNK_SIZE = 256 * 1024
 
 const mockedSafeMediaFetch = vi.fn<typeof safeMediaFetch>()
 
@@ -73,7 +73,7 @@ describe("createRemoteByteSource", () => {
     )
   })
 
-  it("evicts the least recently used cached chunk at the 32 MB cap", async () => {
+  it("evicts the least recently used cached chunk at the 8 MB cap", async () => {
     const initialBuffer = new Uint8Array(4)
 
     const diagnostics = {}
@@ -82,13 +82,13 @@ describe("createRemoteByteSource", () => {
       {
         url: "https://example.com/media.mp4",
         initialBuffer,
-        fileSize: initialBuffer.byteLength + 17 * REMOTE_RANGE_CHUNK_SIZE,
+        fileSize: initialBuffer.byteLength + 33 * REMOTE_RANGE_CHUNK_SIZE,
         diagnostics,
       },
       { safeMediaFetch: mockedSafeMediaFetch }
     )
 
-    const initialChunkReads = Array.from({ length: 16 }).reduce<Promise<void>>(
+    const initialChunkReads = Array.from({ length: 32 }).reduce<Promise<void>>(
       (previousRead, _unused, chunkIndex) =>
         previousRead.then(() =>
           source
@@ -108,18 +108,18 @@ describe("createRemoteByteSource", () => {
     await source.readChunk(1, initialBuffer.byteLength + 1)
     await source.readChunk(
       1,
-      initialBuffer.byteLength + 16 * REMOTE_RANGE_CHUNK_SIZE + 1
+      initialBuffer.byteLength + 32 * REMOTE_RANGE_CHUNK_SIZE + 1
     )
     await source.readChunk(1, initialBuffer.byteLength + 1)
 
-    expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(17)
+    expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(33)
 
     await source.readChunk(
       1,
       initialBuffer.byteLength + REMOTE_RANGE_CHUNK_SIZE + 1
     )
 
-    expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(18)
+    expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(34)
   })
 
   it("accounts for remote seek requests and bytes", async () => {
@@ -143,7 +143,7 @@ describe("createRemoteByteSource", () => {
   it.each([
     {
       name: "accepts the requested Content-Range",
-      contentRange: "bytes 500-999/2000",
+      contentRange: "bytes 500-1999/2000",
       shouldReject: false,
     },
     {
@@ -217,7 +217,7 @@ describe("createRemoteByteSource", () => {
 
     mockedSafeMediaFetch.mockImplementation(
       async () =>
-        new Response(new Uint8Array(2 * REMOTE_RANGE_CHUNK_SIZE), {
+        new Response(new Uint8Array(REMOTE_RANGE_CHUNK_SIZE), {
           status: 206,
         })
     )
@@ -225,7 +225,7 @@ describe("createRemoteByteSource", () => {
     expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(2)
   })
 
-  it("accepts a short final 206 response", async () => {
+  it("rejects a truncated final 206 response", async () => {
     mockedSafeMediaFetch.mockImplementation(
       async () => new Response(new Uint8Array(9), { status: 206 })
     )
@@ -240,7 +240,7 @@ describe("createRemoteByteSource", () => {
       { safeMediaFetch: mockedSafeMediaFetch }
     )
 
-    await expect(source.readChunk(1, 500)).resolves.toHaveLength(1)
+    await expect(source.readChunk(1, 500)).rejects.toThrow(UpstreamFetchError)
   })
 
   it("propagates cancellation to an active range request", async () => {
@@ -283,4 +283,33 @@ describe("createRemoteByteSource", () => {
 
     await expect(read).rejects.toBe(abortError)
   })
+})
+
+import fc from "fast-check"
+it("matches a byte array across prefix and random seek reads", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.uint8Array({ minLength: 2, maxLength: 256 }),
+      fc.array(fc.tuple(fc.nat(300), fc.nat(300))),
+      async (bytes, reads) => {
+        const source = createRemoteByteSource(
+          {
+            url: "https://example.com/file",
+            initialBuffer: bytes.slice(0, 1),
+            fileSize: bytes.length,
+            diagnostics: {},
+          },
+          {
+            safeMediaFetch: async () =>
+              new Response(bytes.slice(1), { status: 206 }),
+          }
+        )
+        for (const [size, offset] of reads)
+          expect(await source.readChunk(size, offset)).toEqual(
+            bytes.slice(offset, offset + size)
+          )
+      }
+    ),
+    { seed: 24 }
+  )
 })

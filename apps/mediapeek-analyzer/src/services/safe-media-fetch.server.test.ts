@@ -103,3 +103,45 @@ describe("safeMediaFetch redirects", () => {
     )
   })
 })
+
+import fc from "fast-check"
+it("rejects reserved IPv6 and localhost subdomains before issuing a request", async () => {
+  const mock = vi.spyOn(globalThis, "fetch")
+  try {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.constantFrom(
+          "test.localhost.",
+          "[64:ff9b::a00:1]",
+          "[::ffff:0:a00:1]",
+          "[fec0::1]",
+          "[100::1]"
+        ),
+        fc.nat(),
+        async (host, id) => {
+          await expect(
+            safeMediaFetch("https://" + host + "/" + String(id))
+          ).rejects.toThrow(/reserved/)
+        }
+      ),
+      { seed: 123 }
+    )
+    expect(mock).not.toHaveBeenCalled()
+  } finally {
+    mock.mockRestore()
+  }
+})
+it("switches HEAD to GET on a 303", async () => {
+  const mock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      new Response(null, { status: 303, headers: { location: "/next" } })
+    )
+    .mockResolvedValueOnce(new Response(null))
+  try {
+    await safeMediaFetch("https://example.com/file", { method: "HEAD" })
+    expect(mock.mock.calls[1]?.[1]?.method).toBe("GET")
+  } finally {
+    mock.mockRestore()
+  }
+})

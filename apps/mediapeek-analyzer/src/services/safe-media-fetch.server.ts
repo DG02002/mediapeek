@@ -47,7 +47,7 @@ const followSafeMediaRedirects = async (
     return response
   }
 
-  void response.body?.cancel()
+  await response.body?.cancel()
 
   if (options.redirectCount >= MAX_REDIRECTS) {
     throw new UpstreamFetchError("Too many media redirects.")
@@ -76,6 +76,10 @@ const followSafeMediaRedirects = async (
   return followSafeMediaRedirects({
     ...options,
     currentUrl: nextUrl,
+    init:
+      response.status === 303
+        ? { ...options.init, method: "GET", body: undefined }
+        : options.init,
     redirectCount: options.redirectCount + 1,
   })
 }

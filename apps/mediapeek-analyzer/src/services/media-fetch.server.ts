@@ -161,31 +161,28 @@ const readReaderIntoBuffer = async (options: {
   position: { offset: number }
   limit: number
 }): Promise<void> => {
-  if (options.position.offset >= options.limit) {
-    return
+  while (options.position.offset < options.limit) {
+    const { done, value } = await options.reader.read()
+
+    if (done) {
+      return
+    }
+
+    const bytesToCopy = Math.min(
+      value.byteLength,
+      options.limit - options.position.offset
+    )
+
+    options.buffer.set(value.subarray(0, bytesToCopy), options.position.offset)
+    options.position.offset += bytesToCopy
+
+    if (bytesToCopy < value.byteLength) {
+      await options.reader.cancel()
+
+      return
+    }
   }
-
-  const { done, value } = await options.reader.read()
-
-  if (done) {
-    return
-  }
-
-  const bytesToCopy = Math.min(
-    value.byteLength,
-    options.limit - options.position.offset
-  )
-
-  options.buffer.set(value.subarray(0, bytesToCopy), options.position.offset)
-  options.position.offset += bytesToCopy
-
-  if (bytesToCopy < value.byteLength) {
-    await options.reader.cancel()
-
-    return
-  }
-
-  await readReaderIntoBuffer(options)
+  await options.reader.cancel()
 }
 
 const readCompressedPrefix = async (
@@ -702,6 +699,7 @@ const resolveInitialMetadata = (options: {
 }
 
 const readInitialBody = async (options: {
+  limit: number
   reader: ReadableStreamDefaultReader<Uint8Array>
   firstChunk: Uint8Array | null
   diagnostics: FetchDiagnostics
@@ -712,7 +710,7 @@ const readInitialBody = async (options: {
     return await readStreamIntoBuffer({
       reader: options.reader,
       firstChunk: options.firstChunk,
-      limit: MAX_INITIAL_READ_BYTES,
+      limit: options.limit,
       signal: options.signal,
     })
   } catch (error) {
@@ -779,10 +777,11 @@ const fetchInitialSegment = async (options: {
   await options.reportProgress?.(
     "initial_segment_reading",
     "Reading Initial Segment",
-    "The source started responding. MediaPeek is reading the first 10 MB needed before analysis can begin."
+    "The source started responding. MediaPeek is reading the opening bytes of the file."
   )
 
   const rawBuffer = await readInitialBody({
+    limit: supportsRemoteSeekReads ? options.chunkSize : 4 * 1024 * 1024,
     reader: initialRead.reader,
     firstChunk: initialRead.firstChunk,
     diagnostics: options.diagnostics,
@@ -924,7 +923,7 @@ const createMediaFetchResult = (options: {
 
 export async function fetchMediaChunk({
   initialUrl,
-  chunkSize = MAX_INITIAL_READ_BYTES,
+  chunkSize,
   reportProgress,
   signal,
 }: FetchMediaChunkOptions): Promise<MediaFetchResult> {
@@ -940,7 +939,13 @@ export async function fetchMediaChunk({
 
   const initial = await fetchInitialSegment({
     probe,
-    chunkSize,
+    chunkSize: Math.min(
+      MAX_INITIAL_READ_BYTES,
+      chunkSize ??
+        (isArchiveExtension(probe.filename)
+          ? MAX_INITIAL_READ_BYTES
+          : 512 * 1024)
+    ),
     diagnostics,
     startedAt,
     reportProgress,

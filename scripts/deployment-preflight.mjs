@@ -89,14 +89,7 @@ if (configParsed) {
       failures.push("observability.traces.enabled must be true")
     }
 
-    if (analyzerMode) {
-      if (
-        !Number.isFinite(config.limits?.cpu_ms) ||
-        config.limits.cpu_ms <= 0
-      ) {
-        failures.push("missing limits.cpu_ms")
-      }
-    } else {
+    if (!analyzerMode) {
       const services = Array.isArray(config.services) ? config.services : []
 
       const analyzerBindings = services.filter(

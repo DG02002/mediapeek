@@ -26,3 +26,38 @@ describe("validateUrl in workerd", () => {
     expect(() => validateUrl("http://010.010.010.010/media.mp4")).not.toThrow()
   })
 })
+
+import { analyzeMediaBuffer } from "../services/mediainfo.server"
+it("parses real WAV bytes repeatedly with the precompiled module", async () => {
+  const fileBuffer = new Uint8Array(2044)
+  const view = new DataView(fileBuffer.buffer)
+  const encoder = new TextEncoder()
+  fileBuffer.set(encoder.encode("RIFF"))
+  fileBuffer.set(encoder.encode("WAVEfmt "), 8)
+  fileBuffer.set(encoder.encode("data"), 36)
+  for (const [offset, value] of [
+    [4, 2036],
+    [16, 16],
+    [24, 8000],
+    [28, 16000],
+    [40, 2000],
+  ])
+    view.setUint32(offset, value, true)
+  for (const [offset, value] of [
+    [20, 1],
+    [22, 1],
+    [32, 2],
+    [34, 16],
+  ])
+    view.setUint16(offset, value, true)
+  for (const filename of ["first.wav", "second.wav"]) {
+    const result = await analyzeMediaBuffer({
+      filename,
+      fileBuffer,
+      fileSize: fileBuffer.length,
+      requestedFormats: ["json"],
+    })
+    expect(result.results.json).toContain("Wave")
+    expect(result.results.json).toContain(filename)
+  }
+})

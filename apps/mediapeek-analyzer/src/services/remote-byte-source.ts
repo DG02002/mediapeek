@@ -6,10 +6,10 @@ import { getEmulationHeaders } from "../lib/server-utils"
 import { safeMediaFetch } from "./safe-media-fetch.server"
 
 const EXTERNAL_READ_TIMEOUT_MS = 30_000
-export const MAX_INITIAL_READ_BYTES = 10 * 1024 * 1024
-const REMOTE_RANGE_CHUNK_SIZE = 2 * 1024 * 1024
+export const MAX_INITIAL_READ_BYTES = 2 * 1024 * 1024
+const REMOTE_RANGE_CHUNK_SIZE = 256 * 1024
 const REMOTE_RANGE_FETCH_LIMIT = 8 * 1024 * 1024
-const REMOTE_RANGE_CACHE_LIMIT = 32 * 1024 * 1024
+const REMOTE_RANGE_CACHE_LIMIT = 8 * 1024 * 1024
 
 export interface MediaByteSource {
   initialBuffer: Uint8Array
@@ -70,15 +70,12 @@ export const readResponseBodyWithinLimit = async (
 
 const readRemoteSpanBody = async (
   response: Response,
-  signal: AbortSignal
+  signal: AbortSignal,
+  limit: number
 ): Promise<Uint8Array> => {
   assertByteFetchStatus(response)
 
-  const body = await readResponseBodyWithinLimit(
-    response,
-    MAX_INITIAL_READ_BYTES,
-    signal
-  )
+  const body = await readResponseBodyWithinLimit(response, limit, signal)
 
   if (body === null) {
     throw new UpstreamFetchError(
@@ -118,7 +115,35 @@ type RemoteByteSourceOptions = {
   signal?: AbortSignal
 }
 
-type RemoteCacheEntry = { bytes: Uint8Array; lastUsed: number }
+export interface RangeCache {
+  readonly chunks: ReadonlyMap<number, Uint8Array>
+  readonly bytes: number
+  readonly remaining: number
+}
+
+export function updateRangeCache(
+  cache: RangeCache,
+  key: number,
+  incoming?: Uint8Array,
+  capacity = REMOTE_RANGE_CACHE_LIMIT
+): RangeCache {
+  const previous = cache.chunks.get(key)
+  const value = incoming ?? previous
+  if (!value) return cache
+  const remaining = cache.remaining - (incoming?.length ?? 0)
+  if (remaining < 0)
+    throw new UpstreamFetchError("Remote read budget exceeded.")
+  const chunks = new Map(cache.chunks)
+  chunks.delete(key)
+  chunks.set(key, value)
+  let bytes = cache.bytes + value.length - (previous?.length ?? 0)
+  for (const [oldest, chunk] of chunks) {
+    if (bytes <= capacity) break
+    chunks.delete(oldest)
+    bytes -= chunk.length
+  }
+  return { chunks, bytes, remaining }
+}
 
 const storeRemoteSpanChunks = (options: {
   body: Uint8Array
@@ -169,15 +194,21 @@ const assertRemoteSpanResponse = (options: {
   if (contentRange !== null) {
     const match = /^bytes (\d+)-(\d+)\/(\d+|\*)$/i.exec(contentRange)
 
-    if (!match || Number(match[1]) !== options.spanStart) {
+    if (
+      !match ||
+      Number(match[1]) !== options.spanStart ||
+      Number(match[2]) + 1 !== options.spanStart + options.body.length ||
+      (options.fileSize !== undefined &&
+        match[3] !== "*" &&
+        Number(match[3]) !== options.fileSize)
+    ) {
       throw new UpstreamFetchError("Origin returned a shifted byte range.")
     }
   }
 
   if (
     options.fileSize !== undefined &&
-    options.body.byteLength < options.spanEnd - options.spanStart &&
-    options.spanEnd < options.fileSize
+    options.body.byteLength < options.spanEnd - options.spanStart
   ) {
     throw new UpstreamFetchError("Origin returned fewer bytes than requested.")
   }
@@ -190,10 +221,13 @@ export const createRemoteByteSource = (
   const { url, initialBuffer, fileSize, diagnostics, reportProgress, signal } =
     options
 
-  const cache = new Map<number, RemoteCacheEntry>()
+  let cache: RangeCache = {
+    chunks: new Map(),
+    bytes: 0,
+    remaining: 12 * 1024 * 1024 - initialBuffer.length,
+  }
   const remoteBaseOffset = initialBuffer.byteLength
-  let cacheBytes = 0
-  let accessCounter = 0
+
   let didReportRemoteSeekFetch = false
 
   const getRemoteChunkStart = (offset: number) => {
@@ -219,48 +253,8 @@ export const createRemoteByteSource = (
     return fileSize === undefined ? boundedEnd : Math.min(fileSize, boundedEnd)
   }
 
-  const touchChunk = (chunkStart: number) => {
-    const cached = cache.get(chunkStart)
-
-    if (cached) {
-      cached.lastUsed = ++accessCounter
-    }
-  }
-
-  const setChunk = (chunkStart: number, bytes: Uint8Array) => {
-    const existing = cache.get(chunkStart)
-
-    if (existing) {
-      cacheBytes -= existing.bytes.byteLength
-    }
-
-    cache.set(chunkStart, { bytes, lastUsed: ++accessCounter })
-    cacheBytes += bytes.byteLength
-
-    while (cacheBytes > REMOTE_RANGE_CACHE_LIMIT && cache.size > 0) {
-      let oldestKey: number | null = null
-      let oldestAccess = Number.POSITIVE_INFINITY
-
-      for (const [key, value] of cache.entries()) {
-        if (value.lastUsed < oldestAccess) {
-          oldestKey = key
-          oldestAccess = value.lastUsed
-        }
-      }
-
-      if (oldestKey === null) {
-        break
-      }
-
-      const removed = cache.get(oldestKey)
-
-      if (!removed) {
-        break
-      }
-
-      cache.delete(oldestKey)
-      cacheBytes -= removed.bytes.byteLength
-    }
+  const setChunk = (key: number, bytes: Uint8Array) => {
+    cache = updateRangeCache(cache, key, bytes)
   }
 
   const fetchRemoteSpan = async (offset: number, requestedEnd: number) => {
@@ -272,6 +266,8 @@ export const createRemoteByteSource = (
       return
     }
 
+    if (spanEnd - spanStart > cache.remaining)
+      throw new UpstreamFetchError("Remote read budget exceeded.")
     if (!didReportRemoteSeekFetch) {
       didReportRemoteSeekFetch = true
       await reportProgress?.(
@@ -291,113 +287,26 @@ export const createRemoteByteSource = (
       signal: readSignal,
     })
 
-    const body = await readRemoteSpanBody(response, readSignal)
+    if (response.status !== 206) {
+      await response.body?.cancel()
+      throw new UpstreamFetchError("Origin ignored byte-range seek request.")
+    }
+    const body = await readRemoteSpanBody(
+      response,
+      readSignal,
+      spanEnd - spanStart
+    )
     assertRemoteSpanResponse({ body, fileSize, response, spanEnd, spanStart })
 
     diagnostics.seekFetchCount = (diagnostics.seekFetchCount ?? 0) + 1
     diagnostics.seekBytesFetched =
       (diagnostics.seekBytesFetched ?? 0) + body.byteLength
-    let responseStart = spanStart
-
-    if (response.status === 200 && spanStart > 0) {
-      if (body.byteLength <= spanStart) {
-        throw new UpstreamFetchError("Origin ignored byte-range seek request.")
-      }
-
-      responseStart = 0
-    }
-
     storeRemoteSpanChunks({
       body,
-      responseStart,
+      responseStart: spanStart,
       spanStart,
       spanEnd,
       setChunk,
-    })
-  }
-
-  const copyRemoteChunk = async (readState: {
-    result: Uint8Array
-    requestedEnd: number
-    cursor: number
-    writeOffset: number
-  }) => {
-    const chunkStart = getRemoteChunkStart(readState.cursor)
-    let cached = cache.get(chunkStart)
-
-    if (!cached) {
-      await fetchRemoteSpan(readState.cursor, readState.requestedEnd)
-      cached = cache.get(chunkStart)
-    }
-
-    if (!cached || cached.bytes.byteLength === 0) {
-      return null
-    }
-
-    touchChunk(chunkStart)
-
-    const chunkOffset = readState.cursor - chunkStart
-
-    if (chunkOffset >= cached.bytes.byteLength) {
-      return null
-    }
-
-    const available = cached.bytes.subarray(chunkOffset)
-
-    const bytesToCopy = Math.min(
-      available.byteLength,
-      readState.requestedEnd - readState.cursor
-    )
-
-    readState.result.set(
-      available.subarray(0, bytesToCopy),
-      readState.writeOffset
-    )
-
-    return {
-      cursor: readState.cursor + bytesToCopy,
-      writeOffset: readState.writeOffset + bytesToCopy,
-    }
-  }
-
-  const fillRemoteRead = async (readState: {
-    result: Uint8Array
-    requestedEnd: number
-    cursor: number
-    writeOffset: number
-  }): Promise<number> => {
-    signal?.throwIfAborted()
-
-    if (readState.cursor >= readState.requestedEnd) {
-      return readState.writeOffset
-    }
-
-    if (readState.cursor < initialBuffer.byteLength) {
-      const prefixEnd = Math.min(
-        readState.requestedEnd,
-        initialBuffer.byteLength
-      )
-
-      const prefixSlice = initialBuffer.subarray(readState.cursor, prefixEnd)
-
-      readState.result.set(prefixSlice, readState.writeOffset)
-
-      return fillRemoteRead({
-        ...readState,
-        cursor: prefixEnd,
-        writeOffset: readState.writeOffset + prefixSlice.byteLength,
-      })
-    }
-
-    const next = await copyRemoteChunk(readState)
-
-    if (!next) {
-      return readState.writeOffset
-    }
-
-    return fillRemoteRead({
-      ...readState,
-      ...next,
     })
   }
 
@@ -423,18 +332,29 @@ export const createRemoteByteSource = (
         return initialBuffer.subarray(offset, requestedEnd)
       }
 
+      if (
+        !Number.isSafeInteger(requestedEnd) ||
+        requestedEnd - offset > 12 * 1024 * 1024
+      )
+        throw new UpstreamFetchError("Invalid read size.")
       const result = new Uint8Array(requestedEnd - offset)
-
-      const writeOffset = await fillRemoteRead({
-        result,
-        requestedEnd,
-        cursor: offset,
-        writeOffset: 0,
-      })
-
-      return writeOffset === result.byteLength
-        ? result
-        : result.subarray(0, writeOffset)
+      let cursor = offset
+      while (cursor < requestedEnd) {
+        signal?.throwIfAborted()
+        const prefix = cursor < remoteBaseOffset
+        const key = prefix ? 0 : getRemoteChunkStart(cursor)
+        if (!prefix) {
+          if (!cache.chunks.has(key))
+            await fetchRemoteSpan(cursor, requestedEnd)
+          else cache = updateRangeCache(cache, key)
+        }
+        const bytes = prefix ? initialBuffer : cache.chunks.get(key)
+        if (!bytes || cursor - key >= bytes.length) break
+        const part = bytes.subarray(cursor - key, requestedEnd - key)
+        result.set(part, cursor - offset)
+        cursor += part.length
+      }
+      return result.subarray(0, cursor - offset)
     },
   }
 }
