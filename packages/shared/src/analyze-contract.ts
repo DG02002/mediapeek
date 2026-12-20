@@ -1,23 +1,18 @@
-import { Schema } from "effect"
-
-import { AnalysisOutputRequestSchema } from "./analysis-output-formats"
-import type { AnalysisOutputRequest } from "./analysis-output-formats"
-
 export const ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN = "source_size_unknown"
 export const ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED = "archive_entry_truncated"
 
 export const ANALYZE_WARNING_FORMAT_GENERATION_FAILED =
   "format_generation_failed"
 
-export const AnalyzeWarningCodeSchema = Schema.Literals([
+export const warningCodes = [
   ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN,
   ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED,
   ANALYZE_WARNING_FORMAT_GENERATION_FAILED,
-])
+] as const
 
-export type AnalyzeWarningCode = typeof AnalyzeWarningCodeSchema.Type
+export type AnalyzeWarningCode = (typeof warningCodes)[number]
 
-export const AnalyzeErrorCodeSchema = Schema.Literals([
+export const errorCodes = [
   "AUTH_REQUIRED",
   "AUTH_INVALID",
   "ANALYZER_AUTH_REQUIRED",
@@ -28,109 +23,67 @@ export const AnalyzeErrorCodeSchema = Schema.Literals([
   "CLIENT_ABORTED",
   "UPSTREAM_FETCH_FAILED",
   "INTERNAL_ERROR",
-])
+] as const
 
-export type AnalyzeErrorCode = typeof AnalyzeErrorCodeSchema.Type
+export type AnalyzeErrorCode = (typeof errorCodes)[number]
 
-export const AnalyzeFormatSchema = AnalysisOutputRequestSchema
-
-export const AnalyzeErrorSchema = Schema.Struct({
-  code: AnalyzeErrorCodeSchema,
-  message: Schema.String,
-  retryable: Schema.Boolean,
-})
-
-// Public success responses omit fileSize; streamed success events follow this output-only contract.
-export const AnalyzeSuccessResponseSchema = Schema.Struct({
-  success: Schema.Literal(true),
-  requestId: Schema.String,
-  results: Schema.Record(Schema.String, Schema.String),
-  warnings: Schema.optionalKey(Schema.Array(AnalyzeWarningCodeSchema)),
-})
-
-export const AnalyzeErrorResponseSchema = Schema.Struct({
-  success: Schema.Literal(false),
-  requestId: Schema.String,
-  error: AnalyzeErrorSchema,
-})
-
-export const AnalyzeResponseSchema = Schema.Union([
-  AnalyzeSuccessResponseSchema,
-  AnalyzeErrorResponseSchema,
-])
-
-export const AnalyzerFetchDiagnosticsSchema = Schema.Struct({
-  headRequestDurationMs: Schema.Number,
-  fetchRequestDurationMs: Schema.Number,
-  totalDurationMs: Schema.Number,
-  isGoogleDrive: Schema.Boolean,
-  resolvedFilename: Schema.String,
-  resolvedFilenameSource: Schema.String,
-  responseStatus: Schema.Number,
-  probeMethod: Schema.String,
-  fileSizeUnknown: Schema.optionalKey(Schema.Boolean),
-  archiveEntryTruncated: Schema.optionalKey(Schema.Boolean),
-  firstByteReadTimeoutMs: Schema.optionalKey(Schema.Number),
-  firstByteReadRetries: Schema.optionalKey(Schema.Number),
-  firstByteReadStrategy: Schema.optionalKey(
-    Schema.Literals(["range", "no_range_fallback"])
-  ),
-  seekFetchCount: Schema.optionalKey(Schema.Number),
-  seekBytesFetched: Schema.optionalKey(Schema.Number),
-  streamCloseError: Schema.optionalKey(Schema.String),
-})
-
-export const AnalyzerAnalysisDiagnosticsSchema = Schema.Struct({
-  wasmLoadTimeMs: Schema.Number,
-  factoryCreateTimeMs: Schema.Number,
-  formatGenerationTimes: Schema.Record(Schema.String, Schema.Number),
-  totalAnalysisTimeMs: Schema.Number,
-  wasmLoadError: Schema.optionalKey(Schema.String),
-  objectProcessError: Schema.optionalKey(Schema.String),
-  formatErrors: Schema.Record(Schema.String, Schema.String),
-  resolvedFilename: Schema.optionalKey(Schema.String),
-  resolvedFilenameSource: Schema.optionalKey(Schema.String),
-  archiveFilename: Schema.optionalKey(Schema.String),
-})
-
-export const AnalyzerRpcSuccessResponseSchema = Schema.Struct({
-  success: Schema.Literal(true),
-  requestId: Schema.optionalKey(Schema.String),
-  fileSize: Schema.optionalKey(Schema.Number),
-  results: Schema.Record(Schema.String, Schema.String),
-  warnings: Schema.optionalKey(Schema.Array(AnalyzeWarningCodeSchema)),
-  diagnostics: Schema.Struct({
-    fetch: AnalyzerFetchDiagnosticsSchema,
-    analysis: AnalyzerAnalysisDiagnosticsSchema,
-  }),
-})
-
-export const AnalyzerValidationIssueSchema = Schema.StructWithRest(
-  Schema.Struct({ message: Schema.String }),
-  [Schema.Record(Schema.String, Schema.Json)]
+export interface AnalyzeError {
+  code: AnalyzeErrorCode
+  message: string
+  retryable: boolean
+}
+export interface Outputs {
+  results: Record<string, string>
+  warnings?: ReadonlyArray<AnalyzeWarningCode>
+}
+export type AnalyzeResponse = { requestId: string } & (
+  | ({ success: true } & Outputs)
+  | { success: false; error: AnalyzeError; turnstileSiteKey?: string }
 )
-
-export const AnalyzerRpcErrorResponseSchema = Schema.Struct({
-  success: Schema.Literal(false),
-  requestId: Schema.optionalKey(Schema.String),
-  error: Schema.Union([
-    AnalyzeErrorSchema,
-    Schema.Array(AnalyzerValidationIssueSchema),
-  ]),
-})
-
-export const AnalyzerRpcResponseSchema = Schema.Union([
-  AnalyzerRpcSuccessResponseSchema,
-  AnalyzerRpcErrorResponseSchema,
-])
-
-export type AnalyzeResponse = typeof AnalyzeResponseSchema.Type
-
-export type AnalyzeError = typeof AnalyzeErrorSchema.Type
-
-export type AnalyzeFormat = AnalysisOutputRequest
-
-export type AnalyzerRpcResponse = typeof AnalyzerRpcResponseSchema.Type
-
-export type AnalyzerRpcSuccessResponse =
-  typeof AnalyzerRpcSuccessResponseSchema.Type
+export function record(value: unknown): value is object {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+export function validWarnings(
+  value: unknown
+): value is ReadonlyArray<AnalyzeWarningCode> | undefined {
+  return (
+    value === undefined ||
+    (Array.isArray(value) &&
+      value.every((item) => warningCodes.some((code) => code === item)))
+  )
+}
+export function validOutputs(value: object): boolean {
+  return (
+    "results" in value &&
+    record(value.results) &&
+    Object.values(value.results).every((item) => typeof item === "string") &&
+    (!("warnings" in value) || validWarnings(value.warnings))
+  )
+}
+export function validError(value: unknown): value is AnalyzeError {
+  return (
+    record(value) &&
+    "message" in value &&
+    typeof value.message === "string" &&
+    "retryable" in value &&
+    typeof value.retryable === "boolean" &&
+    "code" in value &&
+    errorCodes.some((code) => code === value.code)
+  )
+}
+export function isAnalyzeResponse(value: unknown): value is AnalyzeResponse {
+  return (
+    record(value) &&
+    "requestId" in value &&
+    typeof value.requestId === "string" &&
+    "success" in value &&
+    (value.success === true
+      ? validOutputs(value)
+      : value.success === false &&
+        "error" in value &&
+        validError(value.error) &&
+        (!("turnstileSiteKey" in value) ||
+          value.turnstileSiteKey === undefined ||
+          typeof value.turnstileSiteKey === "string"))
+  )
+}

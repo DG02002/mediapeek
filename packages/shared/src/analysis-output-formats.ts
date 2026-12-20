@@ -1,17 +1,10 @@
-import { Schema } from "effect"
+export const outputIds = ["json", "text", "xml", "html"] as const
 
-export const AnalysisOutputIdSchema = Schema.Literals([
-  "json",
-  "text",
-  "xml",
-  "html",
-])
-
-export type AnalysisOutputId = typeof AnalysisOutputIdSchema.Type
+export type AnalysisOutputId = (typeof outputIds)[number]
 
 export type AnalysisOutputResults = Partial<Record<AnalysisOutputId, string>>
 
-export const AnalysisOutputRequestSchema = Schema.Literals([
+export const outputRequests = [
   "object",
   "JSON",
   "json",
@@ -21,9 +14,9 @@ export const AnalysisOutputRequestSchema = Schema.Literals([
   "xml",
   "HTML",
   "html",
-])
+] as const
 
-export type AnalysisOutputRequest = typeof AnalysisOutputRequestSchema.Type
+export type AnalysisOutputRequest = (typeof outputRequests)[number]
 
 export interface AnalysisOutputChoice {
   id: AnalysisOutputId
@@ -74,7 +67,7 @@ const definitions = {
 
 const formatIds = ["json", "text", "xml", "html"] as const
 
-const effectAliases = {
+const aliases = {
   object: "json",
   JSON: "json",
   json: "json",
@@ -86,16 +79,10 @@ const effectAliases = {
   html: "html",
 } satisfies Record<AnalysisOutputRequest, AnalysisOutputId>
 
-const decodeAnalysisOutputSelection = Schema.decodeUnknownSync(
-  Schema.UniqueArray(AnalysisOutputRequestSchema).pipe(
-    Schema.check(Schema.isMinLength(1), Schema.isMaxLength(5))
-  )
-)
-
-const canonicalizeEffectOutputRequests = (
+const canonicalize = (
   requests: ReadonlyArray<AnalysisOutputRequest>
 ): ReadonlyArray<AnalysisOutputId> => [
-  ...new Set(requests.map((request) => effectAliases[request])),
+  ...new Set(requests.map((request) => aliases[request])),
 ]
 
 const choices = Object.freeze(
@@ -108,16 +95,23 @@ const choices = Object.freeze(
 )
 
 export const analysisOutputFormats = Object.freeze({
-  parse(
-    input: Parameters<typeof decodeAnalysisOutputSelection>[0]
-  ): ReadonlyArray<AnalysisOutputId> {
+  parse(input: unknown): ReadonlyArray<AnalysisOutputId> {
     if (input === undefined) {
-      return canonicalizeEffectOutputRequests(["JSON"])
+      return canonicalize(["JSON"])
     }
 
-    return canonicalizeEffectOutputRequests(
-      decodeAnalysisOutputSelection(input)
-    )
+    if (
+      !Array.isArray(input) ||
+      !input.length ||
+      input.length > 5 ||
+      !input.every(
+        (item): item is AnalysisOutputRequest =>
+          typeof item === "string" && Object.hasOwn(aliases, item)
+      )
+    ) {
+      throw new TypeError("Invalid output selection.")
+    }
+    return canonicalize(input)
   },
 
   choices(): ReadonlyArray<AnalysisOutputChoice> {

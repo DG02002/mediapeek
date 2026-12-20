@@ -13,7 +13,6 @@ export default defineConfig({
     "typescript",
     "unicorn",
     "react",
-    "react-hooks",
     "jsx-a11y",
     "oxc",
     "import",
@@ -25,7 +24,7 @@ export default defineConfig({
     shadcn: { ui: "~/components/ui" },
   },
   ignorePatterns: [
-    ...(cloudflare.ignorePatterns ?? []),
+    ...cloudflare.ignorePatterns,
     ".agent/**",
     ".agents/**",
     ".claude/**",
@@ -42,6 +41,10 @@ export default defineConfig({
     "coverage/**",
   ],
   rules: {
+    "no-warning-comments": [
+      "error",
+      { terms: ["todo", "fixme", "hack", "xxx"], location: "start" },
+    ],
     // High-signal type-aware rules (powered by tsrs)
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
