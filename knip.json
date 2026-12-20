@@ -2,10 +2,6 @@
   "$schema": "./node_modules/knip/schema.json",
   "treatConfigHintsAsErrors": true,
   "workspaces": {
-    ".": {
-      "entry": ["scripts/**/*.{ts,mjs}"],
-      "project": ["scripts/**/*.{ts,mjs}"]
-    },
     "apps/mediapeek": {
       "entry": [
         "worker/index.ts!",
@@ -28,6 +24,7 @@
       "entry": ["cloudflare.config.ts!"],
       "ignoreDependencies": ["cloudflare", "mediainfo.js"]
     },
-    "packages/shared": { "entry": ["src/**/*.ts"], "project": ["src/**/*.ts"] }
+    "packages/shared": { "entry": ["src/**/*.ts"], "project": ["src/**/*.ts"] },
+    ".": { "project": ["*.config.{ts,mjs}"] }
   }
 }

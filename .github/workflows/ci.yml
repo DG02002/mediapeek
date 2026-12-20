@@ -1,0 +1,114 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*.*.*", "!v*-*"]
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: "0"
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26.12.0
+          package-manager-cache: false
+      - &pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+        with:
+          version: 12.5.1
+          cache: false
+          run_install: false
+      - &install
+        run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: pnpm test
+
+  workflow-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: zizmorcore/zizmor-action@85b2b9fb8e3325e7a23d7d0a9d7ba5ae0f999e3e
+        with:
+          advanced-security: false
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *node
+      - *pnpm
+      - *install
+      - run: pnpm build
+      - name: Check uncompressed Worker JavaScript
+        run: |
+          check_size() {
+            local bytes
+            bytes=$(find "apps/$1/.cloudflare/output/v1/workers/default/bundle" -type f \( -name '*.js' -o -name '*.mjs' \) -printf '%s\n' | awk '{total+=$1} END {print total+0}')
+            echo "$1 uses $bytes bytes of $2"
+            ((bytes > 0 && bytes <= $2))
+          }
+          check_size mediapeek-analyzer 80000
+          check_size mediapeek 50000
+      - if: github.ref_type == 'tag'
+        run: python3 scripts/package-release.py
+      - if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release
+          path: release.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: [static, test, build, workflow-security]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify stable release on main
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - *node
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Deploy and verify both Workers
+        working-directory: ${{ runner.temp }}/release
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          tar -xzf release.tar.gz
+          bash "$GITHUB_WORKSPACE/scripts/release.sh"

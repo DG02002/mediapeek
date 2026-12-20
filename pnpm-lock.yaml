@@ -179,9 +179,6 @@ catalogs:
     oxfmt:
       specifier: ^0.72.0
       version: 0.72.0
-    tsx:
-      specifier: ^4.23.15
-      version: 4.23.15
     typescript:
       specifier: 6.0.3
       version: 6.0.3
@@ -226,9 +223,6 @@ importers:
       tsrs:
         specifier: ^7.1.0
         version: 7.1.0
-      tsx:
-        specifier: 'catalog:'
-        version: 4.23.15
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -7275,6 +7269,7 @@ snapshots:
       esbuild: 0.28.2
     optionalDependencies:
       fsevents: 2.3.3
+    optional: true
 
   type-fest@4.41.0: {}
 

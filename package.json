@@ -8,13 +8,12 @@
     "dev": "pnpm --filter mediapeek dev",
     "test": "pnpm -r --parallel run test --run",
     "typecheck": "pnpm -r --parallel run typecheck",
-    "lint": "oxlint --type-aware --type-check apps packages scripts",
+    "lint": "oxlint --type-aware --type-check apps packages",
     "knip": "knip",
     "knip:production": "knip --production --include files,dependencies",
-    "fmt": "oxfmt apps packages scripts *.json *.ts *.mjs .dependency-cruiser.cjs .oxfmtrc.json pnpm-workspace.yaml",
+    "fmt": "oxfmt apps packages *.json *.ts *.mjs .dependency-cruiser.cjs .oxfmtrc.json pnpm-workspace.yaml",
     "fmt:check": "pnpm fmt --check",
     "prepare": "husky",
-    "sync:repos": "tsx scripts/sync-repos.ts",
     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .turbo apps/*/.turbo packages/*/.turbo",
     "approve-builds": "pnpm approve-builds",
     "lint:boundaries": "depcruise --config .dependency-cruiser.cjs packages apps"
@@ -30,7 +29,6 @@
     "oxfmt": "catalog:",
     "oxlint": "^1.97.0",
     "tsrs": "^7.1.0",
-    "tsx": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {
