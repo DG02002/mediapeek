@@ -1,3 +1,4 @@
-export function cn(...classes: Array<string | undefined | false | null>) {
-  return classes.filter(Boolean).join(" ")
-}
+import { createCn } from "cn/engine"
+
+import tables from "./cn-tables"
+export const cn: ReturnType<typeof createCn> = createCn(tables)

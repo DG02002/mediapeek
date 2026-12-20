@@ -19,6 +19,7 @@ export default defineConfig({
     ".repos/**",
     "apps/mediapeek/src/components/ui/**",
     "apps/mediapeek/src/routeTree.gen.ts",
+    "apps/mediapeek/src/lib/cn-tables.ts",
     "**/mediainfo-bundle.js",
     ".cloudflare/**",
     "dist/**",

@@ -23,6 +23,7 @@
     "apps/mediapeek/src/components/ui/**",
     "apps/mediapeek-analyzer/src/mediainfo/lib/mediainfo-bundle.js",
     "apps/mediapeek/src/routeTree.gen.ts",
+    "apps/mediapeek/src/lib/cn-tables.ts",
     "**/.cloudflare/**",
     "**/worker-configuration.d.ts",
     "node_modules",

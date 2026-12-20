@@ -241,6 +241,9 @@ importers:
       '@tanstack/react-router':
         specifier: 1.170.42
         version: 1.170.42(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      cn:
+        specifier: ^0.4.0
+        version: 0.4.0
       modern-screenshot:
         specifier: ^4.7.0
         version: 4.7.0

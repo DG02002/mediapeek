@@ -1,4 +1,3 @@
-import { FileZipIcon, FlashIcon, KeyframesMultipleIcon, SecurityLockIcon } from "@hugeicons/core-free-icons"
 import { MEDIA_CONSTANTS } from "@mediapeek/shared/media"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
@@ -7,7 +6,6 @@ import { buttonVariants } from "~/components/controls"
 import { Footer } from "~/components/footer"
 import { Header } from "~/components/header"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
-import { Icon } from "~/components/ui/icon"
 import { cn } from "~/lib/utils"
 
 const capabilities = [
@@ -71,14 +69,6 @@ const METADATA_ENGINE = {
   mediaInfoLib: { version: "26.10", url: "https://github.com/MediaArea/MediaInfoLib" },
 } as const
 
-type CapabilityId = (typeof capabilities)[number]["id"]
-const capabilityIcons = {
-  "partial-fetching": FlashIcon,
-  "archive-support": FileZipIcon,
-  "multiple-exports": KeyframesMultipleIcon,
-  "encrypted-sharing": SecurityLockIcon,
-} satisfies Record<CapabilityId, typeof FlashIcon>
-
 const DemoReport = lazy(() => import("~/components/demo-report"))
 
 function HomePage() {
@@ -141,7 +131,11 @@ function HomePage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="text-primary flex shrink-0 items-center justify-center">
-                    <Icon icon={capabilityIcons[cap.id]} size={28} />
+                    <span
+                      aria-hidden="true"
+                      className="block size-7 bg-current"
+                      style={{ mask: "url(/capabilities/" + cap.id + ".svg) center / contain no-repeat" }}
+                    />
                   </div>
                   <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{cap.title}</h3>
                 </div>
