@@ -172,26 +172,18 @@ it("serializes accepted URLs, removes the active item atomically and retries the
 
 it("merges concurrent lazy outputs and caches empty values in either completion order", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.string(), fc.string(), fc.boolean(), async (text, xml, reverse) => {
-      const first = Promise.withResolvers<Response>(),
-        second = Promise.withResolvers<Response>()
+    fc.asyncProperty(fc.string(), fc.string(), fc.scheduler(), async (text, xml, scheduler) => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
-        .mockReturnValueOnce(first.promise)
-        .mockReturnValueOnce(second.promise)
+        .mockReturnValueOnce(scheduler.schedule(Promise.resolve(success({ text })), "text"))
+        .mockReturnValueOnce(scheduler.schedule(Promise.resolve(success({ xml })), "xml"))
       const session = createBrowserAnalysisSession({ initialAnalysis })
       try {
         const a = session.output("text"),
           b = session.output("xml")
-        if (reverse) {
-          second.resolve(success({ xml }))
-          await b
-          first.resolve(success({ text }))
-        } else {
-          first.resolve(success({ text }))
-          await a
-          second.resolve(success({ xml }))
-        }
+        const duplicate = session.output("text")
+        await scheduler.waitAll()
+        expect(await duplicate).toBe(text)
         expect(await Promise.all([a, b])).toEqual([text, xml])
         expect(session.getSnapshot()).toMatchObject({ analysis: { outputs: { json: "{}", text, xml } } })
         expect(await session.output("text")).toBe(text)
@@ -205,17 +197,17 @@ it("merges concurrent lazy outputs and caches empty values in either completion 
   )
 })
 
-it("preserves queue membership through arbitrary removals and effect replays", () => {
+it("preserves queue membership through arbitrary removals and effect replays", async () => {
   type Model = { urls: Array<string> }
   type Queue = ReturnType<typeof createAnalysisQueue>
   const command = fc
     .tuple(fc.constantFrom("add", "remove", "remount"), fc.nat(4))
-    .map(([action, id]): fc.Command<Model, Queue> => {
+    .map(([action, id]): fc.AsyncCommand<Model, Queue> => {
       const target = url + String(id)
       return {
         check: () => true,
         toString: () => action + " " + target,
-        run(model, queue) {
+        async run(model, queue) {
           if (action === "add") {
             queue.add(target)
             if (!model.urls.includes(target)) {
@@ -239,18 +231,54 @@ it("preserves queue membership through arbitrary removals and effect replays", (
         },
       }
     })
-  fc.assert(
-    fc.property(fc.commands([command], { maxCommands: 25 }), (commands) => {
+  await fc.assert(
+    fc.asyncProperty(fc.scheduler(), fc.commands([command], { maxCommands: 25 }), async (scheduler, commands) => {
       const pending = Promise.withResolvers<typeof initialAnalysis>()
       const queue = createAnalysisQueue({ ...createBrowserAnalysisSession(), analyze: () => pending.promise })
       queue.activate()
       try {
-        fc.modelRun(() => ({ model: { urls: [] }, real: queue }), commands)
+        await fc.scheduledModelRun(scheduler, () => ({ model: { urls: [] }, real: queue }), commands)
       } finally {
         queue.dispose()
         pending.resolve(initialAnalysis)
       }
     }),
     { seed: 9591 }
+  )
+})
+
+it("keeps a removed report out of the queue when progress and completion race removal", async () => {
+  await fc.assert(
+    fc.asyncProperty(fc.scheduler(), async (scheduler) => {
+      const session = createBrowserAnalysisSession()
+      const completion = scheduler.schedule(Promise.resolve(initialAnalysis), "completion")
+      const listeners = new Set<() => void>()
+      const queue = createAnalysisQueue({
+        ...session,
+        analyze: () => completion,
+        getSnapshot: () => ({ phase: "analyzing", url, progress }),
+        subscribe(listener) {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      })
+      queue.activate()
+      try {
+        queue.add(url)
+        const { id } = queue.getSnapshot().items[0]
+        const remove = scheduler.schedule(Promise.resolve(), "remove").then(() => queue.remove(id))
+        const notify = scheduler.schedule(Promise.resolve(), "progress").then(() => {
+          for (const listener of listeners) listener()
+        })
+        await scheduler.waitAll()
+        expect(await remove).toBe(true)
+        await notify
+        expect(queue.getSnapshot()).toEqual({ items: [], activeItemId: null })
+      } finally {
+        queue.dispose()
+        session.dispose()
+      }
+    }),
+    { seed: 9531 }
   )
 })

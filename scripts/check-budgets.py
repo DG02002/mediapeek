@@ -1,10 +1,12 @@
 from pathlib import Path
 
 
+failures = []
+
 def check(label, actual, limit):
     print(f"{label} {actual:,} / {limit:,}")
     if not 0 < actual <= limit:
-        raise SystemExit(f"Missing or over budget: {label}")
+        failures.append(label)
 
 
 def bundle(project, folder, suffixes, limit):
@@ -19,3 +21,6 @@ bundle("mediapeek", "bundle", javascript, 30000)
 bundle("mediapeek", "assets", javascript, 300000)
 bundle("mediapeek", "assets", (".css",), 45000)
 bundle("mediapeek", "assets", (".woff2", ".woff", ".ttf", ".otf"), 47000)
+
+if failures:
+    raise SystemExit("Missing or over budget: " + ", ".join(failures))

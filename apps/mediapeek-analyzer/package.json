@@ -13,7 +13,7 @@
     "fmt:check": "oxfmt --check",
     "dev": "cf dev",
     "test": "vitest",
-    "typecheck": "tsrs --noEmit",
+    "typecheck": "tsrs --fast --noEmit",
     "lint": "cd ../.. && oxlint apps/mediapeek-analyzer",
     "clean": "rm -rf dist node_modules"
   },

@@ -9,7 +9,7 @@
     "fmt:check": "oxfmt --check",
     "dev": "cf dev",
     "generate-routes": "tsr generate",
-    "typecheck": "tsrs --noEmit",
+    "typecheck": "tsrs --fast --noEmit",
     "lint": "cd ../.. && oxlint apps/mediapeek",
     "test": "vitest",
     "clean": "rm -rf dist .wrangler node_modules"

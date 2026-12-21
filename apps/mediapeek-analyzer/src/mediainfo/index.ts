@@ -1,4 +1,5 @@
 import { mediaInfoFactory } from "./lib/mediainfo-bundle.js"
+import wasmModule from "./lib/MediaInfoModule.wasm"
 import type { JsonMediaInfo } from "./mediainfo-json"
 
 type MediaInfoOptions = Awaited<ReturnType<typeof mediaInfoFactory>>["options"]
@@ -13,7 +14,6 @@ export interface MediaInfoInstance {
 }
 
 export const createMediaInfo = async (): Promise<MediaInfoInstance> => {
-  const { default: wasmModule } = await import("./lib/MediaInfoModule.wasm")
   const mediaInfo = await mediaInfoFactory({ format: "object", wasmModule })
   return {
     options: mediaInfo.options,

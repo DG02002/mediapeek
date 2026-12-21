@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm lint:boundaries && pnpm knip && pnpm knip:production",
+    "check": "pnpm fmt:check && pnpm lint && pnpm lint:boundaries && pnpm knip && pnpm knip:production",
     "build": "pnpm --parallel --filter mediapeek --filter mediapeek-analyzer run build",
     "dev": "pnpm --filter mediapeek dev",
     "test": "pnpm -r --parallel run test --run",

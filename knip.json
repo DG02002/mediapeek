@@ -11,7 +11,7 @@
     "apps/mediapeek-analyzer": {
       "project": ["src/**/*.ts", "*.{ts,tsx,mjs}"],
       "entry": ["cloudflare.config.ts!"],
-      "ignoreDependencies": ["cloudflare", "mediainfo.js"]
+      "ignoreDependencies": ["cloudflare"]
     },
     "packages/shared": { "entry": ["src/**/*.ts"], "project": ["src/**/*.ts"] },
     ".": { "project": ["*.config.{ts,mjs}"] }

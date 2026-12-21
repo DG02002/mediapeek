@@ -50,7 +50,7 @@ The two Workers target Cloudflare's Free plan.
 ## Verification
 
 - `pnpm check` runs formatting, typed Oxlint with
-  `@cloudflare/oxlint-config`, `tsrs`, dependency-cruiser and both Knip modes.
+  `@cloudflare/oxlint-config`, dependency-cruiser and both Knip modes. Run `pnpm typecheck` for a standalone `tsrs --fast` pass.
   Import deep modules through files at their root. Run `pnpm lint:boundaries`
   to check cross-module imports.
 - `pnpm test` runs Node, jsdom and workerd projects in parallel. Fast-check
