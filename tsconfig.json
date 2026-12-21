@@ -9,7 +9,6 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
-    "esModuleInterop": true,
     "moduleDetection": "force",
     "jsx": "react-jsx",
     "paths": { "@mediapeek/shared/*": ["./packages/shared/src/*"] },
