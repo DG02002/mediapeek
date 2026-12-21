@@ -1,7 +1,16 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { Modal, Button } from "~/components/controls"
+import {
+  AlertDialog,
+  AlertDialogPopup,
+  AlertDialogTitle,
+  AlertDialogHeader,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogClose,
+} from "~/components/ui/alert-dialog"
+import { Button } from "~/components/ui/button"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
@@ -59,17 +68,27 @@ export function ReportsSection() {
           ))}
         </ol>
       )}
-      <Modal open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title="Delete this report?">
-        <p>{deleteTarget?.filename} will be removed from this browser. This cannot be undone.</p>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            Cancel
-          </Button>
-          <Button variant="destructive" onClick={() => void handleDeleteConfirm()}>
-            Delete
-          </Button>
-        </div>
-      </Modal>
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this report?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget?.filename} will be removed from this browser. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
+            <Button variant="destructive" onClick={() => void handleDeleteConfirm()}>
+              Delete
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
     </section>
   )
 }

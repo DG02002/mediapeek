@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 
-import { buttonVariants } from "~/components/controls"
 import { MediaSkeleton } from "~/components/media-skeleton"
+import { buttonVariants } from "~/components/ui/button"
 import { ReportCompare } from "~/modules/compare/report-compare"
 import type { CompareSearch } from "~/modules/compare/report-compare"
 import { useStoredReports } from "~/modules/reports/use-stored-reports"

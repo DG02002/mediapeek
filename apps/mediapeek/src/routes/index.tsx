@@ -1,22 +1,27 @@
+import { FileZipIcon, FlashIcon, KeyframesMultipleIcon, SecurityLockIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { MEDIA_CONSTANTS } from "@mediapeek/shared/media"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
 
-import { buttonVariants } from "~/components/controls"
 import { Footer } from "~/components/footer"
 import { Header } from "~/components/header"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
+import { Badge } from "~/components/ui/badge"
+import { buttonVariants } from "~/components/ui/button"
 import { cn } from "~/lib/utils"
 
 const capabilities = [
   {
     id: "partial-fetching",
+    icon: FlashIcon,
     title: "Partial Fetching",
     description: "Reads only the bytes needed from a URL\u2009—\u2009no full download required, even for large files.",
     specs: ["Byte-range HTTP requests", "Edge-processed near the user", "HTTP/HTTPS URLs", "Public Google Drive files"],
   },
   {
     id: "archive-support",
+    icon: FileZipIcon,
     title: "Archive Support",
     description:
       "Looks inside ZIP and TAR archives without extracting the full file. Keeps the archive name visible for context.",
@@ -24,6 +29,7 @@ const capabilities = [
   },
   {
     id: "multiple-exports",
+    icon: KeyframesMultipleIcon,
     title: "Multiple Exports",
     description:
       "Export metadata in the format that fits your workflow\u2009—\u2009whether you need something readable or machine-parseable.",
@@ -31,6 +37,7 @@ const capabilities = [
   },
   {
     id: "encrypted-sharing",
+    icon: SecurityLockIcon,
     title: "Encrypted Sharing",
     description:
       "Share results through encrypted links. MediaPeek does not store the content, and the key stays in the URL.",
@@ -131,11 +138,7 @@ function HomePage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="text-primary flex shrink-0 items-center justify-center">
-                    <span
-                      aria-hidden="true"
-                      className="block size-7 bg-current"
-                      style={{ mask: "url(/capabilities/" + cap.id + ".svg) center / contain no-repeat" }}
-                    />
+                    <HugeiconsIcon icon={cap.icon} size={28} aria-hidden="true" />
                   </div>
                   <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{cap.title}</h3>
                 </div>
@@ -143,12 +146,9 @@ function HomePage() {
                   <p className="text-muted-foreground leading-relaxed">{cap.description}</p>
                   <div className="flex flex-wrap gap-2">
                     {cap.specs.map((spec) => (
-                      <span
-                        key={spec}
-                        className="border-border/70 bg-muted/30 text-foreground/70 rounded-md border px-2 py-1 font-mono text-xs leading-none"
-                      >
+                      <Badge variant="outline" key={spec}>
                         {spec}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
                 </div>

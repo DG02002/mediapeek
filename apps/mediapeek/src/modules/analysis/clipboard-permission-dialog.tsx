@@ -3,7 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useRef, useState } from "react"
 
 import { Modal } from "~/components/controls"
-import { Button } from "~/components/controls"
+import { Button } from "~/components/ui/button"
 import { cn } from "~/lib/utils"
 import { ClipboardAccessIcon } from "~/modules/analysis/clipboard-access-icon"
 import type { ClipboardPermission } from "~/modules/analysis/use-clipboard-url"

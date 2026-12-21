@@ -32,7 +32,7 @@ Never commit local values.
 
 The two Workers target Cloudflare's Free plan.
 
-1. **mediapeek** serves the TanStack Router SPA (React APIs via Preact compat) through Static
+1. **mediapeek** serves the TanStack Router SPA (React 19, Base UI and coss UI) through Static
    Assets. The web Worker handles `GET /healthz` and `POST /resource/analyze`.
    It validates the request, enforces the native rate limit and optionally
    verifies Turnstile. Send a JSON body such as
@@ -57,7 +57,7 @@ The two Workers target Cloudflare's Free plan.
   generates input cases. Breadth-first tests exhaust bounded queue, cache and
   stream states. Workerd exercises the vendored WASM and cancellation.
 - `pnpm build` builds both Workers and runs prebuilt deployment dry runs.
-- After building, run `python3 scripts/check-budgets.py` to check source lines and raw bundle sizes. The client budget includes every lazy chunk.
+- After building, run `python3 scripts/check-budgets.py` to check raw bundle sizes. The client budget includes every lazy chunk.
   Keep the vendored MediaInfo JavaScript, WASM and declarations in sync
   when upgrading. The factory accepts the precompiled Worker WASM module.
 

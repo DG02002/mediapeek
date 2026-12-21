@@ -1,8 +1,8 @@
 import { Delete02Icon, File01Icon, GitMergeIcon, MoreVerticalIcon } from "@hugeicons/core-free-icons"
-import { useState } from "react"
 
-import { Button, Modal } from "~/components/controls"
+import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
+import { Menu, MenuTrigger, MenuPopup, MenuItem } from "~/components/ui/menu"
 import { cn } from "~/lib/utils"
 
 import type { StoredReport } from "./report-storage"
@@ -15,7 +15,6 @@ interface ReportRowProps {
 }
 
 export function ReportRow({ report, onOpen, onCompare, onDelete }: ReportRowProps) {
-  const [open, setOpen] = useState(false)
   return (
     <li className="flex w-full items-stretch transition-colors hover:bg-muted">
       <button
@@ -34,37 +33,30 @@ export function ReportRow({ report, onOpen, onCompare, onDelete }: ReportRowProp
           <span className="block min-w-0 truncate text-xs text-muted-foreground">{report.sourceUrl}</span>
         </span>
       </button>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={"Actions for " + report.filename}
-        className="my-auto me-2 shrink-0"
-        onClick={() => setOpen(true)}
-      >
-        <Icon icon={MoreVerticalIcon} size={18} />
-      </Button>
-      <Modal open={open} onOpenChange={setOpen} title={report.filename}>
-        <Button
-          variant="outline"
-          onClick={() => {
-            setOpen(false)
-            onCompare()
-          }}
+      <Menu>
+        <MenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="my-auto me-2 shrink-0"
+              aria-label={"Actions for " + report.filename}
+            />
+          }
         >
-          <Icon icon={GitMergeIcon} size={16} />
-          Compare
-        </Button>
-        <Button
-          variant="destructive"
-          onClick={() => {
-            setOpen(false)
-            onDelete()
-          }}
-        >
-          <Icon icon={Delete02Icon} size={16} />
-          Delete
-        </Button>
-      </Modal>
+          <Icon icon={MoreVerticalIcon} size={18} />
+        </MenuTrigger>
+        <MenuPopup align="end">
+          <MenuItem onClick={onCompare}>
+            <Icon icon={GitMergeIcon} size={16} />
+            Compare
+          </MenuItem>
+          <MenuItem variant="destructive" onClick={onDelete}>
+            <Icon icon={Delete02Icon} size={16} />
+            Delete
+          </MenuItem>
+        </MenuPopup>
+      </Menu>
     </li>
   )
 }

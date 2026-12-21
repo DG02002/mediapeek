@@ -2,9 +2,12 @@ import { MoreVerticalIcon } from "@hugeicons/core-free-icons"
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import { useState } from "react"
 
-import { Button, Modal } from "~/components/controls"
 import { toast } from "~/components/notifications"
+import { Button, buttonVariants } from "~/components/ui/button"
+import { Dialog, DialogTrigger, DialogPopup, DialogPanel, DialogHeader, DialogTitle } from "~/components/ui/dialog"
 import { Icon } from "~/components/ui/icon"
+import { Input } from "~/components/ui/input"
+import { Switch } from "~/components/ui/switch"
 import { CLIPBOARD_ACCESS_BLOCKED_MESSAGE } from "~/lib/clipboard"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
 import { useMediaActions } from "~/modules/share/use-media-actions"
@@ -85,100 +88,98 @@ export function OptionsMenu({
   }
   function close() {
     setOpen(false)
-    setLink(null)
   }
   return (
-    <>
-      <Button
-        variant="ghost"
-        size="icon"
-        className={className}
-        aria-label="Options"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(visible) => {
+        if (!visible) setLink(null)
+      }}
+    >
+      <DialogTrigger render={<Button variant="ghost" size="icon" className={className} aria-label="Options" />}>
         <Icon icon={MoreVerticalIcon} size={20} />
-      </Button>
-      <Modal open={open} onOpenChange={close} title={link ? "Link created" : "Report options"}>
-        {link ? (
-          <>
-            <p role="status">
-              The {link.label} metadata for {filename} was encrypted and uploaded to PrivateBin.
-            </p>
-            <input
-              aria-label="Link"
-              readOnly
-              value={link.url}
-              onFocus={(event) => event.currentTarget.select()}
-              className="w-full rounded-md border p-2"
-            />
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() =>
-                  void copyShareLinkToClipboard(link.url).then((ok) => {
-                    if (ok) {
-                      close()
+      </DialogTrigger>
+      <DialogPopup className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{link ? "Link created" : "Report options"}</DialogTitle>
+        </DialogHeader>
+        <DialogPanel>
+          <div className="grid gap-4">
+            {link ? (
+              <>
+                <p role="status">
+                  The {link.label} metadata for {filename} was encrypted and uploaded to PrivateBin.
+                </p>
+                <Input aria-label="Link" readOnly value={link.url} onFocus={(event) => event.currentTarget.select()} />
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      void copyShareLinkToClipboard(link.url).then((ok) => {
+                        if (ok) {
+                          close()
+                        }
+                      })
                     }
-                  })
-                }
-              >
-                Copy Link
-              </Button>
-              <a className="action default" href={link.url} rel="noreferrer" target="_blank" onClick={close}>
-                Open
-              </a>
-            </div>
-          </>
-        ) : (
-          <>
-            <label>
-              <input type="checkbox" checked={isTextView} onChange={() => setIsTextView(!isTextView)} /> View as Text
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={showOriginalTitles}
-                onChange={() => setShowOriginalTitles(!showOriginalTitles)}
-              />{" "}
-              Show Original Titles
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {(["light", "dark"] as const).map((theme) => (
-                <Button
-                  key={theme}
-                  disabled={isExportingPng}
-                  variant="outline"
-                  onClick={() => {
-                    close()
-                    void exportPng(theme)
-                  }}
-                >
-                  Export {theme} PNG
-                </Button>
-              ))}
-            </div>
-            {available.map(({ id, label }) => (
-              <div key={id} className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    handleCopy(id, label)
-                    close()
-                  }}
-                >
-                  Copy {label}
-                </Button>
-                <Button disabled={sharing} onClick={() => void share(id, label)}>
-                  Share {label}
-                </Button>
-              </div>
-            ))}
-            {stored && available.length < formats.length && <p>Only formats saved with this report are available.</p>}
-            {sharing && <p role="status">Encrypting and uploading…</p>}
-          </>
-        )}
-      </Modal>
-    </>
+                  >
+                    Copy Link
+                  </Button>
+                  <a className={buttonVariants()} href={link.url} rel="noreferrer" target="_blank" onClick={close}>
+                    Open
+                  </a>
+                </div>
+              </>
+            ) : (
+              <>
+                <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                  View as Text
+                  <Switch checked={isTextView} onCheckedChange={setIsTextView} />
+                </label>
+                <label className="flex items-center justify-between gap-3 text-sm font-medium">
+                  Show Original Titles
+                  <Switch checked={showOriginalTitles} onCheckedChange={setShowOriginalTitles} />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {(["light", "dark"] as const).map((theme) => (
+                    <Button
+                      key={theme}
+                      disabled={isExportingPng}
+                      variant="outline"
+                      onClick={() => {
+                        close()
+                        void exportPng(theme)
+                      }}
+                    >
+                      Export {theme} PNG
+                    </Button>
+                  ))}
+                </div>
+                {available.map(({ id, label }) => (
+                  <div key={id} className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        handleCopy(id, label)
+                        close()
+                      }}
+                    >
+                      Copy {label}
+                    </Button>
+                    <Button disabled={sharing} onClick={() => void share(id, label)}>
+                      Share {label}
+                    </Button>
+                  </div>
+                ))}
+                {stored && available.length < formats.length && (
+                  <p>Only formats saved with this report are available.</p>
+                )}
+                {sharing && <p role="status">Encrypting and uploading…</p>}
+              </>
+            )}
+          </div>
+        </DialogPanel>
+      </DialogPopup>
+    </Dialog>
   )
 }

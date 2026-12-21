@@ -1,4 +1,4 @@
-import { Skeleton } from "~/components/controls"
+import { Skeleton } from "~/components/ui/skeleton"
 
 const videoFieldKeys = ["video-field-one", "video-field-two", "video-field-three", "video-field-four"]
 const audioTrackKeys = ["audio-track-one", "audio-track-two"]

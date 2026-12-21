@@ -5,7 +5,7 @@
     "apps/mediapeek": {
       "entry": ["worker/index.ts!", "cloudflare.config.ts!", "src/routes/**/*.tsx!"],
       "project": ["src/**/*.{ts,tsx,css}!", "!src/**/*.test.{ts,tsx}!", "!src/test/**!", "worker/**/*.ts", "*.ts"],
-      "ignoreIssues": { "src/components/ui/**/*.tsx": ["exports"] },
+      "ignoreIssues": { "src/components/ui/**/*.tsx": ["exports", "types"] },
       "paths": { "~/*": ["./src/*"] }
     },
     "apps/mediapeek-analyzer": {

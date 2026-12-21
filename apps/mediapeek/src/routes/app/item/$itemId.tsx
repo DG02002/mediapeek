@@ -2,10 +2,10 @@ import { AlertCircleIcon, ArrowLeft01Icon, Loading03Icon } from "@hugeicons/core
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
-import { Alert } from "~/components/controls"
-import { Button, buttonVariants } from "~/components/controls"
 import { MediaSkeleton } from "~/components/media-skeleton"
 import { MediaView } from "~/components/media-view"
+import { Alert } from "~/components/ui/alert"
+import { Button, buttonVariants } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
 import type { AnalysisQueueItem } from "~/modules/analysis/analysis-queue"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
@@ -57,7 +57,7 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
         />
       </div>
       {turnstileError && (
-        <Alert variant="destructive">
+        <Alert variant="error">
           <Icon icon={AlertCircleIcon} size={16} />
           <strong>Verification failed</strong>
           <div>{turnstileError}</div>
@@ -126,7 +126,7 @@ const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => 
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <RecentReportsLink />
-      <Alert variant="destructive">
+      <Alert variant="error">
         <Icon icon={AlertCircleIcon} size={16} />
         <strong>Analysis failed</strong>
         <div>

@@ -23,12 +23,12 @@ it("swaps the editable selector together with the report it controls", () => {
   }
   const target = { ...base, id: "target", filename: "b", outputs: { text: "after" } }
   render(<ReportCompare baseReport={base} reports={[base, target]} onClose={vi.fn()} />)
-  expect(selectors()[0]).toHaveValue("base")
-  expect(selectors()[1]).toHaveValue("target")
+  expect(selectors()[0]).toHaveTextContent("a · 2026")
+  expect(selectors()[1]).toHaveTextContent("b · 2026")
   fireEvent.click(screen.getByRole("button", { name: "Swap compare sides" }))
-  expect(selectors()[0]).toHaveValue("target")
+  expect(selectors()[0]).toHaveTextContent("b · 2026")
   expect(selectors()[0]).toBeEnabled()
-  expect(selectors()[1]).toHaveValue("base")
+  expect(selectors()[1]).toHaveTextContent("a · 2026")
   expect(selectors()[1]).toBeDisabled()
 })
 
@@ -52,9 +52,6 @@ it("scopes a share link to one report even when URLs match", async () => {
 
 it("offers only saved formats and renders an empty text result without fetching", () => {
   const fetchSpy = vi.spyOn(globalThis, "fetch")
-  const dialog = HTMLDialogElement.prototype
-  const original = { showModal: dialog.showModal, close: dialog.close }
-  Object.assign(dialog, { showModal: vi.fn(), close: vi.fn() })
   try {
     const json = JSON.stringify({ media: { track: [{ "@type": "Audio", Format: "AAC" }] } })
     const { container, unmount } = render(
@@ -63,15 +60,11 @@ it("offers only saved formats and renders an empty text result without fetching"
     fireEvent.click(screen.getByLabelText("Options"))
     expect(screen.queryByText("Copy XML")).toBeNull()
     expect(screen.getByText("Copy Text")).toBeEnabled()
-    fireEvent.click(screen.getByLabelText("View as Text"))
+    fireEvent.click(screen.getByRole("switch", { name: "View as Text" }))
     expect(container.querySelector("pre")).toBeEmptyDOMElement()
     expect(fetchSpy).not.toHaveBeenCalled()
     unmount()
   } finally {
-    for (const key of ["showModal", "close"] as const) {
-      if (typeof original[key] === "function") Object.assign(dialog, { [key]: original[key] })
-      else Reflect.deleteProperty(dialog, key)
-    }
     fetchSpy.mockRestore()
   }
 })

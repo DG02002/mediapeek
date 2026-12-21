@@ -3,8 +3,10 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import type { ClipboardEvent, SyntheticEvent } from "react"
 
-import { Alert, Button } from "~/components/controls"
+import { Alert } from "~/components/ui/alert"
+import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group"
 import { ClipboardAccessIcon } from "~/modules/analysis/clipboard-access-icon"
 import { ClipboardPermissionDialog } from "~/modules/analysis/clipboard-permission-dialog"
 import { useAnalysisQueue } from "~/modules/analysis/use-analysis-queue"
@@ -96,7 +98,7 @@ export function MediaForm() {
             </div>
             {formError && (
               <div className="mb-4 opacity-100 transition-all duration-200 rise-in starting:opacity-0">
-                <Alert id="media-url-error" variant="destructive">
+                <Alert id="media-url-error" variant="error">
                   <Icon icon={AlertCircleIcon} size={16} />
                   <strong>Analysis could not start</strong>
                   <div>{formError}</div>
@@ -106,9 +108,8 @@ export function MediaForm() {
             <label htmlFor="media-url" className="sr-only">
               Media URL
             </label>
-            <div className="flex items-center rounded-full border bg-muted px-1 focus-group h-13.5 w-full sm:flex-1">
-              <input
-                className="min-w-0 flex-1 px-3 outline-none"
+            <InputGroup>
+              <InputGroupInput
                 id="media-url"
                 name="url"
                 placeholder="https://example.com/video"
@@ -126,31 +127,31 @@ export function MediaForm() {
                 aria-describedby={formError ? "media-url-error" : undefined}
                 aria-invalid={Boolean(formError)}
               />
-              <div className="flex gap-1">
+              <InputGroupAddon align="inline-end">
                 {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (
                   <Button
                     type="button"
                     onClick={() => setIsClipboardDialogOpen(true)}
                     title="Enable clipboard suggestions"
                     aria-label="Enable clipboard suggestions"
-                    className="size-11 pressable"
+                    variant="ghost"
+                    size="icon-sm"
                   >
                     <ClipboardAccessIcon className="size-6" />
                   </Button>
                 )}
                 <Button
                   type="submit"
-                  size="icon-xs"
+                  size="icon-sm"
                   variant="default"
                   disabled={!inputValue.trim()}
                   title="Analyze URL"
                   aria-label="Analyze URL"
-                  className="size-11"
                 >
                   <Icon icon={ArrowRight02Icon} strokeWidth={2} className="size-6" />
                 </Button>
-              </div>
-            </div>
+              </InputGroupAddon>
+            </InputGroup>
             <ClipboardPermissionDialog
               clipboardPermission={clipboardPermission}
               open={isClipboardDialogOpen}

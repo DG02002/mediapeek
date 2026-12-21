@@ -7,15 +7,7 @@ import { defineConfig } from "vite"
 
 import analyzer from "../mediapeek-analyzer/cloudflare.config.ts"
 export default defineConfig({
-  resolve: {
-    tsconfigPaths: true,
-    alias: [
-      { find: /^react-dom\/client$/, replacement: "preact/compat/client" },
-      { find: /^react-dom$/, replacement: "preact/compat" },
-      { find: /^react$/, replacement: "preact/compat" },
-      { find: /^react\/jsx(-dev)?-runtime$/, replacement: "preact/jsx-runtime" },
-    ],
-  },
+  resolve: { tsconfigPaths: true },
   build: { modulePreload: { polyfill: false }, target: "es2024", cssTarget: "es2024" },
   plugins: [
     cloudflare({

@@ -1,8 +1,8 @@
 import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { useState } from "react"
 
-import { Button } from "~/components/controls"
 import { toast } from "~/components/notifications"
+import { Button } from "~/components/ui/button"
 import type { AnalysisResult, AnalysisSession } from "~/modules/analysis/analysis-session"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport } from "~/modules/reports/report-storage"

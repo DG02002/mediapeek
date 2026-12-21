@@ -4,8 +4,9 @@ import type { CollapsedDiffRow, LineDiffRow, LineDiffRowKind } from "@mediapeek/
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useId, useMemo, useState } from "react"
 
-import { Button } from "~/components/controls"
+import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
+import { Select, SelectTrigger, SelectPopup, SelectItem, SelectValue } from "~/components/ui/select"
 import { cn } from "~/lib/utils"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
@@ -127,31 +128,37 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
         key: `${String(index)}-${row.kind}-${row.before?.text ?? row.after?.text ?? String(row.hiddenCount ?? "")}`,
       }))
     : []
-  const baseSelect = (
-    <select
-      className="bg-background border-input h-10 min-w-0 rounded-md border px-3 font-normal"
-      value={baseReport.id}
-      disabled
-    >
-      <option value={baseReport.id}>{reportOptionLabel(baseReport)}</option>
-    </select>
-  )
-  const targetSelect = (
-    <select
-      className="bg-background border-input h-10 min-w-0 rounded-md border px-3 font-normal"
-      value={targetId}
-      onChange={(event) => {
-        changeTarget(event.currentTarget.value)
-      }}
-    >
-      <option value="">Choose a report</option>
-      {otherReports.map((report) => (
-        <option key={report.id} value={report.id}>
-          {reportOptionLabel(report)}
-        </option>
-      ))}
-    </select>
-  )
+  function selector(label: string, fixed: boolean) {
+    const choices = (fixed ? [baseReport] : otherReports).map((report) => ({
+      value: report.id,
+      label: reportOptionLabel(report),
+    }))
+    if (!fixed) choices.unshift({ value: "", label: "Choose a report" })
+    return (
+      <div className="grid min-w-0 gap-2 text-sm font-medium">
+        <span>{label}</span>
+        <Select
+          items={choices}
+          value={fixed ? baseReport.id : (targetReport?.id ?? "")}
+          disabled={fixed}
+          onValueChange={(id) => {
+            if (!fixed) changeTarget(id ?? "")
+          }}
+        >
+          <SelectTrigger aria-label={label}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectPopup>
+            {choices.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      </div>
+    )
+  }
   return (
     <section aria-labelledby={compareLabelId} className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -164,7 +171,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
         </Button>
       </div>
       <div className="bg-card grid gap-4 rounded-2xl border p-5 sm:selection-columns">
-        <label className="grid gap-2 text-sm font-medium">Before{isSwapped ? targetSelect : baseSelect}</label>
+        {selector("Before", !isSwapped)}
         <div className="flex items-end justify-center pb-1">
           <Button
             type="button"
@@ -178,7 +185,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
             <Icon icon={ArrowLeftRightIcon} size={16} />
           </Button>
         </div>
-        <label className="grid gap-2 text-sm font-medium">After{isSwapped ? baseSelect : targetSelect}</label>
+        {selector("After", isSwapped)}
       </div>
       {otherReports.length === 0 && (
         <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">

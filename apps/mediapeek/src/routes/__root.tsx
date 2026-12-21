@@ -1,11 +1,11 @@
 import { createRootRoute, Link, HeadContent, Outlet } from "@tanstack/react-router"
-import { createPortal } from "react-dom"
 
 import { Footer } from "~/components/footer"
 import { Header } from "~/components/header"
-import { Toaster } from "~/components/notifications"
 import { RouteAnnouncer } from "~/components/route-announcer"
 import { ThemeProvider } from "~/components/theme-provider"
+import { ToastProvider } from "~/components/ui/toast"
+import { TooltipProvider } from "~/components/ui/tooltip"
 
 const NotFoundPage = () => (
   <div className="flex min-h-screen flex-col font-sans">
@@ -23,16 +23,19 @@ const NotFoundPage = () => (
       </p>
     </main>
     <Footer />
-    {createPortal(<title>404 - MediaPeek</title>, document.head)}
+    <title>404 - MediaPeek</title>
   </div>
 )
 
 function App() {
   return (
     <ThemeProvider>
-      {createPortal(<HeadContent />, document.head)}
-      <Outlet />
-      <Toaster />
+      <HeadContent />
+      <TooltipProvider>
+        <ToastProvider>
+          <Outlet />
+        </ToastProvider>
+      </TooltipProvider>
       <RouteAnnouncer />
     </ThemeProvider>
   )
