@@ -10,7 +10,7 @@ module.exports = {
       severity: "error",
       comment:
         "Code outside a deep module may import only its root entry points, never anything in subfolders (lib/, tests/, etc.).",
-      from: { pathNot: `^${ROOTS}/` },
+      from: { pathNot: `^${ROOTS}/[^/]+/` },
       to: { path: MODULE_INTERNALS },
     },
     {

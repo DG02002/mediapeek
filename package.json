@@ -16,7 +16,7 @@
     "prepare": "husky",
     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .turbo apps/*/.turbo packages/*/.turbo",
     "approve-builds": "pnpm approve-builds",
-    "lint:boundaries": "depcruise --config .dependency-cruiser.cjs packages apps"
+    "lint:boundaries": "depcruise --config .dependency-cruiser.cjs --cache --cache-strategy content packages apps"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.3.0",

@@ -91,6 +91,7 @@ interface ReportCompareProps {
 }
 
 export function ReportCompare({ baseReport, reports, onClose }: ReportCompareProps) {
+  "use memo"
   const compareLabelId = useId()
   const search = useSearch({ from: "/app/compare" })
   const navigate = useNavigate({ from: "/app/compare" })

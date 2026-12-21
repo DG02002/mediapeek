@@ -104,6 +104,7 @@ function TextOutput({
 }
 
 export function MediaView(props: MediaViewProps) {
+  "use memo"
   const { data, url, warnings, requestTurnstileToken } = props
   const [isTextView, setText] = useState(false)
   const [showOriginalTitles, setOriginal] = useState(false)
