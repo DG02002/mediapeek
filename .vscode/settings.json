@@ -1,5 +1,5 @@
 {
-  "typescript.tsdk": "node_modules/tsrs/tsdk",
+  "js/ts.tsdk.path": "node_modules/tsrs/tsdk",
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.codeActionsOnSave": {
