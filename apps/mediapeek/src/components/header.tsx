@@ -26,16 +26,20 @@ export function Header({ className, sticky = true }: HeaderProps) {
   return (
     <header
       className={cn(
-        "bg-background supports-backdrop-filter:bg-background/90 backdrop-blur-xl z-50 border-b",
+        "bg-background/95 supports-backdrop-filter:bg-background/80 z-50 border-border/60 border-b backdrop-blur-xl",
         sticky && "sticky top-0",
         className
       )}
     >
-      <div className="flex h-14 page-width items-center gap-2 sm:gap-3 md:h-16">
-        <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-3 no-underline">
+      <div className="flex h-14 page-width items-center justify-between gap-4 sm:h-16">
+        <Link
+          to="/"
+          aria-label="MediaPeek home"
+          className="flex min-w-0 items-center gap-2 rounded-lg no-underline outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:gap-3"
+        >
           <Brand />
         </Link>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <SettingsDialog />
         </div>
       </div>
