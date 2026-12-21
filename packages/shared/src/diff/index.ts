@@ -59,27 +59,51 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     replace(left.length, right.length)
     return rows
   }
-  // Meet the forward and reverse Myers frontiers on a shortest edit path.
-  // Reuse both vectors across subdivisions instead of storing the edit history.
   const origin = Math.ceil((left.length + right.length) / 2) + 1
-  const forward = new Int32Array(2 * origin + 1)
-  const reverse = new Int32Array(2 * origin + 1)
+  const Vector = 2 * origin + 1 <= 32_767 ? Int16Array : Int32Array
+  const forward = new Vector(2 * origin + 1)
+  const reverse = new Vector(2 * origin + 1)
   const bucket = (line: string) => {
     let hash = line.length
     for (let i = 0; i < line.length; i++) hash = Math.imul(hash, 31) + line.charCodeAt(i)
     return (hash >>> 0) % forward.length
   }
-  // Reuse the two frontiers as bucket heads and collision chains before the first bisection.
-  const disjoint = (endX: number, endY: number) => {
+  const sparseDiff = (endX: number, endY: number) => {
+    if (Math.max(endX, endY) > DEFAULT_MAX_DIFF_LINES) return false
     for (let i = x; i < endX; i++) {
       const key = bucket(left[i])
       reverse[i] = forward[key]
       forward[key] = i + 1
     }
+    // Descending matches prevent a right-hand line from extending its own subsequence.
+    const capacity = DEFAULT_MAX_DIFF_LINES
+    const tails = new Uint16Array(Math.min(endX - x, endY - y) + 1)
+    const matches = new Uint16Array((capacity + 1) * 3)
+    let count = 0
+    let length = 0
     for (let j = y; j < endY; j++) {
       for (let link = forward[bucket(right[j])]; link; link = reverse[link - 1]) {
-        if (left[link - 1] === right[j]) return false
+        if (left[link - 1] !== right[j]) continue
+        if (++count > capacity) return false
+        let lo = 1
+        let hi = length + 1
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1
+          if (matches[3 * tails[mid]] < link) lo = mid + 1
+          else hi = mid
+        }
+        matches[3 * count] = link
+        matches[3 * count + 1] = j
+        matches[3 * count + 2] = tails[lo - 1]
+        tails[lo] = count
+        if (lo > length) length = lo
       }
+    }
+    for (let index = length; index > 1; index--) tails[index - 1] = matches[3 * tails[index] + 2]
+    for (let index = 1; index <= length; index++) {
+      const offset = 3 * tails[index]
+      replace(matches[offset] - 1, matches[offset + 1])
+      emit("context")
     }
     return true
   }
@@ -136,7 +160,7 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     }
     const a = endX - suffix
     const b = endY - suffix
-    if (x < a && y < b && !(first && a - x + b - y > 256 && disjoint(a, b))) {
+    if (x < a && y < b && !(first && a - x + b - y > 256 && sparseDiff(a, b))) {
       const [midX, midY] = bisect(a, b)
       if ((midX > x || midY > y) && (midX < a || midY < b)) {
         visit(midX, midY)

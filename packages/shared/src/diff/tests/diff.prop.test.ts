@@ -1,3 +1,4 @@
+import fc from "fast-check"
 import { describe, expect, it } from "vitest"
 
 import { collapseDiffLines, diffLines, toSideBySideDiffRows } from "../index"
@@ -107,7 +108,18 @@ describe("toSideBySideDiffRows", () => {
   })
 })
 
-import fc from "fast-check"
+function lcsLength(left: Array<string>, right: Array<string>) {
+  const lengths = new Uint32Array(right.length + 1)
+  for (const text of left) {
+    let previous = 0
+    right.forEach((value, index) => {
+      const saved = lengths[index + 1]
+      lengths[index + 1] = text === value ? previous + 1 : Math.max(lengths[index], saved)
+      previous = saved
+    })
+  }
+  return lengths[right.length]
+}
 
 it("reconstructs both inputs with a shortest edit script across newline conventions", () => {
   const lines = fc.array(fc.constantFrom("alpha", "beta", "gamma", "δ"), { maxLength: 40 })
@@ -116,17 +128,13 @@ it("reconstructs both inputs with a shortest edit script across newline conventi
       const rows = diffLines(left.join("\r\n"), right.join("\n"))
       expect(rows.filter((row) => row.kind !== "added").map((row) => row.text)).toEqual(left)
       expect(rows.filter((row) => row.kind !== "removed").map((row) => row.text)).toEqual(right)
-      const lengths = new Uint32Array(right.length + 1)
-      for (const text of left) {
-        let previous = 0
-        right.forEach((value, index) => {
-          const saved = lengths[index + 1]
-          lengths[index + 1] = text === value ? previous + 1 : Math.max(lengths[index], saved)
-          previous = saved
-        })
-      }
-      expect(rows.filter((row) => row.kind === "context")).toHaveLength(lengths[right.length])
+      expect(rows.filter((row) => row.kind === "context")).toHaveLength(lcsLength(left, right))
       const collapsed = collapseDiffLines(rows)
+      const changed = rows.filter((row) => row.kind !== "context")
+      expect(collapsed.filter((row) => row.kind !== "gap" && row.kind !== "context")).toEqual(changed)
+      const sides = toSideBySideDiffRows(rows)
+      expect(sides.flatMap((row) => (row.before ? [row.before.beforeNumber] : []))).toEqual(left.map((_, i) => i + 1))
+      expect(sides.flatMap((row) => (row.after ? [row.after.afterNumber] : []))).toEqual(right.map((_, i) => i + 1))
       expect(collapsed.reduce((count, row) => count + (row.kind === "gap" ? row.hiddenCount : 1), 0)).toBe(rows.length)
     }),
     { seed: 1234, numRuns: 1000 }
@@ -146,4 +154,15 @@ it("distinguishes colliding lines and preserves shared context in large replacem
       .filter((row) => row.kind === "context")
       .map((row) => row.text)
   ).toEqual(["start", "Aa60", "end"])
+})
+
+it("keeps a longest ordered set of matching lines across sparse moves and dense repetitions", () => {
+  for (const unique of [4, 190]) {
+    const lines = Array.from({ length: 200 }, (_, i) => String(i % unique))
+    const moved = lines.toReversed()
+    const rows = diffLines(lines.join("\n"), moved.join("\n"))
+    expect(rows.filter((row) => row.kind !== "added").map((row) => row.text)).toEqual(lines)
+    expect(rows.filter((row) => row.kind !== "removed").map((row) => row.text)).toEqual(moved)
+    expect(rows.filter((row) => row.kind === "context")).toHaveLength(lcsLength(lines, moved))
+  }
 })
