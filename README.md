@@ -84,5 +84,8 @@ ships with the site. To regenerate the font from the unpacked `@fontsource-varia
 package, run FontTools 4.60.2 with Brotli support from the workspace root.
 
 ```sh
-fonttools varLib.instancer "$INTER_PACKAGE/files/inter-latin-wght-normal.woff2" wght=400:700 -o apps/mediapeek/src/inter-latin.woff2
+fonttools varLib.instancer "$INTER_PACKAGE/files/inter-latin-wght-normal.woff2" wght=400:700 -o /tmp/inter-latin.woff2
+python3 scripts/subset-font.py /tmp/inter-latin.woff2
 ```
+
+The generator prints both font faces for comparison with the top of `app.css`. Keep the ranges disjoint. The preloaded core covers printable ASCII, Latin letters, combining marks and common interface punctuation to preserve shaping in mixed filenames. The extended face keeps the remaining Latin coverage for report data and filenames.
