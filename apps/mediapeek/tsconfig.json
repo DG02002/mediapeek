@@ -8,9 +8,9 @@
       "@mediapeek/shared/*": ["../../packages/shared/src/*"]
     },
     "rootDirs": ["."],
-    "target": "ES2024",
+    "target": "ES2026",
     "module": "ESNext",
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "lib": ["ES2026", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "noEmit": true,
     "allowImportingTsExtensions": true

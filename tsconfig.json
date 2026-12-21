@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "types": [],
-    "target": "ES2022",
-    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "target": "ES2026",
+    "lib": ["DOM", "DOM.Iterable", "ES2026"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowJs": true,

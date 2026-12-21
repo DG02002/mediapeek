@@ -1,11 +1,11 @@
 {
   "extends": "@mediapeek/config-typescript/base",
   "compilerOptions": {
-    "lib": ["ES2022"],
+    "lib": ["ES2026"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": true,
-    "target": "ES2022",
+    "target": "ES2026",
     "types": ["node"]
   },
   "include": ["src/**/*"]

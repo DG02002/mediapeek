@@ -3,9 +3,9 @@
   "compilerOptions": {
     "types": ["vitest/globals", "@cloudflare/vitest-plugin/types", "vite/client", "node", "@cloudflare/workers-types"],
     "paths": { "~/*": ["./src/*"], "@mediapeek/shared/*": ["../../packages/shared/src/*"] },
-    "target": "ES2024",
+    "target": "ES2026",
     "module": "ESNext",
-    "lib": ["ESNext"],
+    "lib": ["ES2026"],
     "jsx": "react-jsx",
     "noEmit": true,
     "allowImportingTsExtensions": true
