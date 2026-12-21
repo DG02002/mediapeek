@@ -1,12 +1,12 @@
-import { render, screen, fireEvent } from "@testing-library/react"
-import { renderHook } from "@testing-library/react"
+import { render, screen, fireEvent, act, renderHook } from "@testing-library/react"
 import { it, expect, vi } from "vitest"
 
 import { MediaView } from "~/components/media-view"
+import { exportMediaReportAsPng } from "~/components/media-view/media-export"
 import { uploadToPrivateBin } from "~/modules/share/privatebin"
 import { useMediaActions } from "~/modules/share/use-media-actions"
 
-import { ReportCompare } from "../report-compare"
+import { ReportCompare, validateCompareSearch } from "../report-compare"
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
@@ -67,4 +67,51 @@ it("offers only saved formats and renders an empty text result without fetching"
   } finally {
     fetchSpy.mockRestore()
   }
+})
+
+it("accepts only report IDs and supported formats from search params", () => {
+  expect(validateCompareSearch({ item: {}, format: 1 })).toEqual({ item: [] })
+  expect(validateCompareSearch({ item: "base", format: "html" })).toEqual({ item: ["base"] })
+  expect(validateCompareSearch({ item: [1, "base", null, "other", "extra"], format: "json" })).toEqual({
+    item: ["base", "other"],
+    format: "json",
+  })
+})
+
+vi.mock("~/components/media-view/media-export", () => ({ exportMediaReportAsPng: vi.fn() }))
+
+const report = {
+  json: JSON.stringify({ media: { track: [{ "@type": "General", Format: "MPEG-4", CompleteName: "movie.mp4" }] } }),
+}
+it("shows the current share URL in a controlled read-only field", async () => {
+  const url = "https://example.org/paste"
+  vi.mocked(uploadToPrivateBin).mockResolvedValueOnce({ url, deleteUrl: "unused" })
+  render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
+  fireEvent.click(screen.getByLabelText("Options"))
+  await act(async () => {
+    fireEvent.click(screen.getByText("Share JSON"))
+  })
+  const field = screen.getByRole("textbox", { name: "Link" })
+  expect(field).toHaveValue(url)
+  expect(field).toHaveAttribute("readonly")
+  expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", url)
+})
+
+it("mounts the requested theme only during capture and cleans up a failed export", async () => {
+  const pending = Promise.withResolvers<void>()
+  const capture = vi.mocked(exportMediaReportAsPng).mockReturnValueOnce(pending.promise)
+  const theme = document.documentElement.className
+  render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
+  expect(screen.queryByText("MediaPeek metadata report")).toBeNull()
+  fireEvent.click(screen.getByLabelText("Options"))
+  fireEvent.click(screen.getByText("Export dark PNG"))
+  const [{ element }] = capture.mock.calls[0]
+  expect(element).toBeInTheDocument()
+  expect(element).toHaveClass("dark")
+  expect(document.documentElement.className).toBe(theme)
+  await act(async () => {
+    pending.reject(new Error("capture failed"))
+  })
+  expect(element).not.toBeInTheDocument()
+  expect(document.documentElement.className).toBe(theme)
 })

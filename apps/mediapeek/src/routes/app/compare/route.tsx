@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { MediaSkeleton } from "~/components/media-skeleton"
 import { buttonVariants } from "~/components/ui/button"
 import { ReportCompare } from "~/modules/compare/report-compare"
-import type { CompareSearch } from "~/modules/compare/report-compare"
+import { validateCompareSearch } from "~/modules/compare/report-compare"
 import { useStoredReports } from "~/modules/reports/use-stored-reports"
 
 function AppComparePage() {
@@ -35,21 +35,7 @@ function AppComparePage() {
 }
 
 export const Route = createFileRoute("/app/compare")({
-  validateSearch: (search) => {
-    const { format, item } = search
-    const validatedSearch: CompareSearch = {
-      item:
-        typeof item === "string"
-          ? [item]
-          : Array.isArray(item)
-            ? item.filter((id): id is string => typeof id === "string").slice(0, 2)
-            : [],
-    }
-    if (format === "text" || format === "json") {
-      validatedSearch.format = format
-    }
-    return validatedSearch
-  },
+  validateSearch: validateCompareSearch,
   head: () => ({ meta: [{ title: "Compare Media Reports - MediaPeek" }] }),
   component: AppComparePage,
 })
