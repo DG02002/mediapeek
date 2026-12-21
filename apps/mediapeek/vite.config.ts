@@ -6,7 +6,7 @@ import { cn } from "cn/vite"
 import { defineConfig } from "vite"
 
 import analyzer from "../mediapeek-analyzer/cloudflare.config.ts"
-import { prerender } from "./prerender.config"
+import { prerender } from "./prerender.config.ts"
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   build: { modulePreload: { polyfill: false }, target: "es2024", cssTarget: "es2024" },

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { createServer } from "vite"
 import type { Plugin } from "vite"
 
-import type { getRouter } from "./src/router"
+import type { getRouter } from "./src/router.tsx"
 
 function isRouterFactory(value: unknown): value is typeof getRouter {
   return typeof value === "function"
