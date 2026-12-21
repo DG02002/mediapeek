@@ -88,9 +88,10 @@ export function transitionQueue(state: AnalysisQueueSnapshot, event: QueueEvent)
 
 export function createAnalysisQueue(
   session: AnalysisSession,
-  createId: () => string = () => crypto.randomUUID()
+  createId: () => string = () => crypto.randomUUID(),
+  items: ReadonlyArray<AnalysisQueueItem> = []
 ): AnalysisQueue {
-  let snapshot: AnalysisQueueSnapshot = { items: [], activeItemId: null }
+  let snapshot: AnalysisQueueSnapshot = { items, activeItemId: null }
   const listeners = new Set<() => void>()
   type Challenge = Parameters<AnalysisSession["analyze"]>[2]
   const authorization = new Map<string, { token?: string; challenge?: Challenge }>()

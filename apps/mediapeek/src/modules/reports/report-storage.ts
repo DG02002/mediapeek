@@ -2,7 +2,7 @@ import type { AnalysisOutputResults } from "@mediapeek/shared/analysis-output-fo
 import { record, validWarnings } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 
-const DATABASE_NAME = "mediapeek"
+const DATABASE_NAME = import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" ? "mediapeek-dev-seed" : "mediapeek"
 const DATABASE_VERSION = 1
 const REPORT_STORE_NAME = "reports"
 export interface StoredReport {

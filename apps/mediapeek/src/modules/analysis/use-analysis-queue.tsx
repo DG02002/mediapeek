@@ -9,6 +9,11 @@ import { createAnalysisQueue } from "./analysis-queue"
 import type { AnalysisQueueSnapshot } from "./analysis-queue"
 import { createBrowserAnalysisSession } from "./analysis-session"
 
+const seed =
+  import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && typeof window !== "undefined"
+    ? await import("~/dev/seed")
+    : undefined
+
 const EMPTY_QUEUE_SNAPSHOT: AnalysisQueueSnapshot = { items: [], activeItemId: null }
 const getServerQueueSnapshot = () => EMPTY_QUEUE_SNAPSHOT
 interface AnalysisQueueContextValue {
@@ -35,7 +40,7 @@ const useAnalysisQueueFeedback = (snapshot: AnalysisQueueSnapshot) => {
 
 export const AnalysisQueueProvider = ({ children }: { readonly children: ReactNode }) => {
   const turnstile = useTurnstileVerification()
-  const queue = useMemo(() => createAnalysisQueue(createBrowserAnalysisSession()), [])
+  const queue = useMemo(() => seed?.createSeedQueue() ?? createAnalysisQueue(createBrowserAnalysisSession()), [])
   useEffect(() => {
     queue.activate()
     return () => queue.dispose()
@@ -48,6 +53,7 @@ export const AnalysisQueueProvider = ({ children }: { readonly children: ReactNo
   useAnalysisQueueFeedback(snapshot)
   return (
     <AnalysisQueueContext.Provider value={contextValue}>
+      {seed && <seed.SeedControls />}
       {children}
       <TurnstileTokenDialog verification={turnstile} />
     </AnalysisQueueContext.Provider>

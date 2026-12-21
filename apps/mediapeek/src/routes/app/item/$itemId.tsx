@@ -101,6 +101,7 @@ const AnalysisProgressPage = ({
         <div>
           <span className="block break-all">{item.url}</span>
           <span className="mt-1 block">{message}</span>
+          {isActive && <progress aria-label={title} className="mt-2 block h-1 w-full" />}
         </div>
       </Alert>
       <Button type="button" variant="outline" onClick={onCancel}>

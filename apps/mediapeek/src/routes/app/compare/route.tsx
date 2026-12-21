@@ -35,7 +35,13 @@ function AppComparePage() {
 }
 
 export const Route = createFileRoute("/app/compare")({
-  validateSearch: validateCompareSearch,
+  validateSearch: (search) => {
+    const parsed = validateCompareSearch(search)
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && !parsed.item.length) {
+      parsed.item = ["seed-master", "seed-alternate"]
+    }
+    return parsed
+  },
   head: () => ({ meta: [{ title: "Compare Media Reports - MediaPeek" }] }),
   component: AppComparePage,
 })

@@ -26,7 +26,13 @@ export const TurnstileVerificationDialog = ({
   <Modal open={open} onOpenChange={onOpenChange} title="Verify Before Analysis">
     <p>Complete the security check to continue.</p>{" "}
     <div className="flex min-h-16.25 justify-center">
-      <TurnstileWidget siteKey={siteKey} ref={widgetRef} onVerify={onVerify} onError={onError} onExpire={onExpire} />
+      {import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && siteKey === "seed-challenge" ? (
+        <button type="button" onClick={() => onVerify("offline")}>
+          Complete simulated verification
+        </button>
+      ) : (
+        <TurnstileWidget siteKey={siteKey} ref={widgetRef} onVerify={onVerify} onError={onError} onExpire={onExpire} />
+      )}
     </div>
   </Modal>
 )

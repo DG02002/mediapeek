@@ -1,4 +1,4 @@
-import { ValidationFailureError } from "./error-utils"
+import { ValidationFailureError } from "./error-utils.ts"
 export { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 
 const BLOCKED_HOSTS = new Set(["localhost", "localhost.localdomain", "ip6-localhost", "metadata.google.internal"])

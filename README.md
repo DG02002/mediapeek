@@ -28,6 +28,37 @@ Default analysis needs no secrets. To exercise Turnstile locally, copy
 `apps/mediapeek/.dev.vars` and set the enabled flag and matching keys.
 Never commit local values.
 
+### Explore the app with sample reports
+
+Run `pnpm dev:seed` or `pnpm dev seed` and open `/app`. The sample queue
+holds one analysis open. Cancel it to advance the queue and run retries.
+Retry the rate-limited item to open an offline verification prompt. Dismiss
+the prompt to see the authorization error. Open `/app/compare` for a pair
+of UHD reports.
+
+Seed mode stores reports in `mediapeek-dev-seed`. **Reset demo reports and
+queue** replaces every report in that database, including ones saved while
+testing. Normal `pnpm dev` uses `mediapeek` and leaves these examples out.
+Sharing still sends an encrypted report to PrivateBin.
+
+To regenerate the fixtures, run `node scripts/generate-dev-fixtures.ts <url1> <url2> ...`
+from the root. Supply public byte-range URLs or local `file:` URLs in order.
+Each argument replaces its corresponding fixture. Keep signed links private.
+
+1. Dolby Vision and Atmos MKV
+2. Alternate UHD MKV with mono FLAC
+3. HDR10+ and DTS-HD MKV
+4. Multitrack MKV for the simulated TAR entry
+5. Dolby Vision streaming MP4
+6. Widescreen MP4
+7. Stereo 24-bit 96 kHz FLAC
+
+The generator runs the pinned MediaInfo parser for JSON, text, XML and HTML.
+It reads up to 16 MiB per sample, so later tracks may be incomplete. It
+replaces source titles and chapter labels. Review the output for identifying
+metadata before committing. Archive warnings and queue failures are simulated.
+The audio example deliberately stores empty text to test offline viewing.
+
 ## How analysis works
 
 The two Workers target Cloudflare's Free plan.

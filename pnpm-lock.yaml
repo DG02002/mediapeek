@@ -218,6 +218,9 @@ importers:
       '@shadcn/lint':
         specifier: ^0.2.5
         version: 0.2.5
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
       dependency-cruiser:
         specifier: ^18.9.1
         version: 18.9.1
