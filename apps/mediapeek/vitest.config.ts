@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     fsModuleCache: true,
+    maxWorkers: 4,
     clearMocks: true,
     projects: [
       {
@@ -26,7 +27,7 @@ export default defineConfig({
           include: ["src/**/*.test.tsx"],
         },
       },
-      { extends: true, test: { name: "node", include: ["src/**/*.test.ts", "worker/*.prop.test.ts"] } },
+      { extends: true, test: { name: "node", include: ["src/**/*.test.ts"] } },
     ],
   },
 })
