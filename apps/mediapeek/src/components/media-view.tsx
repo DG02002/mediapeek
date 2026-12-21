@@ -1,12 +1,11 @@
 import { ArrowExpandIcon, ArrowShrink02Icon } from "@hugeicons/core-free-icons"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Activity, ViewTransition, startTransition, useEffect, useMemo, useRef, useState } from "react"
 
 import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
 import { Skeleton } from "~/components/ui/skeleton"
 import { cn } from "~/lib/utils"
-import { startNativeViewTransition } from "~/lib/view-transition"
 import { createBrowserAnalysisSessionForOutputs } from "~/modules/analysis/analysis-session"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
 import { parseMediaReport } from "~/modules/reports/media-report"
@@ -73,7 +72,7 @@ function TextOutput({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => startNativeViewTransition(() => setFull(!full))}
+          onClick={() => startTransition(() => setFull(!full))}
           title={full ? "Exit Full Screen (Esc)" : "Full Screen"}
         >
           <Icon icon={ArrowExpandIcon} altIcon={ArrowShrink02Icon} showAlt={full} size={14} />
@@ -96,7 +95,7 @@ function TextOutput({
       ) : (
         <pre
           className={cn(
-            "overflow-auto p-4 font-mono text-xs leading-relaxed whitespace-pre sm:text-base sm:whitespace-pre-wrap",
+            "overflow-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent scrollbar-gutter-stable tab-4 tabular-nums p-4 font-mono text-xs leading-relaxed whitespace-pre sm:text-base sm:whitespace-pre-wrap",
             full ? "viewport-panel" : "viewport-limit sm:max-w-none"
           )}
         >
@@ -157,9 +156,9 @@ export function MediaView(props: MediaViewProps) {
         url={url}
         report={report}
         isTextView={isTextView}
-        setIsTextView={(value) => startNativeViewTransition(() => setText(value))}
+        setIsTextView={(value) => startTransition(() => setText(value))}
         showOriginalTitles={showOriginalTitles}
-        setShowOriginalTitles={(value) => startNativeViewTransition(() => setOriginal(value))}
+        setShowOriginalTitles={(value) => startTransition(() => setOriginal(value))}
         stored={props.stored === true}
         data={data}
         session={session}
@@ -167,15 +166,16 @@ export function MediaView(props: MediaViewProps) {
         onExportPng={handleExportPng}
         isExportingPng={isExportingPng}
       />
-      {isTextView ? (
-        <TextOutput {...props} session={session} />
-      ) : (
-        <MediaReportSections
-          report={report}
-          showOriginalTitles={showOriginalTitles}
-          className="animate-in fade-in space-y-6 duration-300"
-        />
-      )}
+      <ViewTransition>
+        {isTextView && <TextOutput {...props} session={session} />}
+        <Activity mode={isTextView ? "hidden" : "visible"}>
+          <MediaReportSections
+            report={report}
+            showOriginalTitles={showOriginalTitles}
+            className="animate-in fade-in space-y-6 duration-300"
+          />
+        </Activity>
+      </ViewTransition>
       {report.container && exportTheme && (
         <MediaReportExport
           theme={exportTheme}

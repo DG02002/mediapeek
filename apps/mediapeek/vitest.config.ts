@@ -4,8 +4,11 @@ import { defineConfig } from "vitest/config"
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
+    fsModuleCache: true,
+    clearMocks: true,
     projects: [
       {
+        extends: true,
         plugins: [
           cloudflareTest({
             config: true,

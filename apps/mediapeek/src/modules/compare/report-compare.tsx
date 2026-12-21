@@ -229,7 +229,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
               <span className="text-destructive">−{String(diff.removedCount)}</span>
             </span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent scrollbar-gutter-stable tab-4 tabular-nums">
             <div className="min-w-168">
               <div className="grid grid-cols-2 divide-x border-b px-3 py-2 text-xs font-medium text-muted-foreground">
                 <span className="min-w-0 truncate" title={diff.beforeLabel}>

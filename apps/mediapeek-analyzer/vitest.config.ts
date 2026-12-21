@@ -3,8 +3,11 @@ import { defineConfig } from "vitest/config"
 
 export default defineConfig({
   test: {
+    fsModuleCache: true,
+    clearMocks: true,
     projects: [
       {
+        extends: true,
         test: {
           name: "node",
           globals: true,
@@ -14,6 +17,7 @@ export default defineConfig({
         },
       },
       {
+        extends: true,
         plugins: [cloudflareTest({ config: true })],
         test: { name: "workerd", globals: true, include: ["src/**/*.workerd.test.ts"] },
       },

@@ -2,7 +2,11 @@
   "extends": "@mediapeek/config-typescript/base",
   "compilerOptions": {
     "types": ["node", "vite/client"],
-    "paths": { "~/*": ["./src/*"], "@mediapeek/shared/*": ["../../packages/shared/src/*"] },
+    "paths": {
+      "lucide-react": ["./src/lib/coss-icons.tsx"],
+      "~/*": ["./src/*"],
+      "@mediapeek/shared/*": ["../../packages/shared/src/*"]
+    },
     "rootDirs": ["."],
     "target": "ES2024",
     "module": "ESNext",

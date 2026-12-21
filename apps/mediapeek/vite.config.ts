@@ -15,7 +15,7 @@ export default defineConfig({
         { config: { ...analyzer.worker, entrypoint: "../mediapeek-analyzer/src/index.ts" }, devOnly: true },
       ],
     }),
-    tanstackRouter({ autoCodeSplitting: true }),
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
     viteReact(),
     tailwindcss(),
     cn({ content: ["src/**/*.{ts,tsx}"], out: "src/lib/cn-tables.ts" }),
