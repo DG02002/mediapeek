@@ -41,7 +41,7 @@ export function MediaHeader({ report, ...options }: HeaderProps) {
                 <MediaIcon key={icon} name={icon} className="h-5 opacity-90 transition-opacity hover:opacity-100" />
               ))}
             <div className="ml-auto flex items-center gap-2">
-              <OptionsMenu {...options} filename={displayFilename} />{" "}
+              <OptionsMenu key={options.url} {...options} filename={displayFilename} />{" "}
             </div>
           </div>
         </div>

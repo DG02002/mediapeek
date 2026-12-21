@@ -86,7 +86,7 @@ const report = {
 it("shows the current share URL in a controlled read-only field", async () => {
   const url = "https://example.org/paste"
   vi.mocked(uploadToPrivateBin).mockResolvedValueOnce({ url, deleteUrl: "unused" })
-  render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
+  const { rerender } = render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
   fireEvent.click(screen.getByLabelText("Options"))
   await act(async () => {
     fireEvent.click(screen.getByText("Share JSON"))
@@ -95,6 +95,10 @@ it("shows the current share URL in a controlled read-only field", async () => {
   expect(field).toHaveValue(url)
   expect(field).toHaveAttribute("readonly")
   expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", url)
+  rerender(<MediaView stored url="https://example.org/another.mp4" data={report} />)
+  fireEvent.click(screen.getByLabelText("Options"))
+  expect(screen.queryByRole("textbox", { name: "Link" })).toBeNull()
+  expect(screen.getByText("Share JSON")).toBeEnabled()
 })
 
 it("mounts the requested theme only during capture and cleans up a failed export", async () => {

@@ -1,6 +1,6 @@
 import { MoreVerticalIcon } from "@hugeicons/core-free-icons"
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { toast } from "~/components/notifications"
 import { Button, buttonVariants } from "~/components/ui/button"
@@ -67,15 +67,17 @@ export function OptionsMenu({
   const [open, setOpen] = useState(false)
   const [link, setLink] = useState<{ url: string; label: string } | null>(null)
   const [sharing, setSharing] = useState(false)
+  const generation = useRef(0)
   async function share(id: AnalysisOutputId, label: string) {
+    const current = generation.current
     setSharing(true)
     try {
       const address = await getShareUrl(id, label)
-      if (address) {
+      if (address && current === generation.current) {
         setLink({ url: address, label })
       }
     } finally {
-      setSharing(false)
+      if (current === generation.current) setSharing(false)
     }
   }
   async function exportPng(theme: MediaPngExportTheme) {
@@ -87,12 +89,14 @@ export function OptionsMenu({
     }
   }
   function close() {
+    generation.current++
+    setSharing(false)
     setOpen(false)
   }
   return (
     <Dialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(visible) => (visible ? setOpen(true) : close())}
       onOpenChangeComplete={(visible) => {
         if (!visible) setLink(null)
       }}
