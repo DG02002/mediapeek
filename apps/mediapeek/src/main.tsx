@@ -10,8 +10,14 @@ const root = document.getElementById("root")
 if (!root) {
   throw new Error("Missing app root")
 }
+const router = getRouter()
+if (root.hasAttribute("data-static")) {
+  await router.load()
+  document.head.querySelectorAll('title,meta[name="description"]').forEach((node) => node.remove())
+  root.removeAttribute("data-static")
+}
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={getRouter()} />
+    <RouterProvider router={router} />
   </StrictMode>
 )

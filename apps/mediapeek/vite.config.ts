@@ -6,6 +6,7 @@ import { cn } from "cn/vite"
 import { defineConfig } from "vite"
 
 import analyzer from "../mediapeek-analyzer/cloudflare.config.ts"
+import { prerender } from "./prerender.config"
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   build: { modulePreload: { polyfill: false }, target: "es2024", cssTarget: "es2024" },
@@ -18,6 +19,7 @@ export default defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     viteReact({ compiler: true }),
     tailwindcss(),
+    prerender(),
     cn({ content: ["src/**/*.{ts,tsx}"], out: "src/lib/cn-tables.ts" }),
   ],
   define: { __BUILD_NUMBER__: JSON.stringify(new Date().toISOString().slice(0, 10)) },

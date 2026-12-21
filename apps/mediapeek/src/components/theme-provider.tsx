@@ -15,6 +15,7 @@ interface ThemeProviderState {
 
 const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undefined)
 const readStoredTheme = (storageKey: string, defaultTheme: Theme) => {
+  if (typeof window === "undefined") return defaultTheme
   let stored
   try {
     stored = localStorage.getItem(storageKey)
