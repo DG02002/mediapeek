@@ -10,6 +10,8 @@ import { Button } from "~/components/ui/button"
 import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
 import { Skeleton } from "~/components/ui/skeleton"
+import { useDefaultMediaView } from "~/features/settings/media-view-preference"
+import type { MediaViewMode } from "~/features/settings/media-view-preference"
 import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSessionForOutputs } from "~/modules/analysis/analysis-session"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
@@ -18,12 +20,11 @@ import { parseMediaReport } from "~/modules/reports/media-report"
 
 import { AnalysisWarningBanner } from "./media-view/analysis-warning-banner"
 import { MediaHeader } from "./media-view/media-header"
-import { MediaReportExport } from "./media-view/media-report-export"
 import { MediaReportSections } from "./media-view/media-report-sections"
-import { useMediaPngExport } from "./media-view/use-media-png-export"
 
 type MediaViewData = Partial<Record<string, string>>
 interface MediaViewProps {
+  reportId?: string
   timings?: Timings
   verificationError?: string | null
   parsed?: ReturnType<typeof parseMediaReport>
@@ -33,19 +34,24 @@ interface MediaViewProps {
   session?: AnalysisSession
   requestTurnstileToken?: () => Promise<string | null>
   initialTextView?: boolean
+  demo?: boolean
   stored?: boolean
 }
 
-function TextOutput({
+function RawOutput({
+  format,
   session,
   requestTurnstileToken,
   data,
   stored = false,
-}: MediaViewProps & { session: Pick<AnalysisSession, "output"> }) {
+}: MediaViewProps & { format: "json" | "text"; session: Pick<AnalysisSession, "output"> }) {
   const [error, setError] = useState<string>()
   const [text, setText] = useState<string>()
   const [full, setFull] = useState(false)
-  const output = data.text ?? text
+  const output = useMemo(() => {
+    if (format === "text") return data.text ?? text
+    return JSON.stringify(JSON.parse(data.json ?? "{}"), null, 2)
+  }, [data.json, data.text, format, text])
   useEffect(() => {
     if (stored || output !== undefined || error !== undefined) return
     const lifetime = new AbortController()
@@ -74,7 +80,10 @@ function TextOutput({
   return (
     <div className={full ? "fixed inset-0 z-50 overflow-auto bg-background" : undefined}>
       <section className={full ? "px-4 sm:px-8" : "min-w-0"}>
-        <SectionHeading title="Text output" className={full ? "sticky top-0 bg-background pt-4" : undefined}>
+        <SectionHeading
+          title={format === "json" ? "JSON output" : "Text output"}
+          className={full ? "sticky top-0 bg-background pt-4" : undefined}
+        >
           <Button
             variant="ghost"
             size="sm"
@@ -102,8 +111,8 @@ function TextOutput({
               <EmptyTitle>{output === "" ? "Text output is empty" : "Text output unavailable"}</EmptyTitle>
               <EmptyDescription>
                 {output === ""
-                  ? "MediaInfo returned an empty text report for this file. Switch to the report view to see its metadata."
-                  : "This report has no saved text. Analyze the original media URL again to request a new copy."}
+                  ? "MediaInfo returned empty text for this file. Choose Default from the file menu to see the metadata."
+                  : "No text was saved for this file. Analyze the original media URL again to request a new copy."}
               </EmptyDescription>
             </ReportEmptyHeader>
           </Empty>
@@ -114,7 +123,7 @@ function TextOutput({
             ))}
           </div>
         ) : (
-          <pre className="max-w-full overflow-auto tab-4 tabular-nums font-mono text-xs leading-relaxed whitespace-pre sm:text-sm">
+          <pre className="max-w-full overflow-auto tab-4 font-mono text-xs leading-relaxed whitespace-pre sm:text-sm">
             {output}
           </pre>
         )}
@@ -125,7 +134,9 @@ function TextOutput({
 
 export function MediaView(props: MediaViewProps) {
   const { data, url, warnings, requestTurnstileToken } = props
-  const [isTextView, setText] = useState(props.initialTextView ?? false)
+  const preference = useDefaultMediaView()
+  const [override, setMode] = useState<MediaViewMode>()
+  const mode = override ?? (props.demo ? "default" : props.initialTextView ? "text" : preference)
   const [showOriginalTitles, setOriginal] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const session = useMemo(
@@ -145,20 +156,17 @@ export function MediaView(props: MediaViewProps) {
     if (element && element.getBoundingClientRect().top < 0) {
       element.scrollIntoView({ behavior: "instant" })
     }
-  }, [isTextView])
+  }, [mode])
   const parsedReport = useMemo(
     () => props.parsed ?? parseMediaReport({ json: data.json ?? "", sourceUrl: url }),
     [props.parsed, data.json, url]
   )
-  const { handleExportPng, isExportingPng, mediaReportExportRef, exportTheme } = useMediaPngExport(
-    parsedReport.ok ? parsedReport.report.file.displayName : "Unknown"
-  )
   if (!parsedReport.ok) {
     return (
       <div className="space-y-6">
-        <ReportHeader title={url} />
-        <ErrorAlert title="Couldn’t read the report">
-          The report data is invalid. Go back and analyze the media URL above again.
+        <ReportHeader showBack={Boolean(props.reportId)} title={url} />
+        <ErrorAlert title="Couldn’t read the metadata">
+          The saved data is invalid. Go back and paste the original URL again.
         </ErrorAlert>
       </div>
     )
@@ -167,38 +175,31 @@ export function MediaView(props: MediaViewProps) {
   return (
     <div ref={containerRef} className="w-full space-y-6 pb-20">
       <MediaHeader
+        reportId={props.reportId}
         url={url}
-        report={report}
-        isTextView={isTextView}
-        setIsTextView={(value) => startTransition(() => setText(value))}
-        showOriginalTitles={showOriginalTitles}
-        setShowOriginalTitles={(value) => startTransition(() => setOriginal(value))}
+        view={{
+          report,
+          mode,
+          setMode: (value) => startTransition(() => setMode(value)),
+          showOriginalTitles,
+          setShowOriginalTitles: (value) => startTransition(() => setOriginal(value)),
+        }}
         stored={props.stored === true}
         data={data}
         session={session}
         requestTurnstileToken={requestTurnstileToken}
-        onExportPng={handleExportPng}
-        isExportingPng={isExportingPng}
       />
       {props.timings && <AnalysisProgressPanel timings={props.timings} warnings={warnings} />}
       <AnalysisWarningBanner warnings={warnings} />
       {props.verificationError && <ErrorAlert title="Verification failed">{props.verificationError}</ErrorAlert>}
-      {isTextView && <TextOutput {...props} session={session} />}
-      <Activity mode={isTextView ? "hidden" : "visible"}>
+      {mode !== "default" && <RawOutput key={mode} format={mode} {...props} session={session} />}
+      <Activity mode={mode === "default" ? "visible" : "hidden"}>
         <MediaReportSections
           report={report}
           showOriginalTitles={showOriginalTitles}
           className="space-y-6 interactive-tracks"
         />
       </Activity>
-      {report.container && exportTheme && (
-        <MediaReportExport
-          theme={exportTheme}
-          ref={mediaReportExportRef}
-          report={report}
-          showOriginalTitles={showOriginalTitles}
-        />
-      )}
     </div>
   )
 }

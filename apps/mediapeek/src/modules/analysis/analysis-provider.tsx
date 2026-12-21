@@ -59,6 +59,7 @@ export const AnalysisProvider = ({ children }: { readonly children: ReactNode })
       remoteProgress,
       cancel: (id: string) => {
         analysisStore.remove(id)
+        if (reportStorageStore.getSnapshot().reports.some((row) => row.id === id && row.status === "done")) return
         void reportStorageStore.delete(id).catch(() => toast.error("Could not remove the cancelled analysis."))
       },
       requestTurnstileToken: turnstile.requestToken,

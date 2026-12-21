@@ -6,23 +6,25 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "~/compone
 import { sampleIds } from "./sample-ids"
 
 const cases = [
-  ["Recent reports", "/app"],
+  ["Recent", "/app"],
+  ["Clipboard URL shimmer", "/app?demo=clipboard"],
+  ["Clipboard permission dialog", "/app?demo=clipboard-dialog"],
   ["Completed analysis", `/app/item/${sampleIds.stream}`],
   ["Archive warnings", `/app/item/${sampleIds.warnings}`],
   ["Analysis in progress", `/app/item/${sampleIds.progress}`],
   ["Analysis failed", `/app/item/${sampleIds.upstream}`],
   ["Rate limited", `/app/item/${sampleIds.limited}`],
-  ["No saved reports", "/app?demo=empty"],
+  ["Empty history", "/app?demo=empty"],
   ["Storage error", "/app?demo=storage"],
-  ["Report not found", `/app/item/${sampleIds.missing}`],
+  ["Nothing found", `/app/item/${sampleIds.missing}`],
   ["Corrupt JSON", `/app/item/${sampleIds.corrupt}`],
   ["Text request returned no content", `/app/item/${sampleIds.studio}?demo=empty-text`],
-  ["Partial report · text loading", `/app/item/${sampleIds.stream}?demo=loading-text`],
-  ["Partial report · text retry", `/app/item/${sampleIds.stream}?demo=text-error`],
-  ["Compare reports", "/app/compare"],
+  ["Partial metadata · text loading", `/app/item/${sampleIds.stream}?demo=loading-text`],
+  ["Partial metadata · text retry", `/app/item/${sampleIds.stream}?demo=text-error`],
+  ["Compare", "/app/compare"],
   ["5,000 changed lines", "/app/compare?demo=large-diff&format=text"],
-  ["Identical reports", "/app/compare?demo=identical"],
-  ["Only one report", "/app/compare?demo=one"],
+  ["Identical output", "/app/compare?demo=identical"],
+  ["One file", "/app/compare?demo=one"],
   ["Compare · text not cached", "/app/compare?demo=missing&format=text"],
   ["Page error", "/app?demo=page-error"],
   ["Not found", "/missing"],
@@ -35,7 +37,7 @@ export function SeedControls({ reset }: { reset: () => void }) {
     const target = new URL(url, location.origin)
     return target.pathname === pathname && target.searchParams.get("demo") === search.get("demo")
   })
-  const label = current?.[0] ?? (pathname === "/app/item/" + sampleIds.archive ? "Archive report" : "Media report")
+  const label = current?.[0] ?? (pathname === "/app/item/" + sampleIds.archive ? "Archive details" : "Media details")
   return (
     <div className="mb-3 mr-3 self-end lg:fixed lg:right-4 lg:bottom-20 lg:z-40 lg:m-0">
       <Menu>
@@ -55,7 +57,7 @@ export function SeedControls({ reset }: { reset: () => void }) {
           ))}
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={reset}>
-            Reset demo reports
+            Reset demo history
           </MenuItem>
         </MenuPopup>
       </Menu>

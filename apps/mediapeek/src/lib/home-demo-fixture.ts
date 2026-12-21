@@ -56,29 +56,7 @@ const sampleTextResult = [
   "Channels                                 : 6 channels",
   "Sampling rate                            : 48.0 kHz",
 ].join("\n")
-const tracks = sampleObjectResult.media.track.map((track) => {
-  const fields = Object.entries(track).filter(([name]) => name !== "@type")
-  return {
-    xml:
-      '<track type="' +
-      track["@type"] +
-      '">' +
-      fields.map(([name, value]) => "<" + name + ">" + String(value) + "</" + name + ">").join("") +
-      "</track>",
-    html:
-      "<h2>" +
-      track["@type"] +
-      "</h2><dl>" +
-      fields.map(([name, value]) => "<dt>" + name + "</dt><dd>" + String(value) + "</dd>").join("") +
-      "</dl>",
-  }
-})
 export const homeDemoFixture = {
   sourceUrl: "https://cdn.example.com/public/media/MediaPeek-Demo-Pack.zip#Demo-Showcase-Clip.mkv",
-  results: {
-    json: JSON.stringify(sampleObjectResult, null, 2),
-    text: sampleTextResult,
-    xml: "<MediaInfo><media>" + tracks.map((track) => track.xml).join("") + "</media></MediaInfo>",
-    html: "<!doctype html><html><body>" + tracks.map((track) => track.html).join("") + "</body></html>",
-  },
+  results: { json: JSON.stringify(sampleObjectResult, null, 2), text: sampleTextResult },
 }

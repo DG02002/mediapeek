@@ -11,9 +11,9 @@ const policyLinks = [
 ] as const
 export function Footer() {
   return (
-    <footer className="border-border/60 border-t">
+    <footer>
       <div className="flex page-width flex-col gap-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:py-7">
-        <p className="shrink-0 tracking-tight">MediaPeek © {CURRENT_YEAR}</p>
+        <p className="shrink-0">MediaPeek © {CURRENT_YEAR}</p>
         <nav aria-label="Policies">
           <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {policyLinks.map((link, index) => (

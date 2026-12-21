@@ -1,11 +1,11 @@
-export const outputIds = ["json", "text", "xml", "html"] as const
+export const outputIds = ["json", "text"] as const
 export type AnalysisOutputId = (typeof outputIds)[number]
 export type AnalysisOutputResults = Partial<Record<AnalysisOutputId, string>>
-export const outputRequests = ["object", "JSON", "json", "Text", "text", "XML", "xml", "HTML", "html"] as const
+export const outputRequests = ["object", "JSON", "json", "Text", "text"] as const
 export type AnalysisOutputRequest = (typeof outputRequests)[number]
 export interface AnalysisOutputChoice {
   id: AnalysisOutputId
-  label: "JSON" | "Text" | "XML" | "HTML"
+  label: "JSON" | "Text"
 }
 
 interface MediaInfoOutputTarget {
@@ -15,21 +15,12 @@ interface MediaInfoOutputTarget {
 const definitions = {
   json: { label: "JSON", format: "object", full: true },
   text: { label: "Text", format: "text", full: true },
-  xml: { label: "XML", format: "XML", full: false },
-  html: { label: "HTML", format: "HTML", full: false },
 } as const
 
-const aliases = {
-  object: "json",
-  JSON: "json",
-  json: "json",
-  Text: "text",
-  text: "text",
-  XML: "xml",
-  xml: "xml",
-  HTML: "html",
-  html: "html",
-} satisfies Record<AnalysisOutputRequest, AnalysisOutputId>
+const aliases = { object: "json", JSON: "json", json: "json", Text: "text", text: "text" } satisfies Record<
+  AnalysisOutputRequest,
+  AnalysisOutputId
+>
 
 const canonicalize = (requests: ReadonlyArray<AnalysisOutputRequest>): ReadonlyArray<AnalysisOutputId> => [
   ...new Set(requests.map((request) => aliases[request])),

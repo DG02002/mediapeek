@@ -11,7 +11,7 @@ export const Route = createFileRoute("/usage")(
       [
         "Purpose and scope",
         "MediaPeek analyzes technical metadata from media URLs you submit. This Usage Policy applies to the public analysis service and should be read with the [Terms of Use](/terms) and [Privacy Policy](/privacy).",
-        "MediaPeek has no accounts or sign-in. You are responsible for the URLs you submit and for deciding whether to export or share the resulting report.",
+        "MediaPeek has no accounts or sign-in. You are responsible for the URLs you submit and for deciding whether to export or share the resulting metadata.",
       ],
       [
         "Use URLs you are authorized to access",
@@ -24,8 +24,8 @@ export const Route = createFileRoute("/usage")(
         "Do not use MediaPeek to access systems or data without authorization, disrupt a source host, or violate the rights of other people. The examples in this section are illustrative and do not change the service limits described in the [Terms of Use](/terms).",
       ],
       [
-        "Reports and sharing",
-        "Saved Media Reports stay in your browser until you delete them or clear the site's browser data. If you create a share link, the selected output is encrypted in your browser and uploaded to PrivateBin. Anyone with the complete link can read the report. Share only reports you are authorized to disclose.",
+        "History and sharing",
+        "Your history stays in your browser until you delete it or clear the site's browser data. If you create a share link, the selected output is encrypted in your browser and uploaded to PrivateBin. Anyone with the complete link can read the shared metadata. Share only metadata you are authorized to disclose.",
       ],
       [
         "Reporting and policy status",

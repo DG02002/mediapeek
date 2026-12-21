@@ -4,7 +4,6 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
 
 import { Footer } from "~/components/footer"
-import { Header } from "~/components/header"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
 import { Badge } from "~/components/ui/badge"
 import { buttonVariants } from "~/components/ui/button"
@@ -33,7 +32,7 @@ const capabilities = [
     title: "Multiple Exports",
     description:
       "Export metadata in the format that fits your workflow\u2009—\u2009whether you need something readable or machine-parseable.",
-    specs: ["Object", "JSON", "Text", "HTML", "XML"],
+    specs: ["JSON", "Text", "PNG"],
   },
   {
     id: "encrypted-sharing",
@@ -81,7 +80,6 @@ const DemoReport = lazy(() => import("~/components/demo-report"))
 function HomePage() {
   return (
     <div className="flex min-h-screen flex-col font-sans">
-      <Header />
       <main className="flex-1">
         <section>
           <div className="flex page-width flex-col items-center py-16 text-center md:py-24">
@@ -97,7 +95,7 @@ function HomePage() {
                 className="h-full w-full object-contain dark:hidden"
               />
             </div>
-            <h1 className="mt-6 text-5xl font-normal tracking-tight text-balance md:text-7xl lg:text-8xl lg:leading-none">
+            <h1 className="mt-6 text-5xl font-normal text-balance md:text-7xl lg:text-8xl lg:leading-none">
               MediaPeek
             </h1>
             <p className="text-muted-foreground mt-5 max-w-3xl text-lg leading-relaxed sm:text-xl">
@@ -124,7 +122,7 @@ function HomePage() {
         </section>
         <section className="page-width pb-16 md:pb-24">
           <div className="mb-14">
-            <h2 className="text-3xl font-medium tracking-tight sm:text-4xl">What it does</h2>
+            <h2 className="text-3xl font-medium sm:text-4xl">What it does</h2>
             <p className="text-muted-foreground mt-3 max-w-xl text-base leading-relaxed sm:text-lg">
               Four things MediaPeek handles, from fetch to share.
             </p>
@@ -140,7 +138,7 @@ function HomePage() {
                   <div className="text-primary flex shrink-0 items-center justify-center">
                     <Icon icon={cap.icon} className="size-7" />
                   </div>
-                  <h3 className="text-xl font-medium tracking-tight sm:text-2xl">{cap.title}</h3>
+                  <h3 className="text-xl font-medium sm:text-2xl">{cap.title}</h3>
                 </div>
                 <div className="space-y-4">
                   <p className="text-muted-foreground leading-relaxed">{cap.description}</p>
@@ -204,7 +202,7 @@ function HomePage() {
                   />
                 </div>
                 <div className="space-y-3">
-                  <h2 className="max-w-3xl text-3xl font-medium tracking-tight sm:text-4xl">Metadata engine</h2>
+                  <h2 className="max-w-3xl text-3xl font-medium sm:text-4xl">Metadata engine</h2>
                   <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
                     MediaPeek uses mediainfo.js for metadata analysis. It runs in WebAssembly and is based on
                     MediaInfoLib.
@@ -256,9 +254,7 @@ function HomePage() {
                   />
                 </div>
                 <div className="space-y-3">
-                  <h2 className="max-w-3xl text-3xl font-medium tracking-tight sm:text-4xl">
-                    Built in public, maintained on GitHub.
-                  </h2>
+                  <h2 className="max-w-3xl text-3xl font-medium sm:text-4xl">Built in public, maintained on GitHub.</h2>
                   <p className="text-muted-foreground max-w-2xl text-base leading-relaxed sm:text-lg">
                     MediaPeek is open source. Browse the repository on GitHub, review issues, track releases, and follow
                     development.
@@ -282,9 +278,7 @@ function HomePage() {
           <div className="border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
               <div className="space-y-3">
-                <h2 className="max-w-3xl text-3xl font-medium tracking-tight sm:text-4xl">
-                  Trademark and attribution notices
-                </h2>
+                <h2 className="max-w-3xl text-3xl font-medium sm:text-4xl">Trademark and attribution notices</h2>
                 <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
                   Third-party marks remain the property of their respective owners. MediaPeek references them for
                   identification only.

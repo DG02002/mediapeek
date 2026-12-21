@@ -15,16 +15,16 @@ export const Route = createFileRoute("/terms")(
       [
         "Service and availability",
         "The web app validates a submitted URL and asks the analyzer Worker to inspect the remote media. The analyzer reads byte ranges where the source supports them and returns the metadata produced by MediaInfo. Source hosts can refuse requests, and unsupported formats or service limits can prevent an analysis from completing.",
-        "Analysis results can be incomplete or incorrect. Review a report before relying on it.",
+        "Analysis results can be incomplete or incorrect. Review the results before relying on them.",
       ],
       [
         "Your responsibilities",
         "Submit only URLs you are authorized to access and analyze. Do not use MediaPeek to bypass authentication or a source host's access controls, request private or internal network resources, interfere with the service, evade its request limits, or probe its security.",
-        "You are responsible for the URLs you submit and for deciding whether to export or share the resulting report. Submitting a URL does not transfer ownership of the media or its metadata.",
+        "You are responsible for the URLs you submit and for deciding whether to export or share the resulting metadata. Submitting a URL does not transfer ownership of the media or its metadata.",
       ],
       [
-        "Reports and third-party services",
-        "Saved Media Reports remain in your browser until you delete them or clear the site's browser data. Exporting downloads the selected report to your device. If you choose to share a report, MediaPeek encrypts the selected output in your browser and uploads it to PrivateBin. The link contains the decryption key in its URL fragment; anyone with the complete link can read the report.",
+        "Metadata and third-party services",
+        "Your history stays in your browser until you delete it or clear the site's browser data. Exporting downloads the selected metadata to your device. If you choose to share metadata, MediaPeek encrypts the selected output in your browser and uploads it to PrivateBin. The link contains the decryption key in its URL fragment; anyone with the complete link can read the shared metadata.",
         "MediaPeek runs on Cloudflare Workers. Media requests go from the analyzer to the media source host. Cloudflare and PrivateBin operate separate services and may process requests under their own terms and privacy practices.",
       ],
       [

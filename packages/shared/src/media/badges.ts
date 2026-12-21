@@ -7,7 +7,6 @@ import {
   IMAX_STANDARD_ASPECT_RATIO,
   IMAX_WIDE_ASPECT_RATIO,
   LOSSLESS_MIN_BIT_DEPTH_BITS,
-  STANDARD_DEFINITION_WIDTH_PX,
 } from "../constants"
 import { MEDIA_CONSTANTS } from "./index"
 import type { MediaTrackMetadata } from "./index"
@@ -84,8 +83,7 @@ const getResolutionBadge = (rawWidth?: string | number): string | undefined => {
   if (!Number.isFinite(width) || width <= 0) return undefined
   if (width >= FOUR_K_WIDTH_PX) return MEDIA_CONSTANTS.BADGES.RESOLUTION_4K
   if (width >= HIGH_DEFINITION_WIDTH_PX) return MEDIA_CONSTANTS.BADGES.RESOLUTION_HD
-  if (width <= STANDARD_DEFINITION_WIDTH_PX) return MEDIA_CONSTANTS.BADGES.RESOLUTION_SD
-  return undefined
+  return MEDIA_CONSTANTS.BADGES.RESOLUTION_SD
 }
 
 const getVideoBadges = (

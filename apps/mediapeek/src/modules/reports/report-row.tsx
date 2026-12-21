@@ -1,90 +1,107 @@
-import { Delete02Icon, File01Icon, GitMergeIcon, MoreVerticalIcon } from "@hugeicons/core-free-icons"
+import { Delete02Icon, ArrowLeftRightIcon, MoreHorizontalIcon, Refresh01Icon } from "@hugeicons/core-free-icons"
+import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
+import { CopySourceLinkItem, OptionsMenu } from "~/components/media-view/options-menu"
 import { Badge } from "~/components/ui/badge"
-import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from "~/components/ui/menu"
+import { Spinner } from "~/components/ui/spinner"
 
 import type { StoredReport } from "./report-storage"
 
 interface ReportRowProps {
   report: StoredReport
-  onRetry: () => void
+  onRerun: () => void
   onCompare: () => void
   onDelete: () => void
 }
 
 export function RecentRow({
   id,
-  title,
-  detail,
+  title: filename,
+  status,
+  progress,
+  sourceUrl,
+  outputs,
   children,
 }: {
   id: string
-  title: string
-  detail: ReactNode
+  title?: string
+  sourceUrl: string
+  outputs?: StoredReport["outputs"]
+  status: StoredReport["status"]
+  progress?: string
   children: ReactNode
 }) {
+  const name = filename || extractFilenameFromUrl(sourceUrl)
+  const title = name === sourceUrl || !name ? "Untitled media" : name
   return (
-    <li className="flex items-center gap-3 py-3">
-      <Icon icon={File01Icon} className="size-5 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-0.5">
+    <li className="relative flex items-center rounded-lg transition-colors hover:bg-muted has-[a:focus-visible]:bg-muted">
+      <div className="min-w-0 flex-1 px-2 py-2 md:px-3">
         <Link
           to="/app/item/$itemId"
           params={{ itemId: id }}
-          className="block w-fit max-w-full truncate text-sm underline-offset-2 hover:underline focus-visible:outline-ring"
+          title={title}
+          className="block truncate text-sm after:absolute after:inset-0 focus-visible:outline-ring md:text-base"
         >
           {title}
         </Link>
-        <div className="truncate text-xs text-muted-foreground">{detail}</div>
+        {progress && <div className="mt-1 truncate text-xs text-muted-foreground">{progress}</div>}
       </div>
-      {children}
+      {status === "error" && <Badge variant="error">Failed</Badge>}
+      {status === "analyzing" && (
+        <Badge variant="info">
+          <Spinner />
+          Analyzing
+        </Badge>
+      )}
+      {(status === "queued" || status === "interrupted") && <Badge variant="warning">Interrupted</Badge>}
+      <div className="relative grid w-12 shrink-0 place-items-center py-1 md:w-16">
+        {outputs ? (
+          <OptionsMenu reportId={id} stored data={outputs} filename={title} url={sourceUrl}>
+            {children}
+          </OptionsMenu>
+        ) : (
+          <Menu>
+            <MenuTrigger className="grid size-11 cursor-pointer place-items-center" aria-label={"Actions for " + title}>
+              <Icon icon={MoreHorizontalIcon} className="size-6" />
+            </MenuTrigger>
+            <MenuPopup align="end">
+              <CopySourceLinkItem url={sourceUrl} />
+              {children}
+            </MenuPopup>
+          </Menu>
+        )}
+      </div>
     </li>
   )
 }
 
-export function ReportRow({ report, onCompare, onDelete, onRetry }: ReportRowProps) {
+export function ReportRow({ report, onCompare, onDelete, onRerun }: ReportRowProps) {
   return (
     <RecentRow
       id={report.id}
       title={report.filename}
-      detail={
-        report.status !== "done" ? (
-          <span className="flex items-center gap-2">
-            <Badge variant={report.status === "error" ? "error" : "warning"}>
-              {report.status === "error" ? "Failed" : "Interrupted"}
-            </Badge>
-            <span className="truncate">{report.failure}</span>
-          </span>
-        ) : (
-          report.sourceUrl
-        )
-      }
+      sourceUrl={report.sourceUrl}
+      outputs={report.status === "done" ? report.outputs : undefined}
+      status={report.status}
     >
-      {report.status !== "done" && (
-        <Button size="sm" variant="outline" onClick={onRetry}>
-          {report.status === "error" ? "Retry" : "Resume"}
-        </Button>
+      <MenuItem onClick={onRerun}>
+        <Icon icon={Refresh01Icon} />
+        {report.status === "done" ? "Refresh" : report.status === "error" ? "Retry" : "Resume"}
+      </MenuItem>
+      {report.status === "done" && (
+        <MenuItem onClick={onCompare}>
+          <Icon icon={ArrowLeftRightIcon} />
+          Compare
+        </MenuItem>
       )}
-      <Menu>
-        <MenuTrigger render={<Button variant="ghost" size="icon" aria-label={"Actions for " + report.filename} />}>
-          <Icon icon={MoreVerticalIcon} />
-        </MenuTrigger>
-        <MenuPopup align="end">
-          {report.status === "done" && (
-            <MenuItem onClick={onCompare}>
-              <Icon icon={GitMergeIcon} />
-              Compare
-            </MenuItem>
-          )}
-          <MenuItem variant="destructive" onClick={onDelete}>
-            <Icon icon={Delete02Icon} />
-            Delete
-          </MenuItem>
-        </MenuPopup>
-      </Menu>
+      <MenuItem variant="destructive" onClick={onDelete}>
+        <Icon icon={Delete02Icon} />
+        Delete
+      </MenuItem>
     </RecentRow>
   )
 }

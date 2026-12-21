@@ -1,15 +1,20 @@
+import "fake-indexeddb/auto"
 import { render, screen, fireEvent, act, renderHook } from "@testing-library/react"
 import { it, expect, vi } from "vitest"
 
 import { MediaView } from "~/components/media-view"
 import { exportMediaReportAsPng } from "~/components/media-view/media-export"
 import { ThemeProvider } from "~/components/theme-provider"
+import master from "~/dev/fixtures/master.json"
+import { ReportRow } from "~/modules/reports/report-row"
+import { reportStorageStore } from "~/modules/reports/report-storage"
 import { uploadToPrivateBin } from "~/modules/share/privatebin"
 import { useMediaActions } from "~/modules/share/use-media-actions"
 
 import { ReportCompare, validateCompareSearch } from "../report-compare"
 
 vi.mock("@tanstack/react-router", () => ({
+  Link: "a",
   useNavigate: () => vi.fn(),
   useSearch: () => ({ item: ["base", "target"], format: "text" }),
 }))
@@ -81,7 +86,8 @@ it("offers only saved formats and renders an empty text result without fetching"
     fireEvent.click(screen.getByText("Copy"))
     expect(screen.queryByRole("menuitem", { name: "Copy XML" })).toBeNull()
     expect(screen.getByRole("menuitem", { name: "Copy Text" })).toBeEnabled()
-    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "View as text" }))
+    fireEvent.click(screen.getByText("View as"))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Text" }))
     expect(screen.getByText("Text output is empty")).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
     unmount()
@@ -104,8 +110,8 @@ vi.mock("~/components/media-view/media-export", () => ({ exportMediaReportAsPng:
 const report = {
   json: JSON.stringify({ media: { track: [{ "@type": "General", Format: "MPEG-4", CompleteName: "movie.mp4" }] } }),
 }
-it("shows the current share URL in a controlled read-only field", async () => {
-  const url = "https://example.org/paste"
+it("shows and copies the full share URL without an input or a redundant close button", async () => {
+  const url = "https://privatebin.net/?0123456789abcdef#" + "A".repeat(44)
   vi.mocked(uploadToPrivateBin).mockResolvedValueOnce({ url, deleteUrl: "unused" })
   const { rerender } = render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
   fireEvent.click(screen.getByLabelText("Options"))
@@ -113,25 +119,42 @@ it("shows the current share URL in a controlled read-only field", async () => {
   await act(async () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Share JSON" }))
   })
-  const field = screen.getByRole("textbox", { name: "Link" })
-  expect(field).toHaveValue(url)
-  expect(field).toHaveAttribute("readonly")
+  expect(screen.getByRole("alertdialog", { name: "Share JSON" })).toBeVisible()
+  expect(screen.getByText(url)).toBeVisible()
+  expect(screen.queryByRole("textbox")).toBeNull()
+  expect(screen.getByRole("button", { name: "Close" })).toBeEnabled()
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText } } }))
+  try {
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy link" }))
+    })
+    expect(writeText).toHaveBeenCalledWith(url)
+  } finally {
+    vi.unstubAllGlobals()
+  }
   expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", url)
   rerender(<MediaView stored url="https://example.org/another.mp4" data={report} />)
   fireEvent.click(screen.getByLabelText("Options"))
-  expect(screen.queryByRole("textbox", { name: "Link" })).toBeNull()
+  expect(screen.queryByText(url)).toBeNull()
   expect(screen.getByText("Share")).toBeEnabled()
 })
 
-it("mounts the requested theme only during capture and cleans up a failed export", async () => {
+it("previews a branded PNG locally and keeps the selected theme and size after a failed download", async () => {
   const pending = Promise.withResolvers<void>()
   const capture = vi.mocked(exportMediaReportAsPng).mockReturnValueOnce(pending.promise)
   const theme = document.documentElement.className
   render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
-  expect(screen.queryByText("MediaPeek metadata report")).toBeNull()
+  expect(screen.queryByText("MediaPeek metadata")).toBeNull()
   fireEvent.click(screen.getByLabelText("Options"))
-  fireEvent.click(screen.getByText("Export PNG"))
-  fireEvent.click(screen.getByText("Dark"))
+  fireEvent.click(screen.getByText("Export as PNG"))
+  expect(screen.getByText("MediaPeek")).toBeInTheDocument()
+  expect(screen.getByRole("radio", { name: "2×" })).toBeChecked()
+  fireEvent.click(screen.getByRole("radio", { name: "Dark" }))
+  fireEvent.click(screen.getByRole("radio", { name: "4×" }))
+  expect(capture).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText("Download PNG"))
+  expect(capture).toHaveBeenCalledWith(expect.objectContaining({ theme: "dark", scale: 4 }))
   const [{ element }] = capture.mock.calls[0]
   expect(element).toBeInTheDocument()
   expect(element).toHaveClass("dark")
@@ -139,14 +162,16 @@ it("mounts the requested theme only during capture and cleans up a failed export
   await act(async () => {
     pending.reject(new Error("capture failed"))
   })
-  expect(element).not.toBeInTheDocument()
+  expect(element).toBeInTheDocument()
+  expect(screen.getByRole("alert")).toHaveTextContent("capture failed")
   expect(document.documentElement.className).toBe(theme)
 })
 
 it("distinguishes missing stored text from an empty response", () => {
   render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
   fireEvent.click(screen.getByLabelText("Options"))
-  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "View as text" }))
+  fireEvent.click(screen.getByText("View as"))
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "Text" }))
   expect(screen.getByText("Text output unavailable")).toBeInTheDocument()
 })
 it("shows a warning for partial reads and a separate error for invalid metadata", () => {
@@ -161,13 +186,13 @@ it("shows a warning for partial reads and a separate error for invalid metadata"
   )
   const timeline = screen.getByText("Analysis info")
   const warning = screen.getByRole("alert")
-  expect(warning).toHaveTextContent("Partial report")
+  expect(warning).toHaveTextContent("Partial metadata")
   expect(screen.getByRole("heading", { level: 1 })).toAppearBefore(timeline)
   expect(timeline).toAppearBefore(warning)
   expect(warning).toAppearBefore(screen.getByRole("heading", { name: "Container" }))
   rerender(<MediaView stored url="https://example.org/movie.mp4" data={{ json: "{" }} />)
   const alert = screen.getByRole("alert")
-  expect(alert).toHaveTextContent("Couldn’t read the report")
+  expect(alert).toHaveTextContent("Couldn’t read the metadata")
   expect(alert.firstElementChild?.tagName).toBe("svg")
 })
 
@@ -202,4 +227,147 @@ it("combines partial archive notices and explains size and bitrate separately", 
   expect(screen.getByText(/estimated size of the media file/)).toBeInTheDocument()
   fireEvent.click(screen.getByLabelText("About the estimated bitrate"))
   expect(screen.getByText(/average bitrate may be/)).toBeInTheDocument()
+})
+
+function openRecentMenu() {
+  render(
+    <ul>
+      <ReportRow
+        report={{
+          id: "movie",
+          filename: "movie.mp4",
+          sourceUrl: "https://example.org/movie.mp4?quality=hd#clip",
+          status: "done",
+          updatedAt: 0,
+          recoveryCount: 0,
+          analyzedAt: "2026",
+          outputs: { json: master.json, text: "" },
+        }}
+        onCompare={vi.fn()}
+        onDelete={vi.fn()}
+        onRerun={vi.fn()}
+      />
+    </ul>
+  )
+  expect(screen.queryByText("https://example.org/movie.mp4?quality=hd#clip")).toBeNull()
+  fireEvent.click(screen.getByLabelText("Actions for movie.mp4"))
+}
+
+it.each(["Copy", "Share"])("offers saved formats including empty text for %s from Recent", (action) => {
+  openRecentMenu()
+  expect(screen.getByText("Refresh")).toBeInTheDocument()
+  expect(screen.getByText("Compare")).toBeInTheDocument()
+  expect(screen.getByText("Delete")).toBeInTheDocument()
+  fireEvent.click(screen.getByText(action))
+  expect(screen.getByLabelText(action + " JSON")).toBeEnabled()
+  expect(screen.getByLabelText(action + " Text")).toBeEnabled()
+  expect(screen.queryByLabelText(action + " XML")).toBeNull()
+})
+
+it("opens a branded preview directly from Recent", () => {
+  openRecentMenu()
+  fireEvent.click(screen.getByText("Export as PNG"))
+  expect(screen.getByRole("dialog", { name: "Export PNG" })).toBeInTheDocument()
+  expect(screen.getByText("MediaPeek")).toBeInTheDocument()
+  expect(screen.getByText("Download PNG")).toBeEnabled()
+  expect(screen.getByAltText("Scan to open the MediaPeek homepage")).toHaveAttribute("src", "/mediapeek-qr.png")
+  for (const name of ["4k", "hdr", "dolby-vision", "dolby-atmos", "lossless", "ad"]) {
+    expect(screen.getAllByAltText(name.replaceAll("-", " ") + " badge")[0]).toHaveAttribute(
+      "src",
+      `/badges/${name}.svg`
+    )
+  }
+  fireEvent.click(screen.getByRole("radio", { name: "Dark" }))
+  expect(screen.getByAltText("4k badge")).toHaveClass("invert")
+})
+
+it("reuses identical shares across remounts and expires them from the original upload", async () => {
+  const upload = vi.mocked(uploadToPrivateBin).mockReset()
+  const base = "https://privatebin.net/?"
+  upload.mockImplementation(async () => ({ url: base + upload.mock.calls.length + "#key", deleteUrl: "unused" }))
+  const saved = await reportStorageStore.save({
+    sourceUrl: "https://example.org/file",
+    filename: "file",
+    analyzedAt: new Date().toISOString(),
+    outputs: { json: "{}", text: "" },
+  })
+  const clock = vi.spyOn(Date, "now")
+  const start = Date.now()
+  const mount = (json = "{}") =>
+    renderHook(() => useMediaActions({ reportId: saved.id, url: saved.sourceUrl, data: { json, text: "" } }))
+  try {
+    clock.mockReturnValue(start)
+    const first = mount()
+    const share = () => first.result.current.getShareUrl("json", "JSON")
+    const link = base + "1#key"
+    expect(await Promise.all([share(), share()])).toEqual([link, link])
+    first.unmount()
+    await reportStorageStore.list()
+    clock.mockReturnValue(start + 7 * 86_400_000 - 1)
+    const second = mount()
+    expect(await second.result.current.getShareUrl("json", "JSON")).toBe(link)
+    expect(upload).toHaveBeenCalledTimes(1)
+    expect(await second.result.current.getShareUrl("text", "Text")).toBe(base + "2#key")
+    clock.mockReturnValue(start + 7 * 86_400_000)
+    expect(await second.result.current.getShareUrl("json", "JSON")).toBe(base + "3#key")
+    const changed = mount('{"changed":true}')
+    expect(await changed.result.current.getShareUrl("json", "JSON")).toBe(base + "4#key")
+    expect(upload).toHaveBeenCalledTimes(4)
+  } finally {
+    clock.mockRestore()
+    await reportStorageStore.delete(saved.id)
+  }
+})
+
+it("copies the original source URL directly from Recent", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText } } }))
+  try {
+    openRecentMenu()
+    await act(async () => {
+      fireEvent.click(screen.getByRole("menuitem", { name: "Copy link" }))
+    })
+    expect(writeText).toHaveBeenCalledWith("https://example.org/movie.mp4?quality=hd#clip")
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it("opens saved metadata as JSON and keeps file-level view changes local", () => {
+  localStorage.setItem("mediaView", "json")
+  try {
+    const file = <MediaView stored url="https://example.org/movie.mp4" data={{ ...report, text: "Track details" }} />
+    const { unmount } = render(file)
+    expect(screen.getByText("JSON output")).toBeVisible()
+    expect(screen.getByText(/"CompleteName": "movie.mp4"/)).toBeVisible()
+    fireEvent.click(screen.getByLabelText("Options"))
+    fireEvent.click(screen.getByText("View as"))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Text" }))
+    expect(screen.getByText("Track details")).toBeVisible()
+    fireEvent.click(screen.getByLabelText("Options"))
+    fireEvent.click(screen.getByText("View as"))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Default" }))
+    expect(screen.getByText("Container")).toBeVisible()
+    unmount()
+    render(file)
+    expect(screen.getByText("JSON output")).toBeVisible()
+  } finally {
+    localStorage.removeItem("mediaView")
+  }
+})
+
+it("switches from the structured view to the original JSON without requesting another analysis", () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Unexpected network request"))
+  try {
+    render(<MediaView url="https://example.org/movie.mp4" data={report} />)
+    expect(screen.getByText("Container")).toBeVisible()
+    fireEvent.click(screen.getByLabelText("Options"))
+    fireEvent.click(screen.getByText("View as"))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "JSON" }))
+    const output = screen.getByText(/"CompleteName": "movie.mp4"/)
+    expect(JSON.parse(output.textContent)).toEqual(JSON.parse(report.json))
+    expect(fetchSpy).not.toHaveBeenCalled()
+  } finally {
+    fetchSpy.mockRestore()
+  }
 })

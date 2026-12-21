@@ -147,7 +147,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
   const diff = useReportDiff(beforeReport, afterReport, resolvedFormat)
   const selected = (
     <div className="grid min-w-0 content-start gap-1">
-      <span className="text-sm text-muted-foreground">Selected report</span>
+      <span className="text-sm text-muted-foreground">Selected file</span>
       <CompareHeading report={baseReport} />
     </div>
   )
@@ -166,7 +166,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
           <CompareHeading report={targetReport} editable />
         ) : (
           <SelectTrigger aria-label="Compare with">
-            <SelectValue placeholder="Choose another report" />
+            <SelectValue placeholder="Choose another file" />
           </SelectTrigger>
         )}
         <SelectPopup>
@@ -184,7 +184,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
     <section aria-labelledby={compareLabelId} className="space-y-4">
       <div>
         <h2 id={compareLabelId} className="sr-only">
-          Compare reports
+          Compare
         </h2>
         <Button type="button" variant="ghost" className="-ms-3" onClick={onClose}>
           <Icon icon={ArrowLeft01Icon} />
@@ -216,9 +216,9 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
       {otherReports.length === 0 && (
         <Empty>
           <ReportEmptyHeader>
-            <EmptyTitle>Only one completed report</EmptyTitle>
+            <EmptyTitle>Add another file to compare</EmptyTitle>
             <EmptyDescription>
-              Go back and analyze another media URL. You need two completed reports to compare them.
+              Go back and paste another media URL, then return here to compare the two files.
             </EmptyDescription>
           </ReportEmptyHeader>
         </Empty>
@@ -226,8 +226,8 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
       {targetReport && !resolvedFormat && (
         <Alert variant="info">
           <Icon icon={InformationCircleIcon} />
-          <AlertTitle>No matching report format</AlertTitle>
-          <AlertDescription>Choose two reports that both include JSON, or two that both include text.</AlertDescription>
+          <AlertTitle>No common format</AlertTitle>
+          <AlertDescription>Choose two files that both have JSON output or both have text output.</AlertDescription>
         </Alert>
       )}
       {targetReport && resolvedFormat && (
@@ -270,15 +270,15 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
                 {report.filename} has no saved {formatLabel} output for {report.sourceUrl}.
               </p>
             ))}
-            <p>Choose a format both reports have, or analyze the original media URL again.</p>
+            <p>Choose a format available for both files, or analyze the original media URL again.</p>
           </AlertDescription>
         </Alert>
       )}
       {diff && diff.oldFile.contents === diff.newFile.contents && (
         <Alert variant="info">
           <Icon icon={InformationCircleIcon} />
-          <AlertTitle>Reports match</AlertTitle>
-          <AlertDescription>The {formatLabel} output is identical in both reports.</AlertDescription>
+          <AlertTitle>No differences</AlertTitle>
+          <AlertDescription>The {formatLabel} output is identical for both files.</AlertDescription>
         </Alert>
       )}
       {diff && diff.oldFile.contents !== diff.newFile.contents && (

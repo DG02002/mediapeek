@@ -1,4 +1,4 @@
-import type { AnalysisOutputResults } from "@mediapeek/shared/analysis-output-formats"
+import type { AnalysisOutputId, AnalysisOutputResults } from "@mediapeek/shared/analysis-output-formats"
 import { record, validWarnings } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 import { isStreamEvent } from "@mediapeek/shared/analyze-progress"
@@ -11,7 +11,13 @@ const DATABASE_NAME = import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "
 const DATABASE_VERSION = 1
 const REPORT_STORE_NAME = "reports"
 type ReportStatus = "queued" | "analyzing" | "done" | "error" | "interrupted"
+export interface SharedLink {
+  url: string
+  expiresAt: number
+  digest: string
+}
 export interface StoredReport {
+  sharedLinks?: Partial<Record<AnalysisOutputId, SharedLink>>
   failedStep?: keyof Timings
   timings?: Timings
   status: ReportStatus
@@ -49,7 +55,7 @@ function openDatabase() {
     let blocked = false
     request.onblocked = () => {
       blocked = true
-      reject(new Error("Close other MediaPeek tabs and reopen saved reports."))
+      reject(new Error("Close other MediaPeek tabs and reopen your history."))
     }
     request.onupgradeneeded = () => {
       const db = request.result
@@ -121,7 +127,7 @@ function normalize(report: NewStoredReport & { id: string }): StoredReport {
 }
 const SERVER_SNAPSHOT: StoredReportsSnapshot = { reports: [], isLoading: true, error: null }
 const toStorageErrorMessage = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Unable to read saved reports."
+  cause instanceof Error ? cause.message : "Couldn’t read your history."
 let snapshot = SERVER_SNAPSHOT
 let latestListRequest = 0
 const listeners = new Set<() => void>()
@@ -187,6 +193,11 @@ export async function clearStoredReports() {
   publish([])
   for (const notify of subscribers) notify({ type: "deleted", id: "*" })
   broadcast({ type: "deleted", id: "*" })
+}
+
+export async function readStoredReport(id: string) {
+  const row: unknown = await transact("readonly", (store) => store.get(id))
+  return validReport(row) ? normalize(row) : undefined
 }
 
 export async function changeReport(

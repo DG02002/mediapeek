@@ -1,3 +1,5 @@
+import { createContext, use } from "react"
+
 import { cn } from "~/lib/utils"
 
 const BADGE_ASPECT_RATIOS = new Map<string, number>(
@@ -31,13 +33,27 @@ const BADGE_ASPECT_RATIOS = new Map<string, number>(
   })
 )
 
+export const ExportBadgeTheme = createContext<"light" | "dark" | null>(null)
+
 export const MediaIcon = ({ name, className }: { name: string; className?: string }) => {
   const aspectRatio = BADGE_ASPECT_RATIOS.get(name) ?? 26 / 15
+  const theme = use(ExportBadgeTheme)
+  const label = `${name.replaceAll("-", " ")} badge`
+  if (theme) {
+    return (
+      <img
+        src={`/badges/${name}.svg`}
+        alt={label}
+        className={cn("aspect-(--ratio) shrink-0 object-contain", theme === "dark" && "invert", className)}
+        style={{ "--ratio": String(aspectRatio) }}
+      />
+    )
+  }
   return (
     <div
       className={cn("bg-foreground inline-block aspect-(--ratio) media-badge", className)}
       role="img"
-      aria-label={`${name.replaceAll("-", " ")} badge`}
+      aria-label={label}
       style={{ "--badge": `url(/badges/${name}.svg)`, "--ratio": String(aspectRatio) }}
     />
   )

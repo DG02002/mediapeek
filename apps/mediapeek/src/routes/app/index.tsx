@@ -2,12 +2,14 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { MediaForm } from "~/modules/analysis/media-form"
 import { ReportsSection } from "~/modules/reports/reports-section"
+import { useStoredReports } from "~/modules/reports/use-stored-reports"
 
 function AppPage() {
+  const history = useStoredReports({ recover: true })
   return (
     <>
-      <MediaForm />
-      <ReportsSection />
+      <MediaForm history={history} />
+      <ReportsSection reportsSnapshot={history} />
     </>
   )
 }

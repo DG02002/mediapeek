@@ -183,20 +183,20 @@ it("rejects overlapping URLs, removes the active item atomically and retries the
 
 it("merges concurrent lazy outputs and caches empty values in either completion order", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.string(), fc.string(), fc.scheduler(), async (text, xml, scheduler) => {
+    fc.asyncProperty(fc.string(), fc.string(), fc.scheduler(), async (text, json, scheduler) => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
         .mockReturnValueOnce(scheduler.schedule(Promise.resolve(success({ text })), "text"))
-        .mockReturnValueOnce(scheduler.schedule(Promise.resolve(success({ xml })), "xml"))
-      const session = createBrowserAnalysisSession({ initialAnalysis })
+        .mockReturnValueOnce(scheduler.schedule(Promise.resolve(success({ json })), "json"))
+      const session = createBrowserAnalysisSession({ initialAnalysis: { url, outputs: {} } })
       try {
         const a = session.output("text"),
-          b = session.output("xml")
+          b = session.output("json")
         const duplicate = session.output("text")
         await scheduler.waitAll()
         expect(await duplicate).toBe(text)
-        expect(await Promise.all([a, b])).toEqual([text, xml])
-        expect(session.getSnapshot()).toMatchObject({ analysis: { outputs: { json: "{}", text, xml } } })
+        expect(await Promise.all([a, b])).toEqual([text, json])
+        expect(session.getSnapshot()).toMatchObject({ analysis: { outputs: { text, json } } })
         expect(await session.output("text")).toBe(text)
         expect(fetchSpy).toHaveBeenCalledTimes(2)
       } finally {

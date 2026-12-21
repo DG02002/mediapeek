@@ -35,3 +35,15 @@ it("keeps both HDR and Dolby Vision without duplicate badges", () => {
     { seed: 45 }
   )
 })
+
+it.each([
+  [1279, "sd"],
+  [1280, "hd"],
+  [1366, "hd"],
+  [1919, "hd"],
+  [1920, "hd"],
+  [3839, "hd"],
+  [3840, "4k"],
+] as const)("shows one resolution badge at %i pixels wide", (Width, badge) => {
+  expect(getMediaBadges({ videoTracks: [{ Width }], audioTracks: [], textTracks: [] })).toEqual([badge])
+})

@@ -20,7 +20,13 @@ function getClipboardUrl(text: string, currentUrl: string | undefined, ignoredUr
 }
 
 export function useClipboardUrl(currentUrl: string | undefined) {
-  const [clipboardUrl, setClipboardUrl] = useState<string | null>(null)
+  const [clipboardUrl, setClipboardUrl] = useState<string | null>(() => {
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && typeof window !== "undefined") {
+      const demo = new URLSearchParams(window.location.search).get("demo")
+      if (demo === "clipboard") return "https://media.example/Feature.Master.UHD.mkv"
+    }
+    return null
+  })
   const [ignoredUrl, setIgnoredUrl] = useState<string | null>(null)
   const [permission, setPermission] = useState<Exclude<ClipboardPermission, "unsupported">>("prompt")
   const isClipboardApiSupported = useSyncExternalStore(

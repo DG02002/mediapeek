@@ -1,76 +1,93 @@
-import { MoreVerticalIcon, Copy01Icon, Share08Icon, Image01Icon } from "@hugeicons/core-free-icons"
+import { MoreHorizontalIcon, Copy01Icon, Share08Icon, ImageDownIcon, LinkIcon } from "@hugeicons/core-free-icons"
+import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import { useRef, useState } from "react"
+import type { ReactNode } from "react"
 
 import { toast } from "~/components/notifications"
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogPopup,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogFooter,
+} from "~/components/ui/alert-dialog"
 import { Button, buttonVariants } from "~/components/ui/button"
-import { Dialog, DialogPopup, DialogPanel, DialogHeader, DialogTitle, DialogFooter } from "~/components/ui/dialog"
 import { Icon } from "~/components/ui/icon"
-import { Input } from "~/components/ui/input"
 import {
   Menu,
   MenuTrigger,
   MenuPopup,
   MenuCheckboxItem,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuSub,
   MenuSubTrigger,
   MenuSubPopup,
   MenuItem,
 } from "~/components/ui/menu"
+import { mediaViews } from "~/features/settings/media-view-preference"
+import type { MediaViewMode } from "~/features/settings/media-view-preference"
 import { CLIPBOARD_ACCESS_BLOCKED_MESSAGE } from "~/lib/clipboard"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
+import { parseMediaReport } from "~/modules/reports/media-report"
+import type { MediaReport } from "~/modules/reports/media-report"
 import { useMediaActions } from "~/modules/share/use-media-actions"
 
-import type { MediaPngExportTheme } from "./media-export"
+import { ExportDialog } from "./export-dialog"
 
 interface OptionsMenuProps {
+  reportId?: string
   stored: boolean
   data: Partial<Record<string, string>>
   url: string
   filename: string
-  session: Pick<AnalysisSession, "output">
+  session?: Pick<AnalysisSession, "output">
   requestTurnstileToken?: () => Promise<string | null>
-  isTextView: boolean
-  setIsTextView: (val: boolean) => void
-  showOriginalTitles: boolean
-  setShowOriginalTitles: (val: boolean) => void
-  onExportPng: (theme: MediaPngExportTheme) => Promise<void>
-  isExportingPng: boolean
-}
-
-const formats: ReadonlyArray<{ id: AnalysisOutputId; label: string }> = [
-  { id: "json", label: "JSON" },
-  { id: "text", label: "Text" },
-  { id: "xml", label: "XML" },
-  { id: "html", label: "HTML" },
-]
-const copyShareLinkToClipboard = async (url: string) => {
-  try {
-    await navigator.clipboard.writeText(url)
-    toast.success("Link Copied")
-    return true
-  } catch {
-    toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
-    return false
+  children?: ReactNode
+  view?: {
+    report: MediaReport
+    mode: MediaViewMode
+    setMode: (val: MediaViewMode) => void
+    showOriginalTitles: boolean
+    setShowOriginalTitles: (val: boolean) => void
   }
 }
 
+const formats = analysisOutputFormats.choices()
+const copyLinkToClipboard = async (url: string) => {
+  try {
+    await navigator.clipboard.writeText(url)
+    toast.success("Link copied")
+  } catch {
+    toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
+  }
+}
+
+export function CopySourceLinkItem({ url }: { url: string }) {
+  return (
+    <MenuItem onClick={() => void copyLinkToClipboard(url)}>
+      <Icon icon={LinkIcon} />
+      Copy link
+    </MenuItem>
+  )
+}
+
 export function OptionsMenu({
+  reportId,
   stored,
   data,
   url,
   filename,
   session,
   requestTurnstileToken,
-  isTextView,
-  setIsTextView,
-  showOriginalTitles,
-  setShowOriginalTitles,
-  onExportPng,
-  isExportingPng,
+  view,
+  children,
 }: OptionsMenuProps) {
-  const { handleCopy, getShareUrl } = useMediaActions({ data, url, session, requestTurnstileToken })
+  const { handleCopy, getShareUrl } = useMediaActions({ reportId, data, url, session, requestTurnstileToken })
   const available = stored ? formats.filter(({ id }) => data[id] !== undefined) : formats
   const [open, setOpen] = useState(false)
   const [link, setLink] = useState<{ url: string; label: string } | null>(null)
@@ -88,28 +105,53 @@ export function OptionsMenu({
       setSharing(false)
     }
   }
-  async function exportPng(theme: MediaPngExportTheme) {
-    try {
-      await onExportPng(theme)
-      toast.success("PNG report exported in " + theme + " theme.")
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to export PNG report.")
-    }
+  const [preview, setPreview] = useState<MediaReport | null>(null)
+  function openPreview() {
+    if (view) return setPreview(view.report)
+    const parsed = parseMediaReport({ json: data.json ?? "", sourceUrl: url })
+    if (parsed.ok) setPreview(parsed.report)
+    else toast.error("Couldn’t read the metadata.")
   }
   return (
     <>
       <Menu>
-        <MenuTrigger render={<Button ref={trigger} variant="ghost" size="icon" aria-label="Options" />}>
-          <Icon icon={MoreVerticalIcon} />
+        <MenuTrigger
+          ref={trigger}
+          className={
+            view
+              ? "grid h-11 w-11 cursor-pointer place-items-center md:h-8"
+              : "grid size-11 cursor-pointer place-items-center"
+          }
+          aria-label={view ? "Options" : "Actions for " + filename}
+        >
+          <Icon icon={MoreHorizontalIcon} className="size-6" />
         </MenuTrigger>
-        <MenuPopup align="end" aria-label="Report options">
-          <MenuCheckboxItem variant="switch" checked={isTextView} onCheckedChange={setIsTextView}>
-            View as text
-          </MenuCheckboxItem>
-          <MenuCheckboxItem variant="switch" checked={showOriginalTitles} onCheckedChange={setShowOriginalTitles}>
-            Show original titles
-          </MenuCheckboxItem>
-          <MenuSeparator />
+        <MenuPopup align="end" aria-label="File options">
+          {view && (
+            <>
+              <MenuSub>
+                <MenuSubTrigger>View as</MenuSubTrigger>
+                <MenuSubPopup aria-label="View as">
+                  <MenuRadioGroup aria-label="MediaInfo view" value={view.mode} onValueChange={view.setMode}>
+                    {mediaViews.map(({ value, label }) => (
+                      <MenuRadioItem key={value} value={value}>
+                        {label}
+                      </MenuRadioItem>
+                    ))}
+                  </MenuRadioGroup>
+                </MenuSubPopup>
+              </MenuSub>
+              <MenuCheckboxItem
+                variant="switch"
+                checked={view.showOriginalTitles}
+                onCheckedChange={view.setShowOriginalTitles}
+              >
+                Show original titles
+              </MenuCheckboxItem>
+              <MenuSeparator />
+            </>
+          )}
+          <CopySourceLinkItem url={url} />
           {(["Copy", "Share"] as const).map((action) => (
             <MenuSub key={action}>
               <MenuSubTrigger disabled={!available.length || (action === "Share" && sharing)}>
@@ -132,55 +174,61 @@ export function OptionsMenu({
               </MenuSubPopup>
             </MenuSub>
           ))}
-          <MenuSub>
-            <MenuSubTrigger disabled={isExportingPng}>
-              <Icon icon={Image01Icon} />
-              Export PNG
-            </MenuSubTrigger>
-            <MenuSubPopup aria-label="PNG theme">
-              <MenuItem onClick={() => void exportPng("light")}>Light</MenuItem>
-              <MenuItem onClick={() => void exportPng("dark")}>Dark</MenuItem>
-            </MenuSubPopup>
-          </MenuSub>
+          <MenuItem disabled={!view && !data.json} onClick={openPreview}>
+            <Icon icon={ImageDownIcon} />
+            Export as PNG
+          </MenuItem>
+          {children && (
+            <>
+              <MenuSeparator />
+              {children}
+            </>
+          )}
         </MenuPopup>
       </Menu>
-      <Dialog
+      {preview && (
+        <ExportDialog
+          report={preview}
+          trigger={trigger}
+          showOriginalTitles={view?.showOriginalTitles ?? false}
+          onClose={() => setPreview(null)}
+        />
+      )}
+      <AlertDialog
         open={open}
         onOpenChange={setOpen}
         onOpenChangeComplete={(visible) => {
           if (!visible) setLink(null)
         }}
       >
-        <DialogPopup finalFocus={trigger}>
-          <DialogHeader>
-            <DialogTitle>Link created</DialogTitle>
-          </DialogHeader>
+        <AlertDialogPopup finalFocus={trigger}>
           {link && (
             <>
-              <DialogPanel>
-                <div className="grid gap-3">
-                  <p role="status">
-                    The {link.label} metadata for {filename} was encrypted and uploaded to PrivateBin.
-                  </p>
-                  <Input
-                    aria-label="Link"
-                    readOnly
-                    value={link.url}
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
+              <AlertDialogHeader className="overflow-y-auto">
+                <AlertDialogTitle>Share {link.label}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Anyone with the link can view the metadata for{" "}
+                  <bdi className="inline-block max-w-full wrap-anywhere">{filename}</bdi>.
+                </AlertDialogDescription>
+                <div className="flex min-w-0 flex-col gap-2 text-left">
+                  <div dir="ltr" className="flex items-center gap-2 rounded-lg bg-muted py-3 ps-3 pe-2">
+                    <p className="min-w-0 flex-1 select-all break-all font-mono text-sm leading-relaxed">{link.url}</p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-lg"
+                      aria-label="Copy link"
+                      title="Copy link"
+                      onClick={() => void copyLinkToClipboard(link.url)}
+                    >
+                      <Icon icon={Copy01Icon} className="size-5" />
+                    </Button>
+                  </div>
+                  <p className="text-muted-foreground text-sm">Expires one week after creation.</p>
                 </div>
-              </DialogPanel>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    void copyShareLinkToClipboard(link.url).then((ok) => {
-                      if (ok) setOpen(false)
-                    })
-                  }
-                >
-                  Copy link
-                </Button>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogClose render={<Button type="button" variant="ghost" />}>Close</AlertDialogClose>
                 <a
                   className={buttonVariants()}
                   href={link.url}
@@ -190,11 +238,11 @@ export function OptionsMenu({
                 >
                   Open
                 </a>
-              </DialogFooter>
+              </AlertDialogFooter>
             </>
           )}
-        </DialogPopup>
-      </Dialog>
+        </AlertDialogPopup>
+      </AlertDialog>
     </>
   )
 }

@@ -1,7 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 
 import { OptionsMenu } from "~/components/media-view/options-menu"
-import { Separator } from "~/components/ui/separator"
 import { hasEstimatedSize } from "~/modules/reports/media-report"
 import type { MediaReport } from "~/modules/reports/media-report"
 
@@ -9,13 +8,15 @@ import { ArchiveEstimateTooltip } from "./archive-estimate-tooltip"
 import { MediaIcon } from "./media-icon"
 import { ReportHeader } from "./report-header"
 
-type HeaderProps = Omit<ComponentProps<typeof OptionsMenu>, "filename"> & { report: MediaReport }
-export function MediaHeader({ report, ...options }: HeaderProps) {
+type HeaderProps = Required<Pick<ComponentProps<typeof OptionsMenu>, "view">> &
+  Omit<ComponentProps<typeof OptionsMenu>, "filename">
+export function MediaHeader(options: HeaderProps) {
+  const { report } = options.view
   const { file } = report
   const displayFilename = file.displayName
   const displayArchiveName = file.archive?.name
   return (
-    <ReportHeader title={displayFilename} archiveName={displayArchiveName}>
+    <ReportHeader showBack={Boolean(options.reportId)} title={displayFilename} archiveName={displayArchiveName}>
       <MediaMetadata report={report}>
         <OptionsMenu key={options.url} {...options} filename={displayFilename} />
       </MediaMetadata>
@@ -23,14 +24,18 @@ export function MediaHeader({ report, ...options }: HeaderProps) {
   )
 }
 
+function MetadataDivider() {
+  return <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border" />
+}
+
 function MediaMetadata({ report, children }: { report: MediaReport; children?: ReactNode }) {
   const { file } = report
   return (
-    <div className="text-muted-foreground flex w-full flex-wrap items-center gap-4 text-sm">
+    <div className="text-foreground flex w-full flex-wrap items-center gap-2 text-sm lg:min-h-8">
       {file.duration && <span>{file.duration}</span>}
       {file.size && (
         <>
-          {file.duration && <Separator orientation="vertical" />}
+          {file.duration && <MetadataDivider />}
           <span className="inline-flex items-center gap-2">
             <span>{file.size}</span>
             {hasEstimatedSize(file) && <ArchiveEstimateTooltip metric="size" />}
@@ -38,11 +43,22 @@ function MediaMetadata({ report, children }: { report: MediaReport; children?: R
         </>
       )}
       {(children || report.badges.length > 0) && (
-        <div className="border-border flex flex-wrap items-center gap-3 sm:flex-1 sm:border-l sm:pl-4">
-          {report.badges.length > 0 &&
-            report.badges.map((icon) => <MediaIcon key={icon} name={icon} className="h-5" />)}
-          {children && <div className="ml-auto flex items-center gap-2">{children}</div>}
-        </div>
+        <>
+          {(file.duration || file.size) && report.badges.length > 0 && (
+            <div className="hidden sm:flex">
+              <MetadataDivider />
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3 sm:flex-1">
+            {report.badges.length > 0 &&
+              report.badges.map((icon) => <MediaIcon key={icon} name={icon} className="h-5 bg-current" />)}
+            {children && (
+              <div data-media-actions="" className="ml-auto flex items-center gap-2 lg:absolute lg:inset-y-0 lg:end-0">
+                {children}
+              </div>
+            )}
+          </div>
+        </>
       )}
     </div>
   )

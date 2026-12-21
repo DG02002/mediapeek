@@ -38,7 +38,7 @@ export function SubtitleTrackRow({ track, showOriginalTitles }: SubtitleTrackRow
         <span className="text-muted-foreground text-xs">{displayFormat}</span>
       </div>
       <div className="flex flex-wrap justify-end gap-1.5 empty:hidden">
-        <TrackBadges compact isDefault={track.isDefault} isForced={track.isForced} />
+        <TrackBadges isDefault={track.isDefault} isForced={track.isForced} />
       </div>
     </TrackPanel>
   )

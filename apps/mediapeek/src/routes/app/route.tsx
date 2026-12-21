@@ -16,7 +16,9 @@ function AppLayout() {
         style={compare ? { "--page-max-width": "none" } : undefined}
       >
         <Header />
-        <main className={`flex page-width flex-1 flex-col gap-6 py-8 md:py-12 ${item ? "max-md:px-8" : ""}`}>
+        <main
+          className={`flex page-width flex-1 flex-col gap-6 py-4 md:py-8 has-[#media-url]:pt-0 ${item ? "pt-2 max-md:px-8 md:pt-2" : ""}`}
+        >
           <Outlet />
         </main>
         {seed && <seed.SeedControls />}

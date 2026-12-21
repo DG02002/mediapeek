@@ -286,7 +286,7 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
     const cached = snapshot.analysis.outputs[format]
     if (cached !== undefined) return cached
     if (options.allowMissingOutputs === false) {
-      throw new Error(`${format.toUpperCase()} output was not included in this saved report.`)
+      throw new Error(`${format.toUpperCase()} output wasn’t saved for this file.`)
     }
     const pending = pendingOutputs.get(format)
     if (pending) return pending

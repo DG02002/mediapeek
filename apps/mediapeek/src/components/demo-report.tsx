@@ -3,5 +3,5 @@ import { homeDemoFixture } from "~/lib/home-demo-fixture"
 
 export default function DemoReport() {
   const { sourceUrl, results } = homeDemoFixture
-  return <MediaView data={results} url={sourceUrl} />
+  return <MediaView demo data={results} url={sourceUrl} />
 }

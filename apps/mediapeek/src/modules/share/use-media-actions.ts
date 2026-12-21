@@ -6,23 +6,30 @@ import { clientLog } from "~/lib/client-logger"
 import { CLIPBOARD_ACCESS_BLOCKED_MESSAGE, safeClipboardWrite } from "~/lib/clipboard"
 import { triggerSuccess } from "~/lib/haptic"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
+import type { SharedLink } from "~/modules/reports/report-storage"
 
 import { uploadToPrivateBin } from "./privatebin"
+import { shareLink } from "./share-link"
 
 interface UseMediaActionsProps {
+  reportId?: string
   data: Partial<Record<string, string>>
   url: string
-  session: Pick<AnalysisSession, "output">
+  session?: Pick<AnalysisSession, "output">
   requestTurnstileToken?: () => Promise<string | null>
 }
 
-export function useMediaActions({ data, url, session, requestTurnstileToken }: UseMediaActionsProps) {
-  const sharedUrls = useMemo(() => ({ session, url, links: new Map<string, string>() }), [session, url]).links
+export function useMediaActions({ reportId, data, url, session, requestTurnstileToken }: UseMediaActionsProps) {
+  const sharedUrls = useMemo(
+    () => ({ reportId, session, url, links: new Map<AnalysisOutputId, SharedLink>() }),
+    [reportId, session, url]
+  ).links
   const fetchContent = useCallback(
     async (format: AnalysisOutputId, label: string) => {
       const { [format]: initialContent } = data
       let content: string | null = initialContent ?? null
       if (content === null) {
+        if (!session) return null
         const toastId = toast.loading(`Generating ${label}...`)
         try {
           content = await session.output(format, requestTurnstileToken)
@@ -80,16 +87,17 @@ export function useMediaActions({ data, url, session, requestTurnstileToken }: U
   )
   const getShareUrl = useCallback(
     async (format: AnalysisOutputId, label: string) => {
-      const cached = sharedUrls.get(format)
-      if (cached) return cached
       const content = await fetchContent(format, label)
       if (content === null) return null
-      const toastId = toast.loading(`Encrypting and Uploading ${label}...`)
       try {
-        const { url: newUrl } = await uploadToPrivateBin(content)
-        sharedUrls.set(format, newUrl)
-        toast.dismiss(toastId)
-        return newUrl
+        return await shareLink(reportId, url, format, content, sharedUrls, async () => {
+          const toastId = toast.loading(`Encrypting and uploading ${label}…`)
+          try {
+            return (await uploadToPrivateBin(content)).url
+          } finally {
+            toast.dismiss(toastId)
+          }
+        })
       } catch (error) {
         clientLog.error({
           event: "media_report_share_failed",
@@ -97,7 +105,6 @@ export function useMediaActions({ data, url, session, requestTurnstileToken }: U
           error: error instanceof Error ? error.name : "Unknown error",
         })
         toast.error("Unable to Upload", {
-          id: toastId,
           description:
             error instanceof Error && error.name === "PrivateBinRejection"
               ? error.message
@@ -106,7 +113,7 @@ export function useMediaActions({ data, url, session, requestTurnstileToken }: U
         return null
       }
     },
-    [fetchContent, sharedUrls]
+    [fetchContent, sharedUrls, reportId, url]
   )
   return { handleCopy, getShareUrl }
 }

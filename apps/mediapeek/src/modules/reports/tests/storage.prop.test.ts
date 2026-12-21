@@ -15,12 +15,12 @@ it("retains every output across reload and publishes writes without loading flas
   const unsubscribe = store.subscribe(() => loading.push(store.getSnapshot().isLoading))
   try {
     await fc.assert(
-      fc.asyncProperty(fc.string(), fc.string(), async (text, xml) => {
+      fc.asyncProperty(fc.string(), fc.string(), async (text, json) => {
         const report = await store.save({
           sourceUrl: "https://example.org/movie",
           filename: "movie",
           analyzedAt: new Date().toISOString(),
-          outputs: { json: "{}", text, xml },
+          outputs: { json, text },
         })
         expect(store.getSnapshot().reports).toEqual([report])
         await store.list()
@@ -84,7 +84,7 @@ describe("Media report", () => {
       report: expect.objectContaining({
         file: {
           displayName: "inner.mkv",
-          duration: "1 h 2 min",
+          duration: "1h 2min",
           size: "4.2 GiB",
           archive: {
             name: "outer.zip",

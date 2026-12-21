@@ -1,9 +1,11 @@
 import type { Ref } from "react"
 
-import { MEDIA_EXPORT_POSITION_OFFSET_PX, MEDIA_EXPORT_WIDTH_PX } from "~/constants"
+import { MEDIA_EXPORT_WIDTH_PX } from "~/constants"
+import { cn } from "~/lib/utils"
+import { hasEstimatedSize } from "~/modules/reports/media-report"
 import type { MediaReport } from "~/modules/reports/media-report"
 
-import { MediaIcon } from "./media-icon"
+import { ExportBadgeTheme, MediaIcon } from "./media-icon"
 import { MediaReportSections } from "./media-report-sections"
 
 interface MediaReportExportProps {
@@ -21,42 +23,54 @@ export function MediaReportExport({ report, showOriginalTitles, theme, ref }: Me
       aria-hidden="true"
       inert
       className={
-        theme +
-        " bg-background text-foreground fixed top-0 w-(--export-width) [inset-inline-start:var(--offset)] [color-scheme:var(--scheme)] space-y-10 px-12 py-10"
+        theme + " bg-background text-foreground w-(--export-width) [color-scheme:var(--scheme)] space-y-10 px-12 py-10"
       }
-      style={{
-        "--scheme": theme,
-        "--export-width": `${MEDIA_EXPORT_WIDTH_PX}px`,
-        "--offset": `-${MEDIA_EXPORT_POSITION_OFFSET_PX}px`,
-      }}
+      style={{ "--scheme": theme, "--export-width": `${MEDIA_EXPORT_WIDTH_PX}px` }}
     >
-      <header className="border-border space-y-6 border-b pb-8">
-        <div className="space-y-2">
-          <p className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
-            MediaPeek metadata report
-          </p>
-          {file.archive?.name && (
-            <p className="text-muted-foreground font-mono text-xs font-medium tracking-wider break-all uppercase">
-              {file.archive.name}
-            </p>
-          )}
-          <h1 className="text-3xl font-medium tracking-tight break-all">{file.displayName}</h1>
-        </div>
-        <div className="flex items-start justify-between gap-8">
-          <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {file.duration && <span>{file.duration}</span>}
-            {file.size && <span>{file.size}</span>}
+      <ExportBadgeTheme value={theme}>
+        <header className="border-border space-y-6 border-b pb-8">
+          <div className="space-y-2">
+            {file.archive?.name && (
+              <p className="text-muted-foreground font-mono text-xs font-medium break-all uppercase">
+                {file.archive.name}
+              </p>
+            )}
+            <h1 className="text-3xl font-medium break-all">{file.displayName}</h1>
           </div>
-          {badges.length > 0 && (
-            <div className="flex max-w-sm flex-wrap justify-end gap-3">
-              {badges.map((badge) => (
-                <MediaIcon key={badge} name={badge} className="h-7" />
-              ))}
+          {(file.duration || file.size || badges.length > 0) && (
+            <div className="text-muted-foreground flex items-center gap-4 text-sm">
+              {file.duration && <span className="shrink-0">{file.duration}</span>}
+              {file.size && (
+                <span className={cn("shrink-0", file.duration && "border-s ps-4")}>
+                  {hasEstimatedSize(file) && "≈ "}
+                  {file.size}
+                </span>
+              )}
+              {badges.length > 0 && (
+                <div
+                  className={cn(
+                    "flex min-w-0 flex-wrap items-center gap-3",
+                    (file.duration || file.size) && "border-s ps-4"
+                  )}
+                >
+                  {badges.map((badge) => (
+                    <MediaIcon key={badge} name={badge} className="h-6" />
+                  ))}
+                </div>
+              )}
             </div>
           )}
+        </header>
+        <MediaReportSections report={report} showOriginalTitles={showOriginalTitles} className="space-y-8" />
+      </ExportBadgeTheme>
+      <footer className="flex items-center gap-4 border-t pt-8">
+        <img src={theme === "dark" ? "/badges/icon-light.webp" : "/badges/icon-dark.webp"} alt="" className="size-14" />
+        <div>
+          <p className="text-xl font-medium">MediaPeek</p>
+          <p className="text-muted-foreground text-sm">Inspect video, audio, and subtitle metadata from a URL.</p>
         </div>
-      </header>
-      <MediaReportSections report={report} showOriginalTitles={showOriginalTitles} className="space-y-8" />
+        <img className="ms-auto size-28 shrink-0" src="/mediapeek-qr.png" alt="Scan to open the MediaPeek homepage" />
+      </footer>
     </div>
   )
 }

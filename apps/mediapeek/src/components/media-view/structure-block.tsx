@@ -124,7 +124,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
         <div className="flex w-full max-w-full flex-col gap-3">
           {label && (
             <div className="mb-1">
-              <span className="text-muted-foreground/80 text-sm font-medium tracking-widest uppercase">
+              <span className="text-muted-foreground/80 text-sm font-medium uppercase">
                 {label} ({String(data.length)})
               </span>
             </div>
@@ -162,7 +162,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
       <div className="flex flex-col gap-4">
         {label && (
           <div className="border-border/40 mb-1 flex flex-wrap items-baseline gap-2 border-b pb-1">
-            <span className="text-muted-foreground/80 text-sm font-medium tracking-widest uppercase">{label}</span>
+            <span className="text-muted-foreground/80 text-sm font-medium uppercase">{label}</span>
             {headerSubtitle && label !== "Extra" && (
               <span className="text-foreground/80 text-xs font-medium">{headerSubtitle}</span>
             )}
@@ -174,9 +174,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
               if (shouldHideKey(key, val)) return null
               return (
                 <div key={key} className="flex min-w-0 flex-col">
-                  <span className="text-muted-foreground/70 truncate text-xs tracking-wider uppercase">
-                    {formatLabel(key)}
-                  </span>
+                  <span className="text-muted-foreground/70 truncate text-xs uppercase">{formatLabel(key)}</span>
                   <span className="text-foreground/85 text-sm leading-tight font-medium break-all">
                     {isPrimitive(val) ? String(val) : safeString(val)}
                   </span>

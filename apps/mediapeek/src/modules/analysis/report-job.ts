@@ -1,8 +1,9 @@
 import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 
+import { toast } from "~/components/notifications"
 import { triggerCreativeSuccess, triggerError } from "~/lib/haptic"
 import { parseMediaReport } from "~/modules/reports/media-report"
-import { changeReport, reportStorageStore } from "~/modules/reports/report-storage"
+import { changeReport, readStoredReport, reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
 import type { AnalysisResult } from "./analysis-session"
@@ -10,7 +11,7 @@ import type { AnalysisResult } from "./analysis-session"
 export interface ReportJob {
   id: string
   url: string
-  mode: "new" | "retry" | "recover"
+  mode: "new" | "retry" | "recover" | "refresh"
   signal: AbortSignal
   failureTiming?: () => Pick<StoredReport, "timings" | "failedStep"> | undefined
   analyze: () => Promise<AnalysisResult>
@@ -32,9 +33,11 @@ function claim(job: ReportJob, current: StoredReport | undefined, locked: boolea
           ...current,
           status: "interrupted",
           updatedAt: now,
-          failure: "The previous attempt stopped before the report was ready. Resume to analyze the URL again.",
+          failure: "The previous attempt stopped before it finished. Resume to analyze the URL again.",
         }
       }
+    } else if (mode === "refresh") {
+      if (current.status !== "done") return
     } else if (current.status !== "error" && current.status !== "interrupted" && current.status !== "queued") return
   }
   return {
@@ -52,7 +55,11 @@ function claim(job: ReportJob, current: StoredReport | undefined, locked: boolea
 export async function runReportJob(job: ReportJob) {
   const { id, url, signal } = job
   async function execute(locked: boolean) {
-    const started = await changeReport(id, (current) => claim(job, current, locked))
+    const previous = job.mode === "refresh" ? await readStoredReport(id) : undefined
+    const started =
+      job.mode === "refresh"
+        ? claim(job, previous, locked)
+        : await changeReport(id, (current) => claim(job, current, locked))
     if (!started) {
       await reportStorageStore.list()
       return
@@ -63,6 +70,7 @@ export async function runReportJob(job: ReportJob) {
       const analysis = await job.analyze()
       if (signal.aborted) return
       const parsed = parseMediaReport({ json: analysis.outputs.json ?? "", sourceUrl: url })
+      if (previous && !parsed.ok) throw new Error("Invalid metadata")
       result = {
         ...started,
         status: "done",
@@ -73,6 +81,10 @@ export async function runReportJob(job: ReportJob) {
       }
     } catch (error) {
       if (signal.aborted) return
+      if (previous) {
+        toast.error("Couldn’t refresh. Your saved metadata is unchanged.")
+        return
+      }
       result = {
         ...started,
         ...job.failureTiming?.(),
@@ -81,6 +93,17 @@ export async function runReportJob(job: ReportJob) {
       }
     }
     const saved = await changeReport(id, (current) => {
+      if (previous) {
+        if (
+          signal.aborted ||
+          current?.status !== "done" ||
+          current.sourceUrl !== url ||
+          current.updatedAt !== previous.updatedAt
+        ) {
+          return
+        }
+        return { ...result, sharedLinks: current.sharedLinks, updatedAt: Date.now() }
+      }
       if (
         signal.aborted ||
         current?.status !== "analyzing" ||
@@ -91,7 +114,10 @@ export async function runReportJob(job: ReportJob) {
       }
       return { ...result, updatedAt: Date.now() }
     })
-    if (saved?.status === "done") triggerCreativeSuccess()
+    if (saved?.status === "done") {
+      triggerCreativeSuccess()
+      if (previous) toast.success("Metadata refreshed.")
+    }
     if (saved?.status === "error") triggerError()
   }
   let locks: LockManager | undefined

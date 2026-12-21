@@ -1,4 +1,3 @@
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
@@ -10,7 +9,6 @@ import { ReportHeader } from "~/components/media-view/report-header"
 import { toast } from "~/components/notifications"
 import { Button, buttonVariants } from "~/components/ui/button"
 import { Empty, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
-import { Icon } from "~/components/ui/icon"
 import { seed } from "~/dev/runtime"
 import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
@@ -26,17 +24,12 @@ import { ReportStorageError } from "~/modules/reports/report-storage-error"
 import { StoredReportView } from "~/modules/reports/stored-report-view"
 import { useStoredReports } from "~/modules/reports/use-stored-reports"
 
-const RecentReportsLink = () => (
-  <Link to="/app" className={buttonVariants({ variant: "ghost", className: "self-start -ms-3" })}>
-    <Icon icon={ArrowLeft01Icon} />
-    Back
-  </Link>
-)
-
 const AnalysisResultPage = ({
+  reportId,
   analysis,
   initialTextView,
 }: {
+  readonly reportId: string
   readonly analysis: AnalysisResult
   initialTextView?: boolean
 }) => {
@@ -56,8 +49,8 @@ const AnalysisResultPage = ({
   const parsed = useMemo(() => parseMediaReport({ json, sourceUrl: url }), [json, url])
   return (
     <section className="flex w-full flex-col gap-4">
-      <RecentReportsLink />
       <MediaView
+        reportId={reportId}
         initialTextView={initialTextView}
         timings={currentAnalysis.timings}
         verificationError={turnstileError}
@@ -101,8 +94,7 @@ const AnalysisFailurePage = ({
   }
   return (
     <section className="flex w-full flex-col gap-4">
-      <RecentReportsLink />
-      <ReportHeader title={item.url} />
+      <ReportHeader showBack title={item.url} />
       <div className="space-y-6">
         {(report?.timings ?? item.timings) && (
           <AnalysisProgressPanel
@@ -140,9 +132,9 @@ const AnalysisFailurePage = ({
 
 const StoredReportPage = ({ report }: { readonly report: StoredReport }) => (
   <section className="flex w-full flex-col gap-4">
-    <RecentReportsLink />
     {seed?.textPreview(report.id) === "saved" ? (
       <MediaView
+        reportId={report.id}
         stored
         initialTextView
         timings={report.timings}
@@ -159,9 +151,9 @@ const StoredReportPage = ({ report }: { readonly report: StoredReport }) => (
 const MissingReportPage = () => (
   <Empty data-not-found="">
     <ReportEmptyHeader>
-      <EmptyTitle>Report not found</EmptyTitle>
+      <EmptyTitle>Nothing found</EmptyTitle>
       <EmptyDescription>
-        This report isn’t saved in this browser. Go back and paste the original media URL to analyze it again.
+        We couldn’t find this item in your history. Paste the original URL again to see its metadata.
       </EmptyDescription>
     </ReportEmptyHeader>
     <EmptyContent>
@@ -194,6 +186,7 @@ const AppItemRouteContent = ({
     return (
       <AnalysisResultPage
         key={analysisItem.id}
+        reportId={analysisItem.id}
         analysis={analysisItem.analysis}
         initialTextView={seed?.textPreview(analysisItem.id) === "live"}
       />
@@ -202,9 +195,8 @@ const AppItemRouteContent = ({
   if (analysisItem?.status === "analyzing") {
     return (
       <section className="flex w-full flex-col gap-4">
-        <RecentReportsLink />
         <div className="space-y-6">
-          <ReportHeader title={extractFilenameFromUrl(analysisItem.url) || analysisItem.url}>
+          <ReportHeader showBack title={extractFilenameFromUrl(analysisItem.url) || analysisItem.url}>
             <p className="w-full truncate text-sm text-muted-foreground" title={analysisItem.url}>
               {analysisItem.url}
             </p>
@@ -242,6 +234,6 @@ function AppItemPage() {
 }
 
 export const Route = createFileRoute("/app/item/$itemId")({
-  head: () => ({ meta: [{ title: "Media Report - MediaPeek" }] }),
+  head: () => ({ meta: [{ title: "Media details - MediaPeek" }] }),
   component: AppItemPage,
 })

@@ -9,7 +9,7 @@ export function ReportStorageError({ message }: { message: string }) {
   return (
     <Empty>
       <ReportEmptyHeader error>
-        <EmptyTitle>Couldn’t open reports saved in this browser</EmptyTitle>
+        <EmptyTitle>Couldn’t open your history</EmptyTitle>
         <EmptyDescription role="alert">{message}</EmptyDescription>
       </ReportEmptyHeader>
       <EmptyContent>

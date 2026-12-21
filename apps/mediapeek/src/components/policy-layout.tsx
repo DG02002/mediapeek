@@ -53,7 +53,7 @@ export function policy(
           <article className="mx-auto mt-12 w-full max-w-2xl space-y-10 text-base leading-7 [&_a]:underline [&_a]:underline-offset-4">
             {sections.map(([heading, ...paragraphs]) => (
               <section key={heading} className="space-y-4">
-                <h2 className="text-2xl font-medium tracking-tight md:text-3xl">{heading}</h2>
+                <h2 className="text-2xl font-medium md:text-3xl">{heading}</h2>
                 {paragraphs.map(paragraph)}
               </section>
             ))}

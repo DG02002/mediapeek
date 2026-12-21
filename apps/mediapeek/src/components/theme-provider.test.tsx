@@ -55,6 +55,17 @@ describe("exportMediaReportAsPng", () => {
     document.body.style.transition = ""
   })
 
+  it("does not download an incomplete PNG when a badge fails to load", async () => {
+    const element = document.createElement("div")
+    const badge = document.createElement("img")
+    badge.decode = vi.fn().mockRejectedValue(new Error("missing badge"))
+    element.append(badge)
+    await expect(
+      exportMediaReportAsPng({ element, filename: "movie.mp4", theme: "dark" }, { capturePng: capturePngMock })
+    ).rejects.toThrow("An image couldn’t load")
+    expect(capturePngMock).not.toHaveBeenCalled()
+  })
+
   it("exports both themes and restores the page theme after each capture", async () => {
     const element = document.createElement("div")
     document.body.append(element)

@@ -30,7 +30,7 @@ complete link can read the shared output.
 | **URL analysis**             | Analyze one public media URL at a time, with progress, retry, and cancellation on its report page.                           |
 | **On-device reports**        | Saves reports in your browser so you can reopen or delete them. Reports leave the device only when you export or share them. |
 | **Report comparison**        | Compares two saved reports as a git-style line diff of the JSON or Text output.                                              |
-| **Multiple output formats**  | Exports metadata as Object, JSON, Text, HTML, or XML for inspection, sharing, or reuse.                                      |
+| **Multiple output formats**  | Exports metadata as JSON or text for inspection, sharing, or reuse.                                                          |
 | **PNG export**               | Captures a report as a styled image in light or dark theme.                                                                  |
 | **Secure result sharing**    | Shares reports through end-to-end encrypted PrivateBin links.                                                                |
 | **Safer fetch pipeline**     | Blocks local and private network targets to reduce SSRF risk.                                                                |
@@ -121,7 +121,7 @@ Each argument replaces its corresponding fixture. Keep signed links private.
 6. Widescreen MP4
 7. Stereo 24-bit 96 kHz FLAC
 
-The generator runs the pinned MediaInfo parser for JSON, text, XML and HTML.
+The generator runs the pinned MediaInfo parser for JSON and text.
 It reads up to 16 MiB per sample, so later tracks may be incomplete. It
 replaces source titles and chapter labels. Review the output for identifying
 metadata before committing. Archive warnings and analysis failures are simulated.

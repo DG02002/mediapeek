@@ -42,7 +42,7 @@ it("keeps exactly the active item analyzing across all two-item transitions", ()
 })
 
 it("preserves finished outputs and ignores late responses in every completion and cancellation order", async () => {
-  const events = ["text", "xml", "html", "cancel"] as const
+  const events = ["text", "json", "cancel"] as const
   type Event = (typeof events)[number]
   const orders: Array<Array<Event>> = [[]]
   const fetchSpy = vi.spyOn(globalThis, "fetch")
@@ -53,12 +53,12 @@ it("preserves finished outputs and ignores late responses in every completion an
         continue
       }
       const session = createBrowserAnalysisSession({
-        initialAnalysis: { url: "https://example.org/media", outputs: { json: "{}" } },
+        initialAnalysis: { url: "https://example.org/media", outputs: {} },
       })
       const pending = new Map<Exclude<Event, "cancel">, () => Promise<void>>()
-      const expected: Record<string, string> = { json: "{}" }
+      const expected: Record<string, string> = {}
       let cancelled = false
-      for (const format of ["text", "xml", "html"] as const) {
+      for (const format of ["text", "json"] as const) {
         const response = Promise.withResolvers<Response>()
         fetchSpy.mockReturnValueOnce(response.promise)
         const output = session.output(format)

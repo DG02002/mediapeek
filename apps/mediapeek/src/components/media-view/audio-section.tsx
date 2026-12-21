@@ -14,7 +14,7 @@ export function AudioSection({
   return (
     <section>
       <SectionHeading title="Audio" />
-      <div data-track-list="" data-defer={audioTracks.length > 24 || undefined} className="flex flex-col gap-3">
+      <div data-defer={audioTracks.length > 24 || undefined} className="flex flex-col gap-3">
         {audioTracks.map((audio) => (
           <AudioTrackRow
             key={audio.key}

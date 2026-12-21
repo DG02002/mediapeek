@@ -42,6 +42,7 @@ export function StoredReportView({ report }: { report: StoredReport }) {
   useEffect(() => () => session.cancel(), [session])
   return (
     <MediaView
+      reportId={report.id}
       timings={report.timings}
       data={report.outputs}
       url={report.sourceUrl}

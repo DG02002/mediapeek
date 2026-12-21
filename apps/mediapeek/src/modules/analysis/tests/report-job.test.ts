@@ -118,18 +118,18 @@ it("persists lazy formats without dropping an empty text result or another outpu
     sourceUrl: url,
     filename: "video",
     analyzedAt: new Date().toISOString(),
-    outputs: { json: "{}" },
+    outputs: {},
   })
   const fetchSpy = vi
     .spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ success: true, requestId: "text", results: { text: "" } }))
-    .mockResolvedValueOnce(Response.json({ success: true, requestId: "xml", results: { xml: "<test/>" } }))
+    .mockResolvedValueOnce(Response.json({ success: true, requestId: "json", results: { json: "{}" } }))
   try {
     const session = createStoredSession(report)
-    await Promise.all([session.output("text"), session.output("xml")])
+    await Promise.all([session.output("text"), session.output("json")])
     await store.list()
     const [saved] = store.getSnapshot().reports
-    expect(saved.outputs).toEqual({ json: "{}", text: "", xml: "<test/>" })
+    expect(saved.outputs).toEqual({ json: "{}", text: "" })
     expect(await createStoredSession(saved).output("text")).toBe("")
     expect(fetchSpy).toHaveBeenCalledTimes(2)
   } finally {
@@ -158,4 +158,37 @@ it("exchanges progress and mutation notices without broadcasting report contents
     close()
     peer.close()
   }
+})
+
+it("keeps the previous entry until a refresh succeeds and retains empty formats", async () => {
+  enableLocks()
+  await runReportJob(job(async () => result, "new"))
+  const before = store.getSnapshot().reports
+  await runReportJob(
+    job(async () => {
+      throw new Error("Network unavailable")
+    }, "refresh")
+  )
+  expect(store.getSnapshot().reports).toEqual(before)
+  const controller = new AbortController()
+  const outputs = {
+    json: JSON.stringify({ media: { track: [{ "@type": "General", Format: "Matroska", CompleteName: "new.mkv" }] } }),
+    text: "",
+  }
+  await runReportJob({
+    ...job(async () => {
+      controller.abort()
+      return { url, outputs }
+    }, "refresh"),
+    signal: controller.signal,
+  })
+  expect(store.getSnapshot().reports).toEqual(before)
+  await runReportJob(
+    job(async () => {
+      expect(store.getSnapshot().reports).toEqual(before)
+      return { url, outputs }
+    }, "refresh")
+  )
+  await store.list()
+  expect(store.getSnapshot().reports).toMatchObject([{ id, status: "done", filename: "new.mkv", outputs }])
 })

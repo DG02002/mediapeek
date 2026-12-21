@@ -78,18 +78,13 @@ async function capture(url: string) {
       }
       return value
     }
-    async function output(format: "object" | "Text" | "XML" | "HTML") {
+    async function output(format: "object" | "Text") {
       parser.options.format = format
-      parser.options.full = format === "Text" || format === "object"
+      parser.options.full = true
       const result: unknown = await parser.analyzeData(() => size, read)
       return format === "object" ? JSON.stringify(result, null, 2) : parser.inform()
     }
-    return {
-      json: await output("object"),
-      text: await output("Text"),
-      xml: await output("XML"),
-      html: await output("HTML"),
-    }
+    return { json: await output("object"), text: await output("Text") }
   } finally {
     parser.close()
   }
@@ -166,8 +161,6 @@ function sanitize(raw: Awaited<ReturnType<typeof capture>>, name: string, filena
     }
   }
   const textLabel = labels()
-  const xmlLabel = labels()
-  const htmlLabel = labels()
   tracks[0].CompleteName = filename
   if (name === "archive") {
     Object.assign(tracks[0], {
@@ -183,18 +176,10 @@ function sanitize(raw: Awaited<ReturnType<typeof capture>>, name: string, filena
       (_, label: string, pad: string) => label + pad + textLabel(label)
     )
     .replace(/^General\n/, "General\n" + "Complete name".padEnd(41) + " : " + filename + "\n")
-  const xml = raw.xml.replaceAll(
-    /<(Title|Movie|_\d+_\d+_\d+_\d+)>[\s\S]*?<\/\1>/g,
-    (_, key: string) => "<" + key + ">" + xmlLabel(key) + "</" + key + ">"
-  )
-  const html = raw.html.replaceAll(
-    /(<td class="Prefix">(Title|Movie name|\d+:\d+:\d+\.\d+) :<\/td>\s*<td>)[\s\S]*?<\/td>/g,
-    (_, prefix: string, label: string) => prefix + htmlLabel(label) + "</td>"
-  )
-  if (!text.startsWith("General") || !xml.startsWith("<?xml") || !html.startsWith("<!DOCTYPE html>")) {
+  if (!text.startsWith("General")) {
     throw Error("Unexpected output format")
   }
-  const result = { json: JSON.stringify(data, null, 2), text, xml, html }
+  const result = { json: JSON.stringify(data, null, 2), text }
   if (original.some((value: string) => Object.values(result).some((output) => output.includes(value)))) {
     throw Error("Source title still present")
   }

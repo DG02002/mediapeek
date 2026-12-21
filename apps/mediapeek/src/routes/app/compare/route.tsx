@@ -21,11 +21,11 @@ function AppComparePage() {
     return (
       <Empty data-not-found={itemIds.length ? "" : undefined}>
         <ReportEmptyHeader>
-          <EmptyTitle>{itemIds.length ? "Report not found" : "Choose a report to compare"}</EmptyTitle>
+          <EmptyTitle>{itemIds.length ? "Nothing found" : "Choose a file to compare"}</EmptyTitle>
           <EmptyDescription>
             {itemIds.length
-              ? "This report isn’t available in this browser. Go back and analyze the original media URL, then select Compare from the report menu."
-              : "Select Compare from a saved report’s menu to start a comparison."}
+              ? "This item isn’t in your history. Paste the original URL again, then choose Compare from its menu in Recent."
+              : "In Recent, open the menu next to a file and choose Compare."}
           </EmptyDescription>
         </ReportEmptyHeader>
         <EmptyContent>
@@ -47,6 +47,6 @@ export const Route = createFileRoute("/app/compare")({
     }
     return parsed
   },
-  head: () => ({ meta: [{ title: "Compare Media Reports - MediaPeek" }] }),
+  head: () => ({ meta: [{ title: "Compare - MediaPeek" }] }),
   component: AppComparePage,
 })

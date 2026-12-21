@@ -34,7 +34,7 @@ const steps = [
     color: "analysis-seek",
     detail: "MediaInfo requested another part of the file to check the track details.",
   },
-  { id: "report", label: "Prepare report", color: "analysis-report", detail: "Collect the results for the report." },
+  { id: "report", label: "Prepare metadata", color: "analysis-report", detail: "Organize the file and track details." },
 ] as const
 
 function duration(ms: number) {
@@ -91,7 +91,7 @@ export function AnalysisProgressPanel({
             {active.label}
           </span>
         )}
-        {total > 0 && <span className="tabular-nums text-muted-foreground">{duration(total)}</span>}
+        {total > 0 && <span className="text-muted-foreground">{duration(total)}</span>}
       </SectionHeading>
       {total > 0 ? (
         <div
@@ -162,7 +162,7 @@ function Segment({
         >
           <span
             className={cn(
-              "flex h-full w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap text-xs tabular-nums",
+              "flex h-full w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap text-xs",
               state === "failed" ? "analysis-error" : state === "warning" ? "analysis-warning" : step.color,
               active && "analysis-running"
             )}

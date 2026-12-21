@@ -29,7 +29,7 @@ export function AnalysisWarningBanner({ warnings }: { warnings?: ReadonlyArray<A
     <Alert variant="warning">
       <Icon icon={Alert02Icon} />
       <AlertTitle>
-        {limited || archive ? "Partial report" : unknown ? "File size unavailable" : "Some formats are unavailable"}
+        {limited || archive ? "Partial metadata" : unknown ? "File size unavailable" : "Some formats are unavailable"}
       </AlertTitle>
       <AlertDescription>
         {summary && <p>{summary}</p>}

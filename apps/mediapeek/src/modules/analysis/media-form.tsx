@@ -1,27 +1,60 @@
-import { ArrowRight02Icon, ClipboardIcon } from "@hugeicons/core-free-icons"
+import { AiContentGenerator01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons"
 import { useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useId, useState } from "react"
 import type { ClipboardEvent, SyntheticEvent } from "react"
 
 import { ErrorAlert } from "~/components/error-alert"
 import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group"
+import { normalizeUrl } from "~/modules/analysis/analysis-store"
 import { ClipboardPermissionDialog } from "~/modules/analysis/clipboard-permission-dialog"
 import { useAnalysis } from "~/modules/analysis/use-analysis"
 import { useClipboardUrl } from "~/modules/analysis/use-clipboard-url"
+import type { StoredReportsSnapshot } from "~/modules/reports/report-storage"
 
 const getFormString = (formData: FormData, name: string) => {
   const value = formData.get(name)
   return typeof value === "string" ? value : null
 }
 
-export function MediaForm() {
+function ClipboardIcon() {
+  const gradientId = useId()
+  return (
+    <span className="clipboard-icon shimmer-color-blue-500/60" style={{ "--clipboard-stroke": `url(#${gradientId})` }}>
+      <svg aria-hidden="true" className="absolute size-0">
+        <defs>
+          <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="-24" x2="48">
+            <stop offset="35%" stopColor="currentColor" />
+            <stop offset="50%" stopColor="var(--shimmer-color)" />
+            <stop offset="65%" stopColor="currentColor" />
+            <animateTransform
+              attributeName="gradientTransform"
+              type="translate"
+              from="-24 0"
+              to="24 0"
+              dur="3s"
+              repeatCount="indefinite"
+            />
+          </linearGradient>
+        </defs>
+      </svg>
+      <Icon icon={AiContentGenerator01Icon} className="size-6" />
+    </span>
+  )
+}
+
+export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
   const navigate = useNavigate()
-  const { analysisStore, requestTurnstileToken: requestAnalysisToken } = useAnalysis()
+  const { snapshot, analysisStore, requestTurnstileToken: requestAnalysisToken } = useAnalysis()
   const [formError, setFormError] = useState<string | null>(null)
   const [inputValue, setInputValue] = useState("")
-  const [isClipboardDialogOpen, setIsClipboardDialogOpen] = useState(false)
+  const [isClipboardDialogOpen, setIsClipboardDialogOpen] = useState(() => {
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && typeof window !== "undefined") {
+      return new URLSearchParams(window.location.search).get("demo") === "clipboard-dialog"
+    }
+    return false
+  })
   const {
     clipboardUrl,
     clipboardPermission,
@@ -30,6 +63,13 @@ export function MediaForm() {
     isClipboardApiSupported,
     requestClipboardAccess,
   } = useClipboardUrl(undefined)
+  const hasInput = Boolean(inputValue.trim())
+  const candidate = clipboardUrl && normalizeUrl(clipboardUrl)
+  const showSuggestion =
+    candidate &&
+    !history.isLoading &&
+    !snapshot.items.some((item) => normalizeUrl(item.url) === candidate) &&
+    !history.reports.some((report) => normalizeUrl(report.sourceUrl) === candidate)
   const startAnalysis = (url: string, turnstileToken?: string) => {
     const outcome = analysisStore.add(url, turnstileToken, requestAnalysisToken)
     if (outcome.kind !== "error") {
@@ -63,20 +103,31 @@ export function MediaForm() {
     setFormError("Analyze one URL at a time.")
   }
   return (
-    <form onSubmit={onSubmit} className="flex w-full flex-col gap-4" noValidate>
-      {clipboardUrl && (
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={() => {
-            const url = clipboardUrl
-            ignoreClipboard()
-            submitUrl(url)
-          }}
-        >
-          <span className="min-w-0 truncate">{clipboardUrl}</span>
-        </Button>
-      )}
+    <form
+      onSubmit={onSubmit}
+      className="media-url-form flex w-full flex-col gap-1 [&_input]:h-12.5 [&_input]:text-base [&_input]:placeholder:text-base sm:[&_input]:h-11.5"
+      noValidate
+    >
+      <div className="clipboard-suggestion-row flex h-7 min-w-0 flex-col sm:h-6">
+        {clipboardUrl && showSuggestion && (
+          <Button
+            variant="ghost"
+            size="xs"
+            className="min-w-0 justify-start"
+            aria-label={`Analyze ${clipboardUrl}`}
+            type="button"
+            onClick={() => {
+              const url = clipboardUrl
+              ignoreClipboard()
+              submitUrl(url)
+            }}
+          >
+            <span className="shimmer shimmer-color-blue-500/60 min-w-0 truncate text-base font-normal">
+              {clipboardUrl}
+            </span>
+          </Button>
+        )}
+      </div>
       {formError && (
         <ErrorAlert id="media-url-error" title="Analysis could not start">
           {formError}
@@ -115,20 +166,20 @@ export function MediaForm() {
               title="Enable clipboard suggestions"
               aria-label="Enable clipboard suggestions"
               variant="ghost"
-              size="icon-xs"
+              size="icon-xl"
             >
-              <Icon icon={ClipboardIcon} />
+              <ClipboardIcon />
             </Button>
           )}
           <Button
             type="submit"
-            size="icon-xs"
-            variant="default"
-            disabled={!inputValue.trim()}
+            size="icon-xl"
+            variant={hasInput ? "default" : "ghost"}
+            disabled={!hasInput}
             title="Analyze URL"
             aria-label="Analyze URL"
           >
-            <Icon icon={ArrowRight02Icon} />
+            <Icon icon={ArrowRight02Icon} className="size-6" />
           </Button>
         </InputGroupAddon>
       </InputGroup>

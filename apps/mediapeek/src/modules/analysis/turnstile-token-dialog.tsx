@@ -1,6 +1,14 @@
 import { TurnstileWidget } from "~/components/turnstile-widget"
+import {
+  AlertDialog,
+  AlertDialogPopup,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogClose,
+  AlertDialogFooter,
+} from "~/components/ui/alert-dialog"
 import { Button } from "~/components/ui/button"
-import { Dialog, DialogPopup, DialogHeader, DialogTitle, DialogDescription, DialogPanel } from "~/components/ui/dialog"
 import type { TurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
 
 interface TurnstileTokenDialogProps {
@@ -29,7 +37,7 @@ export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerifi
   return (
     <>
       <input type="hidden" name="cf-turnstile-response" ref={inputRef} />
-      <Dialog
+      <AlertDialog
         open={isOpen}
         onOpenChange={(open) => {
           setIsOpen(open)
@@ -39,12 +47,12 @@ export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerifi
           }
         }}
       >
-        <DialogPopup>
-          <DialogHeader>
-            <DialogTitle>Verify Before Analysis</DialogTitle>
-            <DialogDescription>Analysis is waiting for the security check.</DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Verify Before Analysis</AlertDialogTitle>
+            <AlertDialogDescription>Analysis is waiting for the security check.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="min-h-0 overflow-auto px-6 pb-6">
             {import.meta.env.DEV &&
             import.meta.env.VITE_DEV_SEED === "1" &&
             verification.siteKey === "seed-challenge" ? (
@@ -66,9 +74,12 @@ export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerifi
                 }}
               />
             )}
-          </DialogPanel>
-        </DialogPopup>
-      </Dialog>
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button type="button" variant="ghost" />}>Cancel</AlertDialogClose>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
     </>
   )
 }

@@ -25,6 +25,142 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@utility shimmer {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    background-image: linear-gradient(
+      90deg,
+      currentColor 35%,
+      var(--shimmer-color, currentColor) 50%,
+      currentColor 65%
+    );
+    background-size: 300% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+}
+
+@utility shimmer-color-* {
+  --shimmer-color: --alpha(--value(--color-*, [color]) / --modifier(integer)%);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .clipboard-icon path {
+    stroke: var(--clipboard-stroke, currentColor);
+  }
+}
+
+.media-url-form [data-slot="input-group"] {
+  & button {
+    border-radius: var(--radius-sm);
+  }
+
+  &:has(input:focus) button[type="submit"] {
+    &,
+    & svg {
+      opacity: 1;
+    }
+  }
+
+  &:has(input:focus:not([aria-invalid="true"])) {
+    @apply border-input ring-2 ring-info;
+  }
+
+  & button::before {
+    border-radius: calc(var(--radius-sm) - 1px);
+  }
+
+  & input {
+    border-radius: var(--radius-lg);
+  }
+}
+
+.media-url-form [data-slot="input-group"] input,
+.clipboard-suggestion-row button {
+  padding-inline-start: calc(var(--spacing) * 4);
+}
+
+.export-preview {
+  height: 50dvh;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clipboard-pointer {
+    animation: clipboard-pointer 5.7s ease-in-out infinite;
+  }
+  .clipboard-field {
+    animation: clipboard-focus 5.7s ease-in-out infinite;
+  }
+  .clipboard-field .clipboard-arrow {
+    animation: clipboard-arrow 5.7s ease-in-out infinite;
+  }
+  .clipboard-suggestion {
+    animation: clipboard-reveal 5.7s ease-in-out infinite;
+  }
+}
+
+@keyframes clipboard-pointer {
+  0%,
+  12% {
+    transform: translate(6rem, 2rem);
+    opacity: 0;
+  }
+  32%,
+  50% {
+    transform: translate(0);
+    opacity: 1;
+  }
+  34% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+  68%,
+  100% {
+    transform: translateY(-3rem);
+    opacity: 0;
+  }
+}
+
+@keyframes clipboard-arrow {
+  38%,
+  92% {
+    opacity: 1;
+  }
+}
+
+@keyframes clipboard-focus {
+  0%,
+  32%,
+  100% {
+    border-color: var(--input);
+  }
+  38%,
+  92% {
+    box-shadow: 0 0 0 2px var(--info);
+  }
+}
+
+@keyframes clipboard-reveal {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+  66%,
+  92% {
+    opacity: 1;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Inter Variable", sans-serif;
@@ -157,7 +293,7 @@
 .light {
   --accent: --alpha(var(--color-black) / 4%);
   --accent-foreground: var(--color-neutral-800);
-  --background: var(--color-white);
+  --background: hsl(0 0% 100%);
   --border: --alpha(var(--color-black) / 8%);
   --card: var(--color-white);
   --card-foreground: var(--color-neutral-800);
@@ -258,7 +394,7 @@
     overscroll-behavior-y: none;
   }
   body {
-    @apply font-sans bg-background text-foreground;
+    @apply font-sans bg-background text-foreground antialiased;
   }
   html {
     @apply font-sans;
@@ -291,18 +427,6 @@ diffs-container {
 }
 @utility fine-stroke {
   stroke-width: 0.058;
-}
-
-.interactive-tracks [data-track-list] {
-  @apply -mx-8;
-}
-
-.interactive-tracks [data-track-list] > * {
-  @apply px-2;
-}
-
-.interactive-tracks [data-track-list] > [data-unnumbered] {
-  @apply ps-8;
 }
 
 .interactive-tracks [data-defer] > * {
@@ -364,4 +488,9 @@ diffs-container {
   .analysis-duration {
     display: none;
   }
+}
+
+@utility brand-icon {
+  width: 1em;
+  height: 1em;
 }

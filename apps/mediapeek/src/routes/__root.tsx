@@ -25,11 +25,11 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
   )
   const returnHome = path === "/app" || path === "/app/"
   const page = path.startsWith("/app/item/")
-    ? "the media report"
+    ? "the file details"
     : path === "/app/compare"
-      ? "the report comparison"
+      ? "the comparison"
       : returnHome
-        ? "recent reports"
+        ? "your history"
         : path === "/"
           ? "the home page"
           : "the requested page"
@@ -52,8 +52,8 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
                 ? "Part of MediaPeek didn’t load. Reload to try again."
                 : failed
                   ? returnHome
-                    ? "Return home and open the app again. Keep your browser’s site data to preserve saved reports."
-                    : "Open MediaPeek to choose a saved report or analyze a media URL."
+                    ? "Return home and open the app again. Clearing site data will erase your history."
+                    : "Open MediaPeek to revisit a recent file or analyze a media URL."
                   : "Check the address or open MediaPeek to analyze a media URL."}
             </EmptyDescription>
           </EmptyHeader>

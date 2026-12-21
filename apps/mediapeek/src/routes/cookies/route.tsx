@@ -10,8 +10,8 @@ export const Route = createFileRoute("/cookies")(
     [
       [
         "What MediaPeek stores",
-        "MediaPeek stores your display preference under `theme` in local storage. If your browser blocks storage, your choice lasts until you reload the page.",
-        "Saved Media Reports stay in IndexedDB on this device. The app does not set cookies for your theme or verification.",
+        "MediaPeek stores your theme and default MediaInfo view under `theme` and `mediaView` in local storage. If your browser blocks storage, your choices last until you reload the page.",
+        "Your history stays in IndexedDB on this device. The app does not set cookies for your theme or verification.",
       ],
       [
         "Turnstile and provider-managed storage",
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/cookies")(
       ],
       [
         "Browser controls and other storage",
-        "You can manage cookies and storage in your browser. Clearing site data removes saved reports and resets your theme. Read the [Privacy Policy](/privacy) for details on saving and sharing reports.",
+        "You can manage cookies and storage in your browser. Clearing site data removes your history and resets your display preferences. Read the [Privacy Policy](/privacy) for details on saving and sharing metadata.",
       ],
       [
         "Review before publication",

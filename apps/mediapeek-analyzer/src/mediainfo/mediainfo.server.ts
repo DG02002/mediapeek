@@ -224,7 +224,7 @@ export async function analyzeMediaBuffer({
           })
         } else {
           const value = parser.inform()
-          state.results[key] = key === "text" ? insertTextFilename(value, state.displayFilename) : value
+          state.results.text = insertTextFilename(value, state.displayFilename)
         }
       } catch (error) {
         signal.throwIfAborted()

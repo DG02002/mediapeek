@@ -188,9 +188,7 @@ const items: Array<AnalysisItem> = [
   done(
     sampleIds.stream,
     source("Feature.Stream.mp4"),
-    scenario === "loading-text" || scenario === "text-error"
-      ? { json: streaming.json, xml: streaming.xml, html: streaming.html }
-      : streaming
+    scenario === "loading-text" || scenario === "text-error" ? { json: streaming.json } : streaming
   ),
   done(sampleIds.warnings, source("Collection.tar"), archive, warnings),
   { id: sampleIds.progress, url: active, status: "analyzing" },

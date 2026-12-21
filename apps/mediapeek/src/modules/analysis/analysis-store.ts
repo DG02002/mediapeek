@@ -34,7 +34,8 @@ export interface AnalysisStore {
     itemId: string,
     turnstileToken?: string,
     requestTurnstileToken?: () => Promise<string | null>,
-    storedUrl?: string
+    storedUrl?: string,
+    mode?: "retry" | "refresh"
   ): AnalysisStoreResult
   recover(id: string, url: string, challenge: Parameters<AnalysisSession["analyze"]>[2]): Promise<void>
   remove(itemId: string): boolean
@@ -42,7 +43,7 @@ export interface AnalysisStore {
   dispose(): void
 }
 
-const normalizeUrl = (value: string): string | undefined => {
+export const normalizeUrl = (value: string): string | undefined => {
   try {
     const parsed = new URL(value)
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined
@@ -164,13 +165,13 @@ export function createAnalysisStore(
       if (snapshot.activeItemId === id) void run(id, url, token)
       return { kind: "started", itemId: id, url }
     },
-    retry(id, token, challenge, storedUrl) {
+    retry(id, token, challenge, storedUrl, mode = "retry") {
       if (snapshot.activeItemId) return busy
       const item = snapshot.items.find((entry) => entry.id === id)
       if (!item && storedUrl && normalizeUrl(storedUrl)) {
         requestChallenge = challenge
         dispatch({ type: "add", item: { id, url: storedUrl, status: "analyzing" } })
-        void run(id, storedUrl, token, "retry")
+        void run(id, storedUrl, token, mode)
         return { kind: "started", itemId: id, url: storedUrl }
       }
       if (item?.status !== "error") return { kind: "error", message: "This analysis cannot be retried." }

@@ -1,5 +1,5 @@
-import { Settings01Icon } from "@hugeicons/core-free-icons"
-import { useState } from "react"
+import { Delete02Icon, Settings01Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons"
+import { useId, useState } from "react"
 
 import { toast } from "~/components/notifications"
 import { useTheme } from "~/components/theme-provider"
@@ -16,8 +16,10 @@ import {
 import { Button } from "~/components/ui/button"
 import { Dialog, DialogTrigger, DialogPopup, DialogHeader, DialogTitle, DialogPanel } from "~/components/ui/dialog"
 import { Icon } from "~/components/ui/icon"
-import { Select, SelectTrigger, SelectValue, SelectPopup, SelectItem } from "~/components/ui/select"
+import { Select, SelectPrimitive, SelectValue, SelectPopup, SelectItem } from "~/components/ui/select"
 import { clearStoredReports } from "~/modules/reports/report-storage"
+
+import { mediaViews, setDefaultMediaView, useDefaultMediaView } from "./media-view-preference"
 
 const themes = [
   { value: "system", label: "System" },
@@ -25,7 +27,48 @@ const themes = [
   { value: "dark", label: "Dark" },
 ] as const
 
+function PreferenceSelect<T extends string>({
+  label,
+  items,
+  selected,
+  onSelect,
+}: {
+  label: string
+  items: ReadonlyArray<{ value: T; label: string }>
+  selected: T
+  onSelect: (value: T) => void
+}) {
+  const id = useId()
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h3 id={id} className="font-medium">
+        {label}
+      </h3>
+      <Select
+        items={items}
+        value={selected}
+        onValueChange={(value) => {
+          if (value) onSelect(value)
+        }}
+      >
+        <SelectPrimitive.Trigger aria-labelledby={id} render={<Button variant="ghost" type="button" />}>
+          <SelectValue />
+          <Icon icon={UnfoldMoreIcon} />
+        </SelectPrimitive.Trigger>
+        <SelectPopup>
+          {items.map(({ value, label }) => (
+            <SelectItem key={value} value={value} className="in-data-[side=none]:min-w-0">
+              {label}
+            </SelectItem>
+          ))}
+        </SelectPopup>
+      </Select>
+    </div>
+  )
+}
+
 export function SettingsDialog() {
+  const defaultView = useDefaultMediaView()
   const { theme, setTheme } = useTheme()
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -34,68 +77,62 @@ export function SettingsDialog() {
     try {
       await clearStoredReports()
       setConfirm(false)
-      toast.success("All saved reports deleted.")
+      toast.success("History cleared.")
     } catch {
-      toast.error("Could not delete saved reports. Try again.")
+      toast.error("Could not clear history. Try again.")
     } finally {
       setBusy(false)
     }
   }
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="ghost" size="icon" aria-label="Settings" />}>
-        <Icon icon={Settings01Icon} />
+      <DialogTrigger render={<Button type="button" variant="ghost" size="icon-xl" aria-label="Settings" />}>
+        <Icon icon={Settings01Icon} className="size-6" />
       </DialogTrigger>
-      <DialogPopup>
+      <DialogPopup className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4 text-sm">
-            <div className="flex items-center justify-between gap-4">
-              <span>Theme</span>
-              <div>
-                <Select
-                  items={themes}
-                  value={theme}
-                  onValueChange={(value) => {
-                    if (value) setTheme(value)
-                  }}
-                >
-                  <SelectTrigger aria-label="Theme">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {themes.map(({ value, label }) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
+          <div className="flex flex-col gap-5 text-sm">
+            <PreferenceSelect label="Theme" items={themes} selected={theme} onSelect={setTheme} />
+            <PreferenceSelect
+              label="Default MediaInfo view"
+              items={mediaViews}
+              selected={defaultView}
+              onSelect={setDefaultMediaView}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+              <div className="flex flex-col gap-1">
+                <h3 className="font-medium">History</h3>
+                <p className="text-muted-foreground">Stored only in this browser.</p>
               </div>
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t pt-4">
-              <span>Saved reports</span>
               <AlertDialog
                 open={confirm}
                 onOpenChange={(open) => {
                   if (!busy) setConfirm(open)
                 }}
               >
-                <AlertDialogTrigger render={<Button variant="outline" />}>Delete all reports</AlertDialogTrigger>
+                <AlertDialogTrigger render={<Button type="button" variant="ghost" />}>
+                  <span className="text-destructive-foreground inline-flex items-center gap-2">
+                    <Icon icon={Delete02Icon} />
+                    Clear history
+                  </span>
+                </AlertDialogTrigger>
                 <AlertDialogPopup>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Delete all saved reports?</AlertDialogTitle>
+                    <AlertDialogTitle>Clear history?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This stops active analyses and permanently removes all reports and errors from this browser. Your
-                      theme will stay unchanged.
+                      This will stop active analyses and permanently delete all saved URLs, metadata, and errors from
+                      this browser. You can’t undo this.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogClose render={<Button variant="ghost" disabled={busy} />}>Cancel</AlertDialogClose>
-                    <Button variant="destructive" loading={busy} onClick={() => void clear()}>
-                      Delete all
+                    <AlertDialogClose render={<Button type="button" variant="ghost" disabled={busy} />}>
+                      Cancel
+                    </AlertDialogClose>
+                    <Button type="button" variant="destructive" loading={busy} onClick={() => void clear()}>
+                      Clear history
                     </Button>
                   </AlertDialogFooter>
                 </AlertDialogPopup>

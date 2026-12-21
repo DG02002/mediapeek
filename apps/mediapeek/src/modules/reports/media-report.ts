@@ -165,7 +165,10 @@ const createFileReport = (general: MediaTrackJSON | undefined, sourceUrl: string
   const archiveStatus = text(general, "Archive_Sizing_Status")
   const fileBase = {
     displayName: displayName(text(general, "CompleteName", "File_Name"), sourceUrl),
-    duration: text(general, "Duration_String", "Duration/String", "Duration"),
+    duration: text(general, "Duration_String", "Duration/String", "Duration")?.replaceAll(
+      /(\d)\s+(h|min|s|ms)\b/g,
+      "$1$2"
+    ),
     size: text(general, "FileSize_String", "FileSize/String", "FileSize"),
   }
   if (!archiveName) return fileBase

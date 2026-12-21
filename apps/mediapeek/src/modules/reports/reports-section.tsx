@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
 import { toast } from "~/components/notifications"
@@ -13,31 +13,23 @@ import {
   AlertDialogFooter,
   AlertDialogClose,
 } from "~/components/ui/alert-dialog"
-import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
-import { Spinner } from "~/components/ui/spinner"
+import { MenuItem } from "~/components/ui/menu"
 import { seed } from "~/dev/runtime"
 import type { AnalysisItem } from "~/modules/analysis/analysis-store"
 import { useAnalysis } from "~/modules/analysis/use-analysis"
 import { reportStorageStore } from "~/modules/reports/report-storage"
-import type { StoredReport } from "~/modules/reports/report-storage"
+import type { StoredReport, StoredReportsSnapshot } from "~/modules/reports/report-storage"
 
+import { groupHistory } from "./history-groups"
 import { RecentRow, ReportRow } from "./report-row"
 import { ReportStorageError } from "./report-storage-error"
-import { useStoredReports } from "./use-stored-reports"
 
-const analysisItemStatus: Record<AnalysisItem["status"], string> = {
-  analyzing: "Analyzing",
-  done: "Analysis complete",
-  error: "Analysis failed",
-}
-
-export function ReportsSection() {
+export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredReportsSnapshot }) {
   const navigate = useNavigate()
-  const reportsSnapshot = useStoredReports({ recover: true })
-
   const { snapshot, analysisStore, requestTurnstileToken, cancel, remoteProgress } = useAnalysis()
+  const history = new Map(reportsSnapshot.reports.map((row) => [row.id, row]))
   const recentItems = snapshot.items.filter((item) => !seed?.isPreviewItem(item.id))
   const activeIds = new Set(recentItems.map((item) => item.id))
   const saved = reportsSnapshot.reports.filter((report) => !activeIds.has(report.id))
@@ -53,7 +45,21 @@ export function ReportsSection() {
         progress: remoteProgress.get(report.id),
       })),
   ]
-  const hasItems = reports.length > 0 || items.length > 0
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const midnight = new Date()
+    midnight.setHours(24, 0, 0, 0)
+    const timer = window.setTimeout(() => setNow(new Date()), midnight.getTime() - Date.now())
+    return () => window.clearTimeout(timer)
+  }, [now])
+  const groups = groupHistory(
+    [
+      ...items.map((item) => ({ item, analyzedAt: history.get(item.id)?.analyzedAt })),
+      ...reports.map((report) => ({ report, analyzedAt: report.analyzedAt })),
+    ],
+    now
+  )
+  const hasItems = groups.size > 0
   const [deleteTarget, setDeleteTarget] = useState<StoredReport | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -66,17 +72,13 @@ export function ReportsSection() {
       setDeleteTarget(null)
       setMessage(`Deleted ${report.filename}.`)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to delete the report.")
+      toast.error(error instanceof Error ? error.message : "Couldn’t delete this item.")
     } finally {
       setIsDeleting(false)
     }
   }
   return (
-    <section
-      aria-labelledby={hasItems ? "recent-title" : undefined}
-      aria-label={!hasItems ? "Recent reports" : undefined}
-    >
-      {hasItems && <SectionHeading id="recent-title" title="Recent" />}
+    <section aria-label="Recent">
       {message && <p role="status">{message}</p>}
       {reportsSnapshot.error ? (
         <ReportStorageError message={reportsSnapshot.error} />
@@ -85,76 +87,87 @@ export function ReportsSection() {
         !reportsSnapshot.isLoading && (
           <Empty>
             <ReportEmptyHeader>
-              <EmptyTitle>No saved reports yet</EmptyTitle>
+              <EmptyTitle>Nothing here yet</EmptyTitle>
               <EmptyDescription>
-                Paste a media URL above. Results and errors are saved automatically in this browser.
+                Paste a media URL above to get started. Your history stays in this browser.
               </EmptyDescription>
             </ReportEmptyHeader>
           </Empty>
         )
       )}
       {hasItems && (
-        <ol className="flex flex-col divide-y divide-border [&>li:first-child]:pt-0">
-          {items.map((item) => {
-            const active = item.status === "analyzing"
-            return (
-              <RecentRow
-                key={item.id}
-                id={item.id}
-                title={item.url}
-                detail={
-                  <span className="flex items-center gap-2">
-                    <Badge variant={({ analyzing: "info", done: "success", error: "error" } as const)[item.status]}>
-                      {item.status === "analyzing" && <Spinner />}
-                      {analysisItemStatus[item.status]}
-                    </Badge>
-                    <span className="truncate">{item.message ?? item.progress?.title}</span>
-                  </span>
-                }
-              >
-                {item.status === "error" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const result = analysisStore.retry(item.id, undefined, requestTurnstileToken)
-                      if (result.kind === "error") toast.error(result.message)
-                    }}
-                  >
-                    Retry
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    if (active) {
-                      cancel(item.id)
-                      toast.info("Analysis cancelled")
-                    } else analysisStore.remove(item.id)
-                  }}
-                >
-                  {active ? "Cancel" : "Remove"}
-                </Button>
-              </RecentRow>
-            )
-          })}
-          {reports.map((report) => (
-            <ReportRow
-              key={report.id}
-              report={report}
-              onRetry={() => {
-                const result = analysisStore.retry(report.id, undefined, requestTurnstileToken, report.sourceUrl)
-                if (result.kind === "error") toast.error(result.message)
-                else void navigate({ to: "/app/item/$itemId", params: { itemId: report.id } })
-              }}
-              onCompare={() => {
-                void navigate({ to: "/app/compare", search: { item: [report.id] } })
-              }}
-              onDelete={() => setDeleteTarget(report)}
-            />
+        <div className="flex flex-col gap-8">
+          {Array.from(groups, ([label, rows]) => (
+            <section key={label} aria-label={label}>
+              <SectionHeading title={label} className="pb-2" />
+              <ul className="divide-y divide-border/50">
+                {rows.map((row) => {
+                  if ("report" in row) {
+                    const { report } = row
+                    return (
+                      <ReportRow
+                        key={report.id}
+                        report={report}
+                        onRerun={() => {
+                          const result = analysisStore.retry(
+                            report.id,
+                            undefined,
+                            requestTurnstileToken,
+                            report.sourceUrl,
+                            report.status === "done" ? "refresh" : "retry"
+                          )
+                          if (result.kind === "error") toast.error(result.message)
+                          else if (report.status !== "done") {
+                            void navigate({ to: "/app/item/$itemId", params: { itemId: report.id } })
+                          }
+                        }}
+                        onCompare={() => {
+                          void navigate({ to: "/app/compare", search: { item: [report.id] } })
+                        }}
+                        onDelete={() => setDeleteTarget(report)}
+                      />
+                    )
+                  }
+                  const { item } = row
+                  const savedItem = history.get(item.id)
+                  const active = item.status === "analyzing"
+                  return (
+                    <RecentRow
+                      key={item.id}
+                      id={item.id}
+                      title={savedItem?.filename}
+                      sourceUrl={item.url}
+                      outputs={item.analysis?.outputs}
+                      status={item.status}
+                      progress={active ? item.progress?.title : undefined}
+                    >
+                      {item.status === "error" && (
+                        <MenuItem
+                          onClick={() => {
+                            const result = analysisStore.retry(item.id, undefined, requestTurnstileToken)
+                            if (result.kind === "error") toast.error(result.message)
+                          }}
+                        >
+                          Retry
+                        </MenuItem>
+                      )}
+                      <MenuItem
+                        onClick={() => {
+                          if (active) {
+                            cancel(item.id)
+                            toast.info("Analysis cancelled")
+                          } else analysisStore.remove(item.id)
+                        }}
+                      >
+                        {active ? "Cancel" : "Remove"}
+                      </MenuItem>
+                    </RecentRow>
+                  )
+                })}
+              </ul>
+            </section>
           ))}
-        </ol>
+        </div>
       )}
       <AlertDialog
         open={!!deleteTarget}
@@ -164,9 +177,9 @@ export function ReportsSection() {
       >
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this report?</AlertDialogTitle>
+            <AlertDialogTitle>Delete from history?</AlertDialogTitle>
             <AlertDialogDescription>
-              {deleteTarget?.filename} will be removed from this browser. This cannot be undone.
+              {deleteTarget?.filename} will be removed from your history. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
