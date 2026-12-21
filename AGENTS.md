@@ -7,7 +7,7 @@ text output line by line. Preserve every requested format, including empty text.
 
 ## Commands
 
-Use Node 26.12.0 and pnpm 12.5.1. Run from the workspace root.
+Use Node 26.15.1 and pnpm 12.30.1. Run from the workspace root.
 
 - Install with `pnpm install --frozen-lockfile`.
 - Start both Workers with `pnpm dev`. Use the printed local origin.

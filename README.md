@@ -12,7 +12,7 @@ complete link can read the shared output.
 
 ## Local development
 
-Use Node.js 26.12.0 and pnpm 12.5.1. From the workspace root run
+Use Node.js 26.15.1 and pnpm 12.30.1. From the workspace root run
 
 ```sh
 pnpm install --frozen-lockfile
