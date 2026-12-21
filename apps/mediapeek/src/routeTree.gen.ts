@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as CookiesRouteRouteImport } from './routes/cookies/route'
 import { Route as LicensesRouteRouteImport } from './routes/licenses/route'
-import { Route as PreviewRouteRouteImport } from './routes/preview/route'
 import { Route as PrivacyRouteRouteImport } from './routes/privacy/route'
 import { Route as TermsRouteRouteImport } from './routes/terms/route'
 import { Route as UsageRouteRouteImport } from './routes/usage/route'
@@ -39,11 +38,6 @@ const CookiesRouteRoute = CookiesRouteRouteImport.update({
 const LicensesRouteRoute = LicensesRouteRouteImport.update({
   id: '/licenses',
   path: '/licenses',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PreviewRouteRoute = PreviewRouteRouteImport.update({
-  id: '/preview',
-  path: '/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRouteRoute = PrivacyRouteRouteImport.update({
@@ -82,7 +76,6 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteRouteWithChildren
   '/cookies': typeof CookiesRouteRoute
   '/licenses': typeof LicensesRouteRoute
-  '/preview': typeof PreviewRouteRoute
   '/privacy': typeof PrivacyRouteRoute
   '/terms': typeof TermsRouteRoute
   '/usage': typeof UsageRouteRoute
@@ -94,7 +87,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cookies': typeof CookiesRouteRoute
   '/licenses': typeof LicensesRouteRoute
-  '/preview': typeof PreviewRouteRoute
   '/privacy': typeof PrivacyRouteRoute
   '/terms': typeof TermsRouteRoute
   '/usage': typeof UsageRouteRoute
@@ -108,7 +100,6 @@ export interface FileRoutesById {
   '/app': typeof AppRouteRouteWithChildren
   '/cookies': typeof CookiesRouteRoute
   '/licenses': typeof LicensesRouteRoute
-  '/preview': typeof PreviewRouteRoute
   '/privacy': typeof PrivacyRouteRoute
   '/terms': typeof TermsRouteRoute
   '/usage': typeof UsageRouteRoute
@@ -123,7 +114,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/cookies'
     | '/licenses'
-    | '/preview'
     | '/privacy'
     | '/terms'
     | '/usage'
@@ -135,7 +125,6 @@ export interface FileRouteTypes {
     | '/'
     | '/cookies'
     | '/licenses'
-    | '/preview'
     | '/privacy'
     | '/terms'
     | '/usage'
@@ -148,7 +137,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/cookies'
     | '/licenses'
-    | '/preview'
     | '/privacy'
     | '/terms'
     | '/usage'
@@ -162,7 +150,6 @@ export interface RootRouteChildren {
   AppRouteRoute: typeof AppRouteRouteWithChildren
   CookiesRouteRoute: typeof CookiesRouteRoute
   LicensesRouteRoute: typeof LicensesRouteRoute
-  PreviewRouteRoute: typeof PreviewRouteRoute
   PrivacyRouteRoute: typeof PrivacyRouteRoute
   TermsRouteRoute: typeof TermsRouteRoute
   UsageRouteRoute: typeof UsageRouteRoute
@@ -196,13 +183,6 @@ declare module '@tanstack/react-router' {
       path: '/licenses'
       fullPath: '/licenses'
       preLoaderRoute: typeof LicensesRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/preview': {
-      id: '/preview'
-      path: '/preview'
-      fullPath: '/preview'
-      preLoaderRoute: typeof PreviewRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -271,7 +251,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppRouteRoute: AppRouteRouteWithChildren,
   CookiesRouteRoute: CookiesRouteRoute,
   LicensesRouteRoute: LicensesRouteRoute,
-  PreviewRouteRoute: PreviewRouteRoute,
   PrivacyRouteRoute: PrivacyRouteRoute,
   TermsRouteRoute: TermsRouteRoute,
   UsageRouteRoute: UsageRouteRoute,
