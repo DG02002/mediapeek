@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { ReactNode } from "react"
 
+import { seed } from "~/dev/runtime"
 import { triggerCreativeSuccess, triggerError } from "~/lib/haptic"
 import { TurnstileTokenDialog } from "~/modules/analysis/turnstile-token-dialog"
 import { useTurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
@@ -8,12 +9,6 @@ import { useTurnstileVerification } from "~/modules/analysis/use-turnstile-verif
 import { createAnalysisQueue } from "./analysis-queue"
 import type { AnalysisQueueSnapshot } from "./analysis-queue"
 import { createBrowserAnalysisSession } from "./analysis-session"
-
-const seed =
-  import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && typeof window !== "undefined"
-    ? await import("~/dev/seed")
-    : undefined
-
 const EMPTY_QUEUE_SNAPSHOT: AnalysisQueueSnapshot = { items: [], activeItemId: null }
 const getServerQueueSnapshot = () => EMPTY_QUEUE_SNAPSHOT
 interface AnalysisQueueContextValue {
@@ -24,7 +19,9 @@ interface AnalysisQueueContextValue {
 
 const AnalysisQueueContext = createContext<AnalysisQueueContextValue | null>(null)
 const useAnalysisQueueFeedback = (snapshot: AnalysisQueueSnapshot) => {
-  const previousStatuses = useRef(new Map<string, string>())
+  const previousStatuses = useRef(
+    new Map<string, string>(seed ? snapshot.items.map((item) => [item.id, item.status]) : [])
+  )
   useEffect(() => {
     for (const item of snapshot.items) {
       const previousStatus = previousStatuses.current.get(item.id)

@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router"
 
+import { Separator } from "~/components/ui/separator"
+
 const CURRENT_YEAR = new Date().getFullYear()
 const policyLinks = [
   { label: "Terms", to: "/terms" },
@@ -20,7 +22,7 @@ export function Footer() {
                 <Link to={link.to} className="transition-opacity hover:opacity-70">
                   {link.label}
                 </Link>
-                {index < policyLinks.length - 1 && <span aria-hidden="true">|</span>}
+                {index < policyLinks.length - 1 && <Separator orientation="vertical" />}
               </li>
             ))}
           </ul>

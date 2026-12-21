@@ -1,12 +1,17 @@
-import { AlertCircleIcon, ArrowLeft01Icon, Loading03Icon } from "@hugeicons/core-free-icons"
+import { AlertCircleIcon, ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
 import { MediaSkeleton } from "~/components/media-skeleton"
 import { MediaView } from "~/components/media-view"
-import { Alert } from "~/components/ui/alert"
+import { toast } from "~/components/notifications"
+import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button, buttonVariants } from "~/components/ui/button"
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
+import { Progress } from "~/components/ui/progress"
+import { Spinner } from "~/components/ui/spinner"
+import { seed } from "~/dev/runtime"
 import type { AnalysisQueueItem } from "~/modules/analysis/analysis-queue"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
 import type { AnalysisResult } from "~/modules/analysis/analysis-session"
@@ -31,7 +36,10 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
   const { itemId } = Route.useParams()
   const navigate = useNavigate()
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
-  const session = useMemo(() => createBrowserAnalysisSession({ initialAnalysis: analysis }), [analysis])
+  const session = useMemo(
+    () => seed?.createItemSession(analysis) ?? createBrowserAnalysisSession({ initialAnalysis: analysis }),
+    [analysis]
+  )
   useEffect(() => () => session.cancel(), [session])
   const sessionSnapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const turnstile = useTurnstileVerification()
@@ -50,17 +58,17 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
           filename={parsed.ok ? parsed.report.file.displayName : undefined}
           session={session}
           requestTurnstileToken={turnstile.requestToken}
-          onSaved={(report) => {
+          onSaved={async (report) => {
+            await navigate({ to: "/app/item/$itemId", params: { itemId: report.id }, replace: true })
             queue.remove(itemId)
-            void navigate({ to: "/app/item/$itemId", params: { itemId: report.id }, replace: true })
           }}
         />
       </div>
       {turnstileError && (
         <Alert variant="error">
           <Icon icon={AlertCircleIcon} size={16} />
-          <strong>Verification failed</strong>
-          <div>{turnstileError}</div>
+          <AlertTitle>Verification failed</AlertTitle>
+          <AlertDescription>{turnstileError}</AlertDescription>
         </Alert>
       )}
       <MediaView
@@ -96,13 +104,13 @@ const AnalysisProgressPage = ({
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
       <RecentReportsLink />
       <Alert>
-        <Icon icon={Loading03Icon} size={16} />
-        <strong>{title}</strong>
-        <div>
+        <Spinner />
+        <AlertTitle>{title}</AlertTitle>
+        <AlertDescription>
           <span className="block break-all">{item.url}</span>
           <span className="mt-1 block">{message}</span>
-          {isActive && <progress aria-label={title} className="mt-2 block h-1 w-full" />}
-        </div>
+          {isActive && <Progress aria-label={title} value={null} />}
+        </AlertDescription>
       </Alert>
       <Button type="button" variant="outline" onClick={onCancel}>
         Cancel analysis
@@ -116,9 +124,12 @@ const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => 
   const navigate = useNavigate()
   const [retryError, setRetryError] = useState<string | null>(null)
   const turnstile = useTurnstileVerification()
-  const retry = async () => {
+  const [isRetrying, setIsRetrying] = useState(false)
+  const retry = () => {
+    setIsRetrying(true)
     const result = queue.retry(item.id, undefined, requestQueueTurnstileToken)
     if (result.kind === "error") {
+      setIsRetrying(false)
       setRetryError(result.message)
     } else {
       setRetryError(null)
@@ -129,22 +140,21 @@ const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => 
       <RecentReportsLink />
       <Alert variant="error">
         <Icon icon={AlertCircleIcon} size={16} />
-        <strong>Analysis failed</strong>
-        <div>
+        <AlertTitle>Analysis failed</AlertTitle>
+        <AlertDescription>
           <span className="block break-all">{item.url}</span>
           <span className="mt-1 block">{retryError ?? item.message}</span>
-        </div>
+        </AlertDescription>
       </Alert>
       <div className="flex flex-wrap gap-3">
-        <Button type="button" onClick={() => void retry()}>
+        <Button type="button" loading={isRetrying} onClick={retry}>
           Retry analysis
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => {
-            queue.remove(item.id)
-            void navigate({ to: "/app" })
+            void navigate({ to: "/app" }).then(() => queue.remove(item.id))
           }}
         >
           Remove
@@ -166,18 +176,16 @@ const StoredReportPage = ({ report }: { readonly report: StoredReport }) => (
 )
 
 const UnavailableReportPage = () => (
-  <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-    <h1 className="font-heading text-2xl font-semibold">Report unavailable</h1>
-    <p className="text-muted-foreground text-sm">
-      This analysis is no longer active and no saved report matches this URL.
-    </p>
-    <Link to="/app" className={buttonVariants({ variant: "outline", className: "self-start" })}>
-      <Icon icon={ArrowLeft01Icon} size={16} />
-      Back to MediaPeek
-    </Link>
-  </section>
+  <Empty>
+    <EmptyHeader>
+      <EmptyTitle>Report unavailable</EmptyTitle>
+      <EmptyDescription>This analysis is no longer active and no saved report matches this URL.</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+      <RecentReportsLink />
+    </EmptyContent>
+  </Empty>
 )
-
 const AppItemRouteContent = ({
   itemId,
   storedReports,
@@ -203,6 +211,7 @@ const AppItemRouteContent = ({
         isActive={activeItem?.id === queueItem.id}
         onCancel={() => {
           queue.remove(queueItem.id)
+          toast.info("Analysis cancelled")
           void navigate({ to: "/app" })
         }}
       />

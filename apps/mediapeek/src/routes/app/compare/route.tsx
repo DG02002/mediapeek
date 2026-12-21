@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 
 import { MediaSkeleton } from "~/components/media-skeleton"
 import { buttonVariants } from "~/components/ui/button"
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
 import { ReportCompare } from "~/modules/compare/report-compare"
 import { validateCompareSearch } from "~/modules/compare/report-compare"
 import { useStoredReports } from "~/modules/reports/use-stored-reports"
@@ -14,15 +15,17 @@ function AppComparePage() {
   if (reportsSnapshot.isLoading) return <MediaSkeleton />
   if (!baseReport) {
     return (
-      <section className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-        <h1 className="font-heading text-2xl font-semibold">Choose a report to compare</h1>
-        <p className="text-muted-foreground text-sm">
-          Select Compare from a saved report’s menu to start a comparison.
-        </p>
-        <Link to="/app" className={buttonVariants({ variant: "outline", className: "self-start" })}>
-          Recent reports
-        </Link>
-      </section>
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>Choose a report to compare</EmptyTitle>
+          <EmptyDescription>Select Compare from a saved report’s menu to start a comparison.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Link to="/app" className={buttonVariants({ variant: "outline" })}>
+            Recent reports
+          </Link>
+        </EmptyContent>
+      </Empty>
     )
   }
   return (

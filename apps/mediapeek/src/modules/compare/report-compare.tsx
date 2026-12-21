@@ -4,8 +4,14 @@ import type { CollapsedDiffRow, LineDiffRow, LineDiffRowKind } from "@mediapeek/
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useId, useMemo, useState } from "react"
 
+import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
+import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
+import { Card, CardPanel } from "~/components/ui/card"
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
+import { RadioGroupPrimitive, RadioPrimitive } from "~/components/ui/radio-group"
+import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control"
 import { Select, SelectTrigger, SelectPopup, SelectItem, SelectValue } from "~/components/ui/select"
 import { cn } from "~/lib/utils"
 import type { StoredReport } from "~/modules/reports/report-storage"
@@ -186,83 +192,112 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
           Close compare
         </Button>
       </div>
-      <div className="bg-card grid gap-4 rounded-2xl border p-5 sm:selection-columns">
-        {selector("Before", !isSwapped)}
-        <div className="flex items-end justify-center pb-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            disabled={!targetReport}
-            onClick={() => setIsSwapped(!isSwapped)}
-            aria-label="Swap compare sides"
-            title="Swap compare sides"
-          >
-            <Icon icon={ArrowLeftRightIcon} size={16} />
-          </Button>
-        </div>
-        {selector("After", isSwapped)}
-      </div>
+      <Card>
+        <CardPanel>
+          <div className="grid gap-4 sm:selection-columns">
+            {selector("Before", !isSwapped)}
+            <div className="flex items-end justify-center pb-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                disabled={!targetReport}
+                onClick={() => setIsSwapped(!isSwapped)}
+                aria-label="Swap compare sides"
+                title="Swap compare sides"
+              >
+                <Icon icon={ArrowLeftRightIcon} size={16} />
+              </Button>
+            </div>
+            {selector("After", isSwapped)}
+          </div>
+        </CardPanel>
+      </Card>
       {otherReports.length === 0 && (
-        <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
-          Save another report to compare against this one.
-        </p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>One more report needed</EmptyTitle>
+            <EmptyDescription>Save another report to compare against this one.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      )}
+      {targetReport && !resolvedFormat && (
+        <Alert variant="info">
+          <AlertTitle>No shared format</AlertTitle>
+          <AlertDescription>Choose two reports that both include JSON or text.</AlertDescription>
+        </Alert>
       )}
       {targetReport && resolvedFormat && (
-        <div className="flex gap-2" role="group" aria-label="Comparison format">
+        <SegmentedControl
+          render={
+            <RadioGroupPrimitive
+              aria-label="Comparison format"
+              value={resolvedFormat}
+              onValueChange={(value) => changeFormat(toCompareFormat(String(value)))}
+            />
+          }
+        >
           {COMPARE_FORMATS.map(({ id, label }) => (
-            <Button
+            <SegmentedControlItem
               key={id}
-              aria-pressed={resolvedFormat === id}
-              variant={resolvedFormat === id ? "default" : "outline"}
-              disabled={!hasOutput(beforeReport, id) || !hasOutput(afterReport, id)}
-              onClick={() => changeFormat(id)}
+              render={
+                <RadioPrimitive.Root
+                  value={id}
+                  disabled={!hasOutput(beforeReport, id) || !hasOutput(afterReport, id)}
+                />
+              }
             >
               {label}
-            </Button>
+            </SegmentedControlItem>
           ))}
-        </div>
+        </SegmentedControl>
       )}
       {targetReport && missingFormatSides.length > 0 && (
-        <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
-          {missingFormatSides.join(" and ")} has no {resolvedFormat} output to compare. Export the report with{" "}
-          {resolvedFormat?.toUpperCase()} included and save it again.
-        </p>
+        <Alert variant="info">
+          <AlertTitle>Output unavailable</AlertTitle>
+          <AlertDescription>
+            {missingFormatSides.join(" and ")} has no {resolvedFormat} output to compare. Export the report with{" "}
+            {resolvedFormat?.toUpperCase()} included and save it again.
+          </AlertDescription>
+        </Alert>
       )}
       {diff && diff.changedCount === 0 && (
-        <p className="bg-card text-muted-foreground rounded-2xl border p-5 text-sm">
-          The {resolvedFormat?.toUpperCase()} output is identical in both reports.
-        </p>
+        <Alert variant="info">
+          <AlertTitle>No changes</AlertTitle>
+          <AlertDescription>The {resolvedFormat?.toUpperCase()} output is identical in both reports.</AlertDescription>
+        </Alert>
       )}
       {diff && diff.changedCount > 0 && (
-        <div className="bg-card overflow-hidden rounded-2xl border">
-          <div className="text-muted-foreground flex items-center justify-between gap-3 border-b px-4 py-2.5 text-xs">
-            <span className="font-medium">
-              {diff.beforeLabel} → {diff.afterLabel}
-            </span>
-            <span className="flex shrink-0 items-center gap-2 font-mono">
-              <span className="text-success">+{String(diff.addedCount)}</span>
-              <span className="text-destructive">−{String(diff.removedCount)}</span>
-            </span>
-          </div>
-          <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent scrollbar-gutter-stable tab-4 tabular-nums">
-            <div className="min-w-168">
-              <div className="grid grid-cols-2 divide-x border-b px-3 py-2 text-xs font-medium text-muted-foreground">
-                <span className="min-w-0 truncate" title={diff.beforeLabel}>
-                  Before · {diff.beforeLabel}
-                </span>
-                <span className="min-w-0 truncate" title={diff.afterLabel}>
-                  After · {diff.afterLabel}
-                </span>
+        <Card>
+          <div className="min-w-0 overflow-hidden">
+            <div className="text-muted-foreground flex items-center justify-between gap-3 border-b px-4 py-2.5 text-xs">
+              <span className="font-medium">
+                {diff.beforeLabel} → {diff.afterLabel}
+              </span>
+              <span className="flex shrink-0 items-center gap-2 font-mono">
+                <Badge variant="success">+{String(diff.addedCount)}</Badge>
+                <Badge variant="error">−{String(diff.removedCount)}</Badge>
+              </span>
+            </div>
+            <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent scrollbar-gutter-stable tab-4 tabular-nums">
+              <div className="min-w-168">
+                <div className="grid grid-cols-2 divide-x border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+                  <span className="min-w-0 truncate" title={diff.beforeLabel}>
+                    Before · {diff.beforeLabel}
+                  </span>
+                  <span className="min-w-0 truncate" title={diff.afterLabel}>
+                    After · {diff.afterLabel}
+                  </span>
+                </div>
+                <ol aria-label="Side-by-side report diff" className="font-mono text-xs leading-5">
+                  {sideBySideItems.map((item) => (
+                    <SideBySideDiffRow key={item.key} row={item.row} />
+                  ))}
+                </ol>
               </div>
-              <ol aria-label="Side-by-side report diff" className="font-mono text-xs leading-5">
-                {sideBySideItems.map((item) => (
-                  <SideBySideDiffRow key={item.key} row={item.row} />
-                ))}
-              </ol>
             </div>
           </div>
-        </div>
+        </Card>
       )}
     </section>
   )

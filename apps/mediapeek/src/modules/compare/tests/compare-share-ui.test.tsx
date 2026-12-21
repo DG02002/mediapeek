@@ -23,6 +23,8 @@ it("swaps the editable selector together with the report it controls", () => {
   }
   const target = { ...base, id: "target", filename: "b", outputs: { text: "after" } }
   render(<ReportCompare baseReport={base} reports={[base, target]} onClose={vi.fn()} />)
+  expect(screen.getByRole("radio", { name: "Text" })).toBeChecked()
+  expect(screen.getByRole("radio", { name: "JSON" })).toHaveAttribute("aria-disabled", "true")
   expect(selectors()[0]).toHaveTextContent("a · 2026")
   expect(selectors()[1]).toHaveTextContent("b · 2026")
   fireEvent.click(screen.getByRole("button", { name: "Swap compare sides" }))
@@ -54,14 +56,12 @@ it("offers only saved formats and renders an empty text result without fetching"
   const fetchSpy = vi.spyOn(globalThis, "fetch")
   try {
     const json = JSON.stringify({ media: { track: [{ "@type": "Audio", Format: "AAC" }] } })
-    const { container, unmount } = render(
-      <MediaView stored url="https://example.org/audio.aac" data={{ json, text: "" }} />
-    )
+    const { unmount } = render(<MediaView stored url="https://example.org/audio.aac" data={{ json, text: "" }} />)
     fireEvent.click(screen.getByLabelText("Options"))
     expect(screen.queryByText("Copy XML")).toBeNull()
     expect(screen.getByText("Copy Text")).toBeEnabled()
     fireEvent.click(screen.getByRole("switch", { name: "View as Text" }))
-    expect(container.querySelector("pre")).toBeEmptyDOMElement()
+    expect(screen.getByText("Text output is empty")).toBeInTheDocument()
     expect(fetchSpy).not.toHaveBeenCalled()
     unmount()
   } finally {
@@ -118,4 +118,19 @@ it("mounts the requested theme only during capture and cleans up a failed export
   })
   expect(element).not.toBeInTheDocument()
   expect(document.documentElement.className).toBe(theme)
+})
+
+it("distinguishes missing stored text from an empty response", () => {
+  render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
+  fireEvent.click(screen.getByLabelText("Options"))
+  fireEvent.click(screen.getByRole("switch", { name: "View as Text" }))
+  expect(screen.getByText("Text output unavailable")).toBeInTheDocument()
+})
+it("shows a warning for partial reads and a separate error for invalid metadata", () => {
+  const { rerender } = render(
+    <MediaView stored url="https://example.org/movie.mp4" data={report} warnings={["source_range_unsupported"]} />
+  )
+  expect(screen.getByRole("alert")).toHaveTextContent("Analysis warning")
+  rerender(<MediaView stored url="https://example.org/movie.mp4" data={{ json: "{" }} />)
+  expect(screen.getByRole("alert")).toHaveTextContent("Analysis Error")
 })

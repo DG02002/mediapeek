@@ -2,6 +2,7 @@ import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { useState } from "react"
 
 import { toast } from "~/components/notifications"
+import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import type { AnalysisResult, AnalysisSession } from "~/modules/analysis/analysis-session"
 import { reportStorageStore } from "~/modules/reports/report-storage"
@@ -12,7 +13,7 @@ interface SaveReportButtonProps {
   analysis: AnalysisResult
   session: Pick<AnalysisSession, "output">
   requestTurnstileToken?: () => Promise<string | null>
-  onSaved?: (report: StoredReport) => void
+  onSaved?: (report: StoredReport) => Promise<void>
 }
 
 export function SaveReportButton({
@@ -25,6 +26,7 @@ export function SaveReportButton({
   const [message, setMessage] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const handleSave = async () => {
+    setMessage(null)
     setIsSaving(true)
     try {
       const outputs = { ...analysis.outputs }
@@ -45,7 +47,7 @@ export function SaveReportButton({
       const report = await reportStorageStore.save(
         analysis.warnings ? { ...reportInput, warnings: [...analysis.warnings] } : reportInput
       )
-      onSaved?.(report)
+      await onSaved?.(report)
       toast.success(
         textUnavailable ? "Saved to your reports. The text output could not be added." : "Saved to your reports."
       )
@@ -57,13 +59,14 @@ export function SaveReportButton({
   }
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
-      <Button type="button" variant="outline" onClick={() => void handleSave()} disabled={isSaving}>
-        {isSaving ? "Saving…" : "Save report"}
+      <Button type="button" variant="outline" onClick={() => void handleSave()} loading={isSaving}>
+        Save report
       </Button>
       {message && (
-        <p role="status" className="text-muted-foreground text-sm">
-          {message}
-        </p>
+        <Alert variant="error">
+          <AlertTitle>Unable to save report</AlertTitle>
+          <AlertDescription>{message}</AlertDescription>
+        </Alert>
       )}
     </div>
   )

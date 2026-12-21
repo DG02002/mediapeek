@@ -3,7 +3,6 @@ import { Delete02Icon, File01Icon, GitMergeIcon, MoreVerticalIcon } from "@hugei
 import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from "~/components/ui/menu"
-import { cn } from "~/lib/utils"
 
 import type { StoredReport } from "./report-storage"
 
@@ -16,15 +15,8 @@ interface ReportRowProps {
 
 export function ReportRow({ report, onOpen, onCompare, onDelete }: ReportRowProps) {
   return (
-    <li className="flex w-full items-stretch transition-colors hover:bg-muted">
-      <button
-        type="button"
-        onClick={onOpen}
-        className={cn(
-          "flex min-h-24 min-w-0 flex-1 items-center gap-3 px-4 py-6 text-left focus-inset",
-          "active:bg-muted/70"
-        )}
-      >
+    <li className="flex w-full items-center gap-2 py-2">
+      <Button variant="ghost" type="button" onClick={onOpen} className="h-auto min-w-0 flex-1 justify-start text-left">
         <span className="flex size-10 shrink-0 items-center justify-center text-foreground md:size-14">
           <Icon icon={File01Icon} size={24} />
         </span>
@@ -32,14 +24,14 @@ export function ReportRow({ report, onOpen, onCompare, onDelete }: ReportRowProp
           <span className="block truncate text-sm font-medium md:text-lg">{report.filename}</span>
           <span className="block min-w-0 truncate text-xs text-muted-foreground">{report.sourceUrl}</span>
         </span>
-      </button>
+      </Button>
       <Menu>
         <MenuTrigger
           render={
             <Button
               variant="ghost"
               size="icon"
-              className="my-auto me-2 shrink-0"
+
               aria-label={"Actions for " + report.filename}
             />
           }

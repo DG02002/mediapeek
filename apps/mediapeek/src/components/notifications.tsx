@@ -1,7 +1,7 @@
 import { toastManager } from "~/components/ui/toast"
 
 type Options = { id?: string; description?: string; duration?: number }
-function notify(type: "success" | "error" | "loading") {
+function notify(type: "success" | "error" | "loading" | "info") {
   return (title: string, options?: Options) => {
     const content = {
       type,
@@ -17,6 +17,7 @@ function notify(type: "success" | "error" | "loading") {
   }
 }
 export const toast = {
+  info: notify("info"),
   success: notify("success"),
   error: notify("error"),
   loading: notify("loading"),

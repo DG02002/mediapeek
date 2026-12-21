@@ -83,7 +83,7 @@ function HomePage() {
     <div className="flex min-h-screen flex-col font-sans">
       <Header />
       <main className="flex-1">
-        <section className="soft-gradient">
+        <section>
           <div className="flex w-full flex-col items-center px-6 py-16 text-center md:px-8 md:py-24 lg:px-10 xl:px-14">
             <div className="relative h-28 w-28 sm:h-32 sm:w-32">
               <img
@@ -111,7 +111,7 @@ function HomePage() {
           </div>
         </section>
         <section className="w-full px-6 pt-0 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="soft-gradient isolate overflow-hidden rounded-3xl border p-2 raised sm:p-3">
+          <div className="isolate overflow-hidden rounded-3xl border p-2 sm:p-3">
             <section
               aria-label="MediaPeek Preview"
               className="bg-background h-230 overflow-auto rounded-2xl border p-4 sm:px-8"
@@ -133,7 +133,7 @@ function HomePage() {
             {capabilities.map((cap, idx) => (
               <div
                 key={cap.id}
-                className="group border-border/60 grid gap-6 border-b py-8 transition-all duration-500 ease-out sm:detail-columns sm:gap-10 sm:py-10 slide-in starting:opacity-0"
+                className="group border-border/60 grid gap-6 border-b py-8 transition-all duration-500 ease-out sm:detail-columns sm:gap-10 sm:py-10 starting:opacity-0"
                 style={{ transitionDelay: `${idx * 100}ms` }}
               >
                 <div className="flex items-center gap-3">
@@ -188,7 +188,7 @@ function HomePage() {
           </article>
         </section>
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
+          <div className="border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
                 <div className="shrink-0">
@@ -238,7 +238,7 @@ function HomePage() {
           </div>
         </section>
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
+          <div className="border-border/70 overflow-hidden rounded-4xl border">
             <div className="px-6 py-8 sm:px-10 sm:py-10">
               <div className="space-y-6">
                 <div className="inline-flex" data-testid="github-brand-lockup">
@@ -279,7 +279,7 @@ function HomePage() {
           </div>
         </section>
         <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <div className="panel-gradient border-border/70 overflow-hidden rounded-4xl border">
+          <div className="border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
               <div className="space-y-3">
                 <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">

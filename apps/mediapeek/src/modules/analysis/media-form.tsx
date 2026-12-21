@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import type { ClipboardEvent, SyntheticEvent } from "react"
 
-import { Alert } from "~/components/ui/alert"
+import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group"
@@ -73,35 +73,25 @@ export function MediaForm() {
       <div className="relative w-full">
         <div className="relative z-10 space-y-8">
           <form onSubmit={onSubmit} className="relative flex flex-col gap-4" noValidate>
-            <div
-              inert={!clipboardUrl}
-              className={`grid transition-all duration-200 motion-reduce:transition-none ${clipboardUrl ? "grid-rows-1 opacity-100" : "collapsed-row opacity-0"}`}
-            >
-              <div className="min-h-0 overflow-hidden">
-                {clipboardUrl ? (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      const url = clipboardUrl
-                      ignoreClipboard()
-                      submitUrl(url)
-                    }}
-                    className="group w-full cursor-pointer rounded-md px-1 py-2 text-left"
-                  >
-                    <span className="shimmer shimmer-color-blue-500/60 shimmer-duration-900 shimmer-spread-24 block max-w-full truncate text-base font-normal text-primary">
-                      {clipboardUrl}
-                    </span>
-                  </button>
-                ) : null}
-              </div>
-            </div>
+            {clipboardUrl && (
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => {
+                  const url = clipboardUrl
+                  ignoreClipboard()
+                  submitUrl(url)
+                }}
+              >
+                <span className="min-w-0 truncate">{clipboardUrl}</span>
+              </Button>
+            )}
             {formError && (
-              <div className="mb-4 opacity-100 transition-all duration-200 rise-in starting:opacity-0">
+              <div className="mb-4 opacity-100 transition-all duration-200 starting:opacity-0">
                 <Alert id="media-url-error" variant="error">
                   <Icon icon={AlertCircleIcon} size={16} />
-                  <strong>Analysis could not start</strong>
-                  <div>{formError}</div>
+                  <AlertTitle>Analysis could not start</AlertTitle>
+                  <AlertDescription>{formError}</AlertDescription>
                 </Alert>
               </div>
             )}
@@ -117,7 +107,10 @@ export function MediaForm() {
                 inputMode="url"
                 enterKeyHint="done"
                 value={inputValue}
-                onChange={(event) => setInputValue(event.currentTarget.value)}
+                onChange={(event) => {
+                  setFormError(null)
+                  setInputValue(event.currentTarget.value)
+                }}
                 onFocus={() => {
                   if (isClipboardApiSupported) {
                     void checkClipboard()
@@ -125,7 +118,7 @@ export function MediaForm() {
                 }}
                 onPaste={handleInputPaste}
                 aria-describedby={formError ? "media-url-error" : undefined}
-                aria-invalid={Boolean(formError)}
+                aria-invalid={formError ? true : undefined}
               />
               <InputGroupAddon align="inline-end">
                 {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (

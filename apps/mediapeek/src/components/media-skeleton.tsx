@@ -36,7 +36,7 @@ export function MediaSkeleton() {
         <Skeleton className="h-6 w-16" />
         <div className="space-y-3">
           {audioTrackKeys.map((key) => (
-            <div key={key} className="bg-muted/10 flex h-20 w-full animate-pulse rounded-lg border border-muted" />
+            <Skeleton key={key} className="h-20 w-full" />
           ))}
         </div>
       </div>

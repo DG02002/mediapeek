@@ -2,7 +2,9 @@ import { ArrowExpandIcon, ArrowShrink02Icon } from "@hugeicons/core-free-icons"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 import { Activity, ViewTransition, startTransition, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 
+import { Alert, AlertTitle, AlertDescription, AlertAction } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
 import { Skeleton } from "~/components/ui/skeleton"
 import { cn } from "~/lib/utils"
@@ -77,13 +79,27 @@ function TextOutput({
         </Button>
       </div>
       {error !== undefined ? (
-        <div role="alert" className="space-y-3 p-4">
-          <p>{error}</p>
-          <Button variant="outline" onClick={() => setError(undefined)}>
-            Retry
-          </Button>
-        </div>
-      ) : output === undefined && !stored ? (
+        <Alert variant="error">
+          <AlertTitle>Could not load text output</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
+            <Button variant="outline" size="sm" onClick={() => setError(undefined)}>
+              Retry
+            </Button>
+          </AlertAction>
+        </Alert>
+      ) : output === "" || (stored && output === undefined) ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>{output === "" ? "Text output is empty" : "Text output unavailable"}</EmptyTitle>
+            <EmptyDescription>
+              {output === ""
+                ? "The analyzer returned no text for this file."
+                : "Text output was not saved with this report."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : output === undefined ? (
         <div role="status" aria-label="Loading text" className="space-y-3 p-4">
           {[1, 2, 3, 4, 5].map((line) => (
             <Skeleton key={line} className="h-4 w-3/4" />
@@ -96,7 +112,7 @@ function TextOutput({
             full ? "viewport-panel" : "viewport-limit sm:max-w-none"
           )}
         >
-          {output ?? "No text data available."}
+          {output}
         </pre>
       )}
     </div>
@@ -135,14 +151,12 @@ export function MediaView(props: MediaViewProps) {
   )
   if (!parsedReport.ok) {
     return (
-      <div role="alert" className="text-destructive rounded-lg border border-destructive/25 bg-destructive/10 p-4">
-        <p className="font-medium">Analysis Error</p>
-        <p className="text-sm">Unable to read this Media Report. Try analyzing the URL again.</p>
-        <p className="mt-1 text-sm">{parsedReport.error.message}</p>
-        <pre className="mt-2 overflow-x-auto text-xs whitespace-pre-wrap opacity-70">
-          {!(data["@ref"] ?? "").endsWith(".json") && "No JSON data"}
-        </pre>
-      </div>
+      <Alert variant="error">
+        <AlertTitle>Analysis Error</AlertTitle>
+        <AlertDescription>
+          Unable to read this Media Report. Try analyzing the URL again. {parsedReport.error.message}
+        </AlertDescription>
+      </Alert>
     )
   }
   const { report } = parsedReport

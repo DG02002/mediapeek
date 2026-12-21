@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react"
 
 import { OptionsMenu } from "~/components/media-view/options-menu"
+import { Separator } from "~/components/ui/separator"
 import type { MediaReport } from "~/modules/reports/media-report"
 
 import { ArchiveEstimateTooltip } from "./archive-estimate-tooltip"
@@ -12,7 +13,7 @@ export function MediaHeader({ report, ...options }: HeaderProps) {
   const displayFilename = file.displayName
   const displayArchiveName = file.archive?.name
   return (
-    <div className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-50 -mx-4 flex flex-col gap-4 px-4 pt-4 pb-0 frosted transition-all md:-mx-8 md:px-8">
+    <div className="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-50 -mx-4 flex flex-col gap-4 px-4 pt-4 pb-0 transition-all md:-mx-8 md:px-8">
       <div className="flex flex-col items-start gap-2 md:gap-4">
         <div className="flex w-full flex-col gap-1">
           {displayArchiveName && (
@@ -26,9 +27,7 @@ export function MediaHeader({ report, ...options }: HeaderProps) {
           {file.duration && <span>{file.duration}</span>}
           {file.size && (
             <>
-              <span aria-hidden="true" className="opacity-30">
-                |
-              </span>
+              <Separator orientation="vertical" />
               <span className="inline-flex items-center gap-2">
                 <span>{file.size}</span>
                 <ArchiveEstimateTooltip warning={file.archive?.sizing.warning} />
@@ -46,7 +45,7 @@ export function MediaHeader({ report, ...options }: HeaderProps) {
           </div>
         </div>
       </div>
-      <hr />
+      <Separator />
     </div>
   )
 }

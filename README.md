@@ -36,6 +36,11 @@ Retry the rate-limited item to open an offline verification prompt. Dismiss
 the prompt to see the authorization error. Open `/app/compare` for a pair
 of UHD reports.
 
+Use **Preview state** to inspect loading, empty and error states or compare
+identical reports and missing formats. For text scenarios, open **Options**
+and switch on **View as Text**. The preview examples leave saved reports
+unchanged. The page error example deliberately triggers the route boundary.
+
 Seed mode stores reports in `mediapeek-dev-seed`. **Reset demo reports and
 queue** replaces every report in that database, including ones saved while
 testing. Normal `pnpm dev` uses `mediapeek` and leaves these examples out.

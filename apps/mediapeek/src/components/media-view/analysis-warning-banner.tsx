@@ -6,6 +6,8 @@ import {
 } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 
+import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
+
 const ANALYSIS_WARNING_COPY = {
   [ANALYZE_WARNING_RANGE_UNSUPPORTED]:
     "The source ignored byte ranges. MediaPeek inspected up to the first 4 MiB of the file.",
@@ -25,14 +27,14 @@ export function AnalysisWarningBanner({ warnings }: { warnings?: ReadonlyArray<A
     })) ?? []
   if (messages.length === 0) return null
   return (
-    <div
-      role="note"
-      aria-label="Analysis warning"
-      className="border-border/60 bg-muted/30 text-muted-foreground rounded-lg border px-4 py-3 text-sm"
-    >
-      {messages.map(({ id, message }) => (
-        <p key={id}>{message}</p>
-      ))}
-    </div>
+    <Alert variant="warning">
+      <AlertTitle>Analysis warning</AlertTitle>
+      <AlertDescription>
+        {" "}
+        {messages.map(({ id, message }) => (
+          <p key={id}>{message}</p>
+        ))}
+      </AlertDescription>
+    </Alert>
   )
 }

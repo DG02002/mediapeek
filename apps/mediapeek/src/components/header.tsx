@@ -12,7 +12,7 @@ export function Header({ className, sticky = true }: HeaderProps) {
   return (
     <header
       className={cn(
-        "bg-background/95 supports-backdrop-filter:bg-background/80 z-50 border-b frosted",
+        "bg-background/95 supports-backdrop-filter:bg-background/80 z-50 border-b",
         sticky && "sticky top-0",
         className
       )}

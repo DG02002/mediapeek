@@ -1,4 +1,4 @@
-import { cn } from "~/lib/utils"
+import { Badge } from "~/components/ui/badge"
 
 interface TrackBadgesProps {
   isDefault: boolean
@@ -9,8 +9,16 @@ interface TrackBadgesProps {
 export function TrackBadges({ isDefault, isForced, className }: TrackBadgesProps) {
   return (
     <>
-      {isDefault && <span className={cn("rounded-full border px-2 py-0.5 text-xs", className)}>Default</span>}
-      {isForced && <span className={cn("rounded-full border px-2 py-0.5 text-xs", className)}>Forced</span>}
+      {isDefault && (
+        <Badge variant="outline" size="sm" className={className}>
+          Default
+        </Badge>
+      )}
+      {isForced && (
+        <Badge variant="outline" size="sm" className={className}>
+          Forced
+        </Badge>
+      )}
     </>
   )
 }

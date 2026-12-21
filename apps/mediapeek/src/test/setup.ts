@@ -20,4 +20,13 @@ Object.defineProperty(window, "matchMedia", {
 })
 
 Object.defineProperty(window, "scrollTo", { configurable: true, value: noop })
+Object.defineProperty(window, "ResizeObserver", {
+  configurable: true,
+  value: class {
+    observe = noop
+    unobserve = noop
+    disconnect = noop
+  },
+})
 afterEach(cleanup)
+Object.defineProperty(Element.prototype, "getAnimations", { configurable: true, value: () => [] })

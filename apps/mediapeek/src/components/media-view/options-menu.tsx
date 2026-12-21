@@ -4,9 +4,20 @@ import { useRef, useState } from "react"
 
 import { toast } from "~/components/notifications"
 import { Button, buttonVariants } from "~/components/ui/button"
-import { Dialog, DialogTrigger, DialogPopup, DialogPanel, DialogHeader, DialogTitle } from "~/components/ui/dialog"
+import {
+  Dialog,
+  DialogTrigger,
+  DialogPopup,
+  DialogPanel,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "~/components/ui/dialog"
+import { Field, FieldLabel } from "~/components/ui/field"
 import { Icon } from "~/components/ui/icon"
 import { Input } from "~/components/ui/input"
+import { Separator } from "~/components/ui/separator"
 import { Switch } from "~/components/ui/switch"
 import { CLIPBOARD_ACCESS_BLOCKED_MESSAGE } from "~/lib/clipboard"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
@@ -104,7 +115,7 @@ export function OptionsMenu({
       <DialogTrigger render={<Button variant="ghost" size="icon" className={className} aria-label="Options" />}>
         <Icon icon={MoreVerticalIcon} size={20} />
       </DialogTrigger>
-      <DialogPopup className="sm:max-w-sm">
+      <DialogPopup>
         <DialogHeader>
           <DialogTitle>{link ? "Link created" : "Report options"}</DialogTitle>
         </DialogHeader>
@@ -136,19 +147,23 @@ export function OptionsMenu({
               </>
             ) : (
               <>
-                <label className="flex items-center justify-between gap-3 text-sm font-medium">
-                  View as Text
-                  <Switch checked={isTextView} onCheckedChange={setIsTextView} />
-                </label>
-                <label className="flex items-center justify-between gap-3 text-sm font-medium">
-                  Show Original Titles
-                  <Switch checked={showOriginalTitles} onCheckedChange={setShowOriginalTitles} />
-                </label>
+                <Field>
+                  <FieldLabel>
+                    View as Text
+                    <Switch checked={isTextView} onCheckedChange={setIsTextView} />
+                  </FieldLabel>
+                </Field>
+                <Field>
+                  <FieldLabel>
+                    Show Original Titles
+                    <Switch checked={showOriginalTitles} onCheckedChange={setShowOriginalTitles} />
+                  </FieldLabel>
+                </Field>
                 <div className="flex flex-wrap gap-2">
                   {(["light", "dark"] as const).map((theme) => (
                     <Button
                       key={theme}
-                      disabled={isExportingPng}
+                      loading={isExportingPng}
                       variant="outline"
                       onClick={() => {
                         close()
@@ -159,6 +174,7 @@ export function OptionsMenu({
                     </Button>
                   ))}
                 </div>
+                <Separator />
                 {available.map(({ id, label }) => (
                   <div key={id} className="grid grid-cols-2 gap-2">
                     <Button
@@ -170,7 +186,7 @@ export function OptionsMenu({
                     >
                       Copy {label}
                     </Button>
-                    <Button disabled={sharing} onClick={() => void share(id, label)}>
+                    <Button loading={sharing} onClick={() => void share(id, label)}>
                       Share {label}
                     </Button>
                   </div>
@@ -183,6 +199,9 @@ export function OptionsMenu({
             )}
           </div>
         </DialogPanel>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost" />}>Done</DialogClose>
+        </DialogFooter>
       </DialogPopup>
     </Dialog>
   )

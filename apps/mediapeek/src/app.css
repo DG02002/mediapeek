@@ -243,30 +243,6 @@
   animation: clipboard-icon-shimmer 4s linear infinite;
 }
 
-@keyframes shimmer {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -150% 0;
-  }
-}
-
-.shimmer {
-  background-image: linear-gradient(
-    90deg,
-    var(--primary) 35%,
-    color-mix(in srgb, var(--primary) 45%, var(--color-blue-500)) 50%,
-    var(--primary) 65%
-  );
-  background-position: 150% 0;
-  background-size: 250% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  animation: shimmer 1.8s linear infinite;
-}
-
 @keyframes clipboard-icon-opacity-pulse {
   0%,
   100% {
@@ -277,25 +253,10 @@
   }
 }
 
-@keyframes shimmer-opacity-pulse {
-  0%,
-  100% {
-    opacity: 0.8;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .clipboard-icon-shimmer {
     mask-image: none;
     animation: clipboard-icon-opacity-pulse 3s ease-in-out infinite;
-  }
-  .shimmer {
-    background-image: none;
-    color: inherit;
-    animation: shimmer-opacity-pulse 3s ease-in-out infinite;
   }
 }
 
@@ -314,21 +275,11 @@ body {
   }
 }
 
-@theme inline {
-  --color-success: light-dark(#047857, #6ee7b7);
-  --color-warning: light-dark(#92400e, #fcd34d);
-}
-@utility collapsed-row {
-  grid-template-rows: 0fr;
-}
 @utility viewport-panel {
   height: calc(100dvh - 42px);
 }
 @utility viewport-limit {
   max-width: calc(100vw - 3rem);
-}
-@utility expanded-width {
-  width: calc(100% + 5rem);
 }
 @utility detail-columns {
   grid-template-columns: 1fr 1.5fr;
@@ -341,41 +292,6 @@ body {
 }
 @utility fine-stroke {
   stroke-width: 0.058;
-}
-.focus-inset:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-.raised {
-  box-shadow: 0 1px 4px #0002;
-}
-.frosted {
-  backdrop-filter: blur(12px);
-}
-.cursor-shadow {
-  filter: drop-shadow(0 1px 2px #0003);
-}
-.pressable:active {
-  scale: 0.96;
-}
-@starting-style {
-  .rise-in {
-    translate: 0 -0.5rem;
-  }
-  .slide-in {
-    translate: 0 0.75rem;
-  }
-}
-.soft-gradient {
-  background: linear-gradient(color-mix(in srgb, var(--muted) 35%, transparent), var(--background));
-}
-.panel-gradient {
-  background: linear-gradient(
-    135deg,
-    var(--muted),
-    var(--background),
-    color-mix(in srgb, var(--muted) 15%, transparent)
-  );
 }
 
 :root {

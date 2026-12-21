@@ -1,12 +1,11 @@
 import { createElement } from "react"
 
-import { Button } from "~/components/ui/button"
 import { createAnalysisQueue } from "~/modules/analysis/analysis-queue"
 import type { AnalysisQueueItem } from "~/modules/analysis/analysis-queue"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
 import type { AnalysisSession, AnalysisResult } from "~/modules/analysis/analysis-session"
 import { reportStorageStore } from "~/modules/reports/report-storage"
-import type { StoredReport } from "~/modules/reports/report-storage"
+import type { StoredReport, StoredReportsSnapshot, StoredReportsStore } from "~/modules/reports/report-storage"
 
 import alternate from "./fixtures/alternate.json"
 import archive from "./fixtures/archive.json"
@@ -15,6 +14,7 @@ import streaming from "./fixtures/streaming.json"
 import studio from "./fixtures/studio.json"
 import surround from "./fixtures/surround.json"
 import wide from "./fixtures/wide.json"
+import { SeedControls as Controls } from "./seed-controls"
 
 const source = (name: string) => "https://media.example/" + name
 const warnings = ["source_range_unsupported", "archive_entry_truncated"] as const
@@ -56,18 +56,73 @@ async function populate(reset: boolean) {
 }
 await populate(false)
 
+const scenario = new URLSearchParams(location.search).get("demo") ?? ""
 export function SeedControls() {
-  return createElement(
-    Button,
-    {
-      variant: "outline",
-      className: "mx-auto my-2 flex",
-      onClick: () => {
-        void populate(true).then(() => location.assign("/app"))
-      },
+  if (scenario === "page-error") throw Error("Simulated route failure")
+  return createElement(Controls, {
+    reset: () => {
+      void populate(true).then(() => location.assign("/app"))
     },
-    "Reset demo reports and queue"
-  )
+  })
+}
+function preview(): StoredReportsSnapshot | undefined {
+  const snapshot = { reports: [], error: null, isLoading: false }
+  const [base, alternateReport] = reports
+  switch (scenario) {
+    case "loading":
+      return { ...snapshot, isLoading: true }
+    case "empty":
+      return snapshot
+    case "storage":
+      return { ...snapshot, error: "Storage is temporarily blocked. Close other MediaPeek tabs and retry." }
+    case "one":
+      return { ...snapshot, reports: [base] }
+    case "missing":
+      return { ...snapshot, reports: [{ ...base, outputs: { json: master.json } }, alternateReport] }
+    case "identical":
+      return {
+        ...snapshot,
+        reports: [base, { ...alternateReport, filename: "Feature.Master.Copy.mkv", outputs: base.outputs }],
+      }
+    default:
+      return undefined
+  }
+}
+let simulated = preview()
+export const previewStore: StoredReportsStore = {
+  ...reportStorageStore,
+  getSnapshot: () => simulated ?? reportStorageStore.getSnapshot(),
+  async list() {
+    if (!simulated) await reportStorageStore.list()
+  },
+}
+export function retryStorage() {
+  simulated = undefined
+  return reportStorageStore.list()
+}
+export function createItemSession(initialAnalysis: AnalysisResult) {
+  const session = createBrowserAnalysisSession({ initialAnalysis })
+  if (
+    initialAnalysis.url !== source("Feature.Stream.mp4") ||
+    (scenario !== "loading-text" && scenario !== "text-error")
+  ) {
+    return session
+  }
+  let firstRead = true
+  const failure = Promise.withResolvers<string>()
+  return {
+    ...session,
+    output: async (format: Parameters<AnalysisSession["output"]>[0]) => {
+      if (format !== "text") return session.output(format)
+      if (scenario === "loading-text") return failure.promise
+      if (firstRead) {
+        await Promise.resolve()
+        firstRead = false
+        throw Error("The source stopped responding. Try again.")
+      }
+      return streaming.text
+    },
+  }
 }
 
 const active = source("Feature.Wide.mp4")
@@ -83,7 +138,13 @@ function done(
   return { id, url, status: "done", analysis: { url, outputs, warnings: issues } }
 }
 const items: Array<AnalysisQueueItem> = [
-  done("stream", source("Feature.Stream.mp4"), streaming),
+  done(
+    "stream",
+    source("Feature.Stream.mp4"),
+    scenario === "loading-text" || scenario === "text-error"
+      ? { json: streaming.json, xml: streaming.xml, html: streaming.html }
+      : streaming
+  ),
   done("warnings", source("Collection.tar"), archive, warnings),
   { id: "progress", url: active, status: "queued" },
   { id: "waiting", url: waiting, status: "queued" },

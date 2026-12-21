@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
+import { toast } from "~/components/notifications"
+import { Alert, AlertTitle, AlertDescription, AlertAction } from "~/components/ui/alert"
 import {
   AlertDialog,
   AlertDialogPopup,
@@ -11,6 +13,9 @@ import {
   AlertDialogClose,
 } from "~/components/ui/alert-dialog"
 import { Button } from "~/components/ui/button"
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
+import { Skeleton } from "~/components/ui/skeleton"
+import { seed } from "~/dev/runtime"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
@@ -22,16 +27,20 @@ export function ReportsSection() {
   const reportsSnapshot = useStoredReports()
   const { reports } = reportsSnapshot
   const [deleteTarget, setDeleteTarget] = useState<StoredReport | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return
     const report = deleteTarget
-    setDeleteTarget(null)
+    setIsDeleting(true)
     try {
       await reportStorageStore.delete(report.id)
+      setDeleteTarget(null)
       setMessage(`Deleted ${report.filename}.`)
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to delete the report.")
+      toast.error(error instanceof Error ? error.message : "Unable to delete the report.")
+    } finally {
+      setIsDeleting(false)
     }
   }
   return (
@@ -45,13 +54,37 @@ export function ReportsSection() {
           Recent
         </h2>
       )}
-      {(message ?? reportsSnapshot.error) && (
-        <p role="status" className="text-muted-foreground text-sm">
-          {message ?? reportsSnapshot.error}
-        </p>
-      )}
-      {reportsSnapshot.isLoading && reports.length === 0 && (
-        <p className="text-muted-foreground text-sm">Loading your reports…</p>
+      {message && <p role="status">{message}</p>}
+      {reportsSnapshot.error ? (
+        <Alert variant="error">
+          <AlertTitle>Unable to load saved reports</AlertTitle>
+          <AlertDescription>{reportsSnapshot.error}</AlertDescription>
+          <AlertAction>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void (seed?.retryStorage() ?? reportStorageStore.list())}
+            >
+              Retry
+            </Button>
+          </AlertAction>
+        </Alert>
+      ) : (
+        reports.length === 0 &&
+        (reportsSnapshot.isLoading ? (
+          <div role="status" aria-label="Loading your reports" className="space-y-3">
+            {[1, 2, 3].map((id) => (
+              <Skeleton key={id} className="h-20" />
+            ))}
+          </div>
+        ) : (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>No saved reports yet</EmptyTitle>
+              <EmptyDescription>Paste a media URL above to inspect and save reports in this browser.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ))
       )}
       {reports.length > 0 && (
         <ol className="flex flex-col divide-y divide-border/70">
@@ -71,7 +104,7 @@ export function ReportsSection() {
       <AlertDialog
         open={!!deleteTarget}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null)
+          if (!open && !isDeleting) setDeleteTarget(null)
         }}
       >
         <AlertDialogPopup>
@@ -82,8 +115,8 @@ export function ReportsSection() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
-            <Button variant="destructive" onClick={() => void handleDeleteConfirm()}>
+            <AlertDialogClose render={<Button disabled={isDeleting} variant="ghost" />}>Cancel</AlertDialogClose>
+            <Button loading={isDeleting} variant="destructive" onClick={() => void handleDeleteConfirm()}>
               Delete
             </Button>
           </AlertDialogFooter>
