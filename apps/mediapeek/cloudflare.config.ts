@@ -15,7 +15,6 @@ export default {
       COMMIT_HASH: bindings.text(process.env.GITHUB_SHA ?? "local"),
       SERVICE_VERSION: bindings.text(process.env.GITHUB_REF_NAME ?? "dev"),
     },
-    compatibilityFlags: ["nodejs_compat"],
     observability: { enabled: true, traces: { enabled: true } },
   },
 } satisfies CloudflareConfig
