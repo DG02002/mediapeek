@@ -4,8 +4,6 @@ export { ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "./constants"
 
 const stages = [
   "request_received",
-  "source_probe_started",
-  "source_probe_completed",
   "initial_fetch_started",
   "waiting_for_first_byte",
   "first_byte_received",

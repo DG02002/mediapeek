@@ -2,10 +2,13 @@ import {
   ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED,
   ANALYZE_WARNING_FORMAT_GENERATION_FAILED,
   ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN,
+  ANALYZE_WARNING_RANGE_UNSUPPORTED,
 } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 
 const ANALYSIS_WARNING_COPY = {
+  [ANALYZE_WARNING_RANGE_UNSUPPORTED]:
+    "The source ignored byte ranges. MediaPeek inspected up to the first 4 MiB of the file.",
   [ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN]:
     "The source did not report its total size, so MediaPeek may not be able to inspect the full file.",
   [ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED]:

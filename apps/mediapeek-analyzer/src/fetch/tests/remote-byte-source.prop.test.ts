@@ -86,8 +86,6 @@ const createMockZipWithDirectory = (): Uint8Array => {
 }
 
 const initialUrl = "https://example.com/video.mp4"
-const probe = (size: number) =>
-  new Response(null, { headers: { "content-length": String(size), "accept-ranges": "bytes" } })
 const range = (body: Uint8Array, total: number, start = 0) =>
   new Response(body.slice(), {
     status: 206,
@@ -97,44 +95,54 @@ const range = (body: Uint8Array, total: number, start = 0) =>
   })
 afterEach(() => vi.restoreAllMocks())
 
-it("prefers GET size and filename even after HTML HEAD", async () => {
+it("gets metadata and the opening bytes with one ranged GET", async () => {
   const response = range(new Uint8Array(4), 4_373_212_360)
   response.headers.set("content-disposition", 'attachment; filename="movie.mkv"')
-  vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(new Response(null, { headers: { "content-type": "text/html", "content-length": "5" } }))
-    .mockResolvedValueOnce(response)
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(response)
   expect(await fetchMediaChunk({ initialUrl })).toMatchObject({
     fileSize: 4_373_212_360,
     filename: "movie.mkv",
     filenameSource: "content-disposition-get",
   })
+  expect(mock).toHaveBeenCalledOnce()
+  expect(mock.mock.calls[0][1]?.method ?? "GET").toBe("GET")
+  expect(new Headers(mock.mock.calls[0][1]?.headers).get("range")).toBe("bytes=0-524287")
 })
 it("handles missing length and ignored ranges", async () => {
-  vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(new Response(null))
-    .mockResolvedValueOnce(new Response(new Uint8Array(4)))
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(new Uint8Array(4)))
   const result = await fetchMediaChunk({ initialUrl })
   expect(result.diagnostics.fileSizeUnknown).toBe(true)
   expect(result.byteSource).toBeUndefined()
 })
 it("never requests a negative range for an empty source", async () => {
-  const mock = vi
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(probe(0))
-    .mockResolvedValueOnce(new Response(null, { status: 416 }))
+  const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 416 }))
   await expect(fetchMediaChunk({ initialUrl })).rejects.toBeInstanceOf(ValidationFailureError)
-  expect(new Headers(mock.mock.calls[1][1]?.headers).get("range")).toMatch(/^bytes=0-\d+$/)
+  expect(new Headers(mock.mock.calls[0][1]?.headers).get("range")).toMatch(/^bytes=0-\d+$/)
 })
-it("cancels the body of a fallback probe", async () => {
+it("cancels HTML without reading its body", async () => {
   const cancel = vi.fn()
-  vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(new Response(null, { status: 405 }))
-    .mockResolvedValueOnce(
-      new Response(new ReadableStream({ cancel }), { status: 206, headers: { "content-range": "bytes 0-0/1" } })
-    )
-    .mockResolvedValueOnce(range(new Uint8Array(1), 1))
-  await fetchMediaChunk({ initialUrl })
+  const pull = vi.fn()
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    new Response(new ReadableStream({ cancel, pull }, { highWaterMark: 0 }), {
+      headers: { "content-type": "text/html" },
+    })
+  )
+  await expect(fetchMediaChunk({ initialUrl })).rejects.toBeInstanceOf(ValidationFailureError)
   expect(cancel).toHaveBeenCalledOnce()
+  expect(pull).not.toHaveBeenCalled()
+})
+it("bounds an ignored range at 4 MiB even if a 200 response includes Content-Range", async () => {
+  const bytes = 5 * 1024 * 1024
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    new Response(new Uint8Array(bytes), {
+      headers: { "content-range": "bytes 0-9/10", "content-length": String(bytes) },
+    })
+  )
+  const result = await fetchMediaChunk({ initialUrl })
+  expect(result.buffer.byteLength).toBe(4 * 1024 * 1024)
+  expect(result.fileSize).toBe(bytes)
+  expect(result.diagnostics.rangeUnsupported).toBe(true)
+  expect(result.byteSource).toBeUndefined()
 })
 it("distinguishes stored ZIP contents from a truncated prefix", async () => {
   const size = ARCHIVE_INITIAL_READ_BYTES + 100
@@ -143,9 +151,7 @@ it("distinguishes stored ZIP contents from a truncated prefix", async () => {
   const file = createMockZipWithDirectory()
   const archive = { initialUrl: "https://example.com/archive.zip" }
   vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(probe(file.length))
     .mockResolvedValueOnce(range(file, file.length))
-    .mockResolvedValueOnce(probe(size + offset))
     .mockResolvedValueOnce(range(prefix, size + offset))
   const complete = await fetchMediaChunk(archive)
   expect([...complete.buffer]).toEqual([170, 187, 204, 221])
@@ -163,7 +169,6 @@ it.each([true, false])("cancels oversized reads, estimating only archive tails (
   const oversized = createOversizedResponseBody()
   const prefix = archive ? createZipFileHeader(true) : new Uint8Array(10)
   vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(probe(999))
     .mockResolvedValueOnce(range(prefix, 999))
     .mockResolvedValueOnce(new Response(oversized.body, { status: 206 }))
   const result = await fetchMediaChunk({ initialUrl: archive ? "https://example.com/archive.zip" : initialUrl })
@@ -178,19 +183,17 @@ it("serves exact bytes from cached aligned spans and records only remote misses"
   const bytes = Uint8Array.from({ length: 30 }, (_, index) => index)
   const mock = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(probe(30))
     .mockResolvedValueOnce(range(bytes.slice(0, 10), 30))
     .mockResolvedValueOnce(range(bytes.slice(10), 30, 10))
   const result = await fetchMediaChunk({ initialUrl })
   for (const offset of [2, 8, 20, 24]) {
     expect(await result.byteSource?.readChunk(4, offset)).toEqual(bytes.slice(offset, offset + 4))
   }
-  expect(mock).toHaveBeenCalledTimes(3)
+  expect(mock).toHaveBeenCalledTimes(2)
   expect(result.diagnostics).toMatchObject({ seekFetchCount: 1, seekBytesFetched: 20 })
 })
 it("enforces the seek deadline", async () => {
   vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(probe(30))
     .mockResolvedValueOnce(range(new Uint8Array(10), 30))
     .mockResolvedValueOnce(range(new Uint8Array(20), 30, 10))
   const result = await fetchMediaChunk({ initialUrl })
@@ -297,18 +300,17 @@ it("matches a byte array across prefix and random seek reads", async () => {
   )
 })
 
-it("expands a disguised ZIP probe without refetching the prefix", async () => {
+it("expands a disguised ZIP without refetching the prefix", async () => {
   const start = 512 * 1024
   const bytes = createZipPrefixWithFileSize(900_000, 900_000 + 30 + "Folder/inner-video.mkv".length)
   const mock = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(probe(bytes.length))
     .mockResolvedValueOnce(range(bytes.slice(0, start), bytes.length))
     .mockResolvedValueOnce(range(bytes.slice(start), bytes.length, start))
   const result = await fetchMediaChunk({ initialUrl })
   expect(result.innerFilename).toBe("Folder/inner-video.mkv")
   expect(result.buffer.byteLength).toBe(900_000)
-  expect(new Headers(mock.mock.calls[2][1]?.headers).get("range")).toBe("bytes=524288-" + String(bytes.length - 1))
+  expect(new Headers(mock.mock.calls[1][1]?.headers).get("range")).toBe("bytes=524288-" + String(bytes.length - 1))
 })
 
 it("assembles a large seek in spans of at most two MiB", async () => {
@@ -319,4 +321,31 @@ it("assembles a large seek in spans of at most two MiB", async () => {
     "bytes=4-2097155",
     "bytes=2097156-2097156",
   ])
+})
+
+it.each(["bytes 1-4/10", "bytes 0-5/10", "bytes 0-3/3"])(
+  "rejects inconsistent opening range %s",
+  async (contentRange) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(new Uint8Array(4), { status: 206, headers: { "content-range": contentRange } })
+    )
+    await expect(fetchMediaChunk({ initialUrl })).rejects.toBeInstanceOf(UpstreamFetchError)
+  }
+)
+
+it("cancels a stalled opening read when the caller aborts", async () => {
+  const controller = new AbortController()
+  const cancel = vi.fn()
+  const body = new ReadableStream(
+    {
+      pull() {
+        controller.abort()
+      },
+      cancel,
+    },
+    { highWaterMark: 0 }
+  )
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(body))
+  await expect(fetchMediaChunk({ initialUrl, signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" })
+  expect(cancel).toHaveBeenCalledOnce()
 })

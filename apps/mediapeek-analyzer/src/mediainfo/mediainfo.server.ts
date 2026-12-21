@@ -125,13 +125,13 @@ const processObjectResult = (options: {
   }
 }
 
-const idle: Array<MediaInfoInstance> = []
+let idle: MediaInfoInstance | undefined
 const waiting = new Set<() => void>()
-let available = 2
+let busy = false
 async function acquire(signal: AbortSignal) {
   signal.throwIfAborted()
-  if (available) {
-    available--
+  if (!busy) {
+    busy = true
     return
   }
   const slot = Promise.withResolvers<void>()
@@ -151,8 +151,8 @@ function release(parser: MediaInfoInstance | undefined, reusable: boolean) {
   if (next) {
     waiting.delete(next)
     next()
-  } else available++
-  if (parser && reusable) idle.push(parser)
+  } else busy = false
+  if (parser && reusable) idle = parser
   else parser?.close()
 }
 export async function analyzeMediaBuffer({
@@ -192,7 +192,8 @@ export async function analyzeMediaBuffer({
     await acquire(signal)
     acquired = true
     signal.throwIfAborted()
-    parser = idle.pop()
+    parser = idle
+    idle = undefined
     for (const key of analysisOutputFormats.parse(requestedFormats)) {
       if (!parser) {
         parser = await createMediaInfo()

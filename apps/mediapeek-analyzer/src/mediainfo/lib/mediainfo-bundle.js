@@ -342,23 +342,6 @@ async function Module(moduleArg = {}) {
   var quit_ = (status, toThrow) => {
     throw toThrow
   };
-  var _scriptName = import.meta.url;
-  var scriptDirectory = '';
-  function locateFile(path) {
-    if (Module['locateFile']) return Module['locateFile'](path, scriptDirectory)
-    return scriptDirectory + path
-  }
-  var readAsync;
-  {
-    try {
-      scriptDirectory = new URL('.', _scriptName).href;
-    } catch {}
-    readAsync = async (url) => {
-      var response = await fetch(url, { credentials: 'same-origin' });
-      if (response.ok) return response.arrayBuffer()
-      throw new Error(response.status + ' : ' + response.url)
-    };
-  }
   var out = console.log.bind(console);
   var err = console.error.bind(console);
   var ABORT = false;
@@ -384,41 +367,6 @@ async function Module(moduleArg = {}) {
     ABORT = true;
     what += '. Build with -sASSERTIONS for more info.';
     throw new WebAssembly.RuntimeError(what)
-  }
-  var wasmBinaryFile;
-  function findWasmBinary() {
-    if (Module['locateFile']) return locateFile('MediaInfoModule.wasm')
-    return new URL('MediaInfoModule.wasm', import.meta.url).href
-  }
-  function getBinarySync(file) {
-    throw 'both async and sync fetching of the wasm failed'
-  }
-  async function getWasmBinary(binaryFile) {
-    try {
-        return await readAsync(binaryFile)
-      } catch {}
-    return getBinarySync()
-  }
-  async function instantiateArrayBuffer(binaryFile, imports) {
-    try {
-      var binary = await getWasmBinary(binaryFile);
-      var instance = await WebAssembly.instantiate(binary, imports);
-      return instance
-    } catch (reason) {
-      err(`failed to asynchronously prepare wasm: ${reason}`);
-      abort(reason);
-    }
-  }
-  async function instantiateAsync(binary, binaryFile, imports) {
-    try {
-        var response = fetch(binaryFile, { credentials: 'same-origin' });
-        var instantiationResult = await WebAssembly.instantiateStreaming(response, imports);
-        return instantiationResult
-      } catch (reason) {
-        err(`wasm streaming compile failed: ${reason}`);
-        err('falling back to ArrayBuffer instantiation');
-      }
-    return instantiateArrayBuffer(binaryFile, imports)
   }
   function getWasmImports() {
     var imports = { a: wasmImports };
@@ -696,105 +644,16 @@ async function Module(moduleArg = {}) {
     b: _proc_exit,
   };
   var wasmExports;
-  wasmExports = await (async function () {
-    function receiveInstance(instance) {
-      wasmExports = instance.exports;
-      assignWasmExports(wasmExports);
-      updateMemoryViews();
-      return wasmExports
-    }
-    var info = getWasmImports();
-    const instance = await WebAssembly.instantiate(Module.wasmModule, info);
-    return receiveInstance(instance);
-
-  })();
-  await (async function () {
-    if (ABORT) return
-    initRuntime();
-  })();
+  Module.instantiateWasm(getWasmImports(), instance => {
+    wasmExports = instance.exports;
+    assignWasmExports(wasmExports);
+    updateMemoryViews();
+  });
+  if (!ABORT) initRuntime();
   return Module
 }
 
-const noopPrint = () => {
-  // No-op
-};
-function defaultLocateFile(path, prefix) {
-  try {
-    const url = new URL(prefix);
-    if (url.pathname === '/') {
-      return `${prefix}mediainfo.js/dist/${path}`;
-    }
-  } catch {
-    // empty
-  }
-  return `${prefix}../${path}`;
+export async function mediaInfoFactory({instantiateWasm, ...options}) {
+  const module = await Module({instantiateWasm, print() {}, printErr() {}});
+  return new MediaInfo(module, {...DEFAULT_OPTIONS, ...options});
 }
-
-/**
- * Creates a {@link MediaInfo} instance with the specified options.
- *
- * @typeParam TFormat - The format type, defaults to `object`.
- * @param options - Configuration options for creating the {@link MediaInfo} instance.
- * @returns A promise that resolves to a {@link MediaInfo} instance when no callback is provided.
- */
-
-/**
- * Creates a {@link MediaInfo} instance with the specified options and executes the callback.
- *
- * @typeParam TFormat - The format type, defaults to `object`.
- * @param options - Configuration options for creating the {@link MediaInfo} instance.
- * @param callback - Function to call with the {@link MediaInfo} instance.
- * @param errCallback - Optional function to call on error.
- */
-
-function mediaInfoFactory(options = {}, callback, errCallback) {
-  if (callback === undefined) {
-    return new Promise((resolve, reject) => {
-      mediaInfoFactory(options, resolve, reject);
-    });
-  }
-  const {
-    locateFile,
-    ...mergedOptions
-  } = {
-    ...DEFAULT_OPTIONS,
-    ...options,
-    format: options.format ?? DEFAULT_OPTIONS.format
-  };
-
-  // Options passed to the Emscripten module loader
-  const mediaInfoModuleFactoryOpts = {
-    wasmModule: options.wasmModule,
-    print: noopPrint,
-    printErr: noopPrint,
-    locateFile: locateFile ?? defaultLocateFile,
-    onAbort: err => {
-      if (errCallback) {
-        errCallback(err);
-      }
-    }
-  };
-
-  // Fetch and load WASM module
-  Module(mediaInfoModuleFactoryOpts).then(wasmModule => {
-    callback(new MediaInfo(wasmModule, mergedOptions));
-  }).catch(error => {
-    if (errCallback) {
-      errCallback(error);
-    }
-  });
-}
-
-/**
- * Checks if a given object is of a specified track type.
- *
- * @template T - The type of track to check for.
- * @param thing - The object to check.
- * @param type - The track type to check against.
- * @returns A boolean indicating whether the object is of the specified track type.
- */
-function isTrackType(thing, type) {
-  return thing !== null && typeof thing === 'object' && thing['@type'] === type;
-}
-
-export { mediaInfoFactory as default, isTrackType, mediaInfoFactory };

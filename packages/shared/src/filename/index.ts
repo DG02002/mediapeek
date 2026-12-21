@@ -1,10 +1,4 @@
-export type FilenameSource =
-  | "url"
-  | "content-disposition-head"
-  | "content-disposition-get"
-  | "archive-inner"
-  | "mediainfo-title"
-  | "mediainfo-movie"
+export type FilenameSource = "url" | "content-disposition-get" | "archive-inner" | "mediainfo-title" | "mediainfo-movie"
 export interface ResolvedFilename {
   filename: string
   source: FilenameSource

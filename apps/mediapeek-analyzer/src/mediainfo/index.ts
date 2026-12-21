@@ -14,7 +14,12 @@ export interface MediaInfoInstance {
 }
 
 export const createMediaInfo = async (): Promise<MediaInfoInstance> => {
-  const mediaInfo = await mediaInfoFactory({ format: "object", wasmModule })
+  const mediaInfo = await mediaInfoFactory({
+    format: "object",
+    instantiateWasm(imports, receive) {
+      receive(new WebAssembly.Instance(wasmModule, imports))
+    },
+  })
   return {
     options: mediaInfo.options,
     analyzeData: (size, readChunk) => mediaInfo.analyzeData(size, readChunk),

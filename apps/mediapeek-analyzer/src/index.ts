@@ -56,6 +56,7 @@ export default class AnalyzerService extends WorkerEntrypoint {
         }).then(
           ({ results, diagnostics }) => {
             const warnings: Array<AnalyzeWarningCode> = []
+            if (diagnostics.fetch.rangeUnsupported) warnings.push("source_range_unsupported")
             if (diagnostics.fetch.fileSizeUnknown) {
               warnings.push("source_size_unknown")
             }

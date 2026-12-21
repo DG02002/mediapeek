@@ -40,9 +40,9 @@ The two Workers target Cloudflare's Free plan.
 2. **mediapeek-analyzer** is private. Its `analyzeStream` RPC method returns
    newline-delimited progress and a terminal result. The web Worker forwards
    the stream or returns a single JSON response. The analyzer checks outbound
-   targets and redirects, probes the source and reads bounded ranges into
+   targets and redirects, then reads headers and opening bytes in one ranged GET into
    MediaInfo. A source that ignores ranges can yield only a partial report.
-   Each isolate runs at most two parsers. Additional requests wait in arrival
+   Each isolate reuses one parser. Additional requests wait in arrival
    order. The 25-second analysis timeout includes that wait. Failed or canceled
    parsers are closed before reuse can occur.
    There is no application database or account system.

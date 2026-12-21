@@ -79,7 +79,23 @@ it("parses real WAV bytes repeatedly with the precompiled module", async () => {
   }
 })
 
-it("cancelling the RPC stream aborts an outstanding source probe", async () => {
+it("recovers from a parser read failure without carrying partial data into the next report", async () => {
+  const fileBuffer = wav()
+  const failed = await analyzeMediaBuffer({
+    filename: "failed.wav",
+    fileBuffer,
+    requestedFormats: ["json"],
+    remoteReadChunk: async () => {
+      throw new WebAssembly.RuntimeError("parse failed")
+    },
+  })
+  expect(failed.diagnostics.formatErrors.json).toContain("parse failed")
+  const clean = await analyzeMediaBuffer({ filename: "clean.wav", fileBuffer, requestedFormats: ["json"] })
+  expect(clean.results.json).toContain("clean.wav")
+  expect(clean.results.json).not.toContain("failed.wav")
+})
+
+it("cancelling the RPC stream aborts the initial GET", async () => {
   const started = Promise.withResolvers<void>(),
     aborted = Promise.withResolvers<void>()
   const mock = vi.spyOn(globalThis, "fetch").mockImplementationOnce(
@@ -112,11 +128,11 @@ it("cancelling the RPC stream aborts an outstanding source probe", async () => {
   }
 })
 
-it("limits parallel parsers and skips cancelled waiters", async () => {
+it("serializes parses in FIFO order and skips cancelled waiters", async () => {
   await fc.assert(
     fc.asyncProperty(fc.scheduler(), async (scheduler) => {
       const fileBuffer = wav()
-      const reads = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+      const read = Promise.withResolvers<void>()
       const entered = Promise.withResolvers<void>()
       const seen: Array<string> = []
       const analyze = (filename: string, signal?: AbortSignal) =>
@@ -127,30 +143,27 @@ it("limits parallel parsers and skips cancelled waiters", async () => {
           requestedFormats: ["json"],
           remoteReadChunk: async (size, offset) => {
             if (!seen.includes(filename)) seen.push(filename)
-            if (seen.length === 2) entered.resolve()
-            await reads[filename === "first.wav" ? 0 : 1].promise
+            if (filename === "first.wav") entered.resolve()
+            await read.promise
             return fileBuffer.subarray(offset, offset + size)
           },
         })
-      const first = analyze("first.wav"),
-        second = analyze("second.wav")
+      const first = analyze("first.wav")
       await entered.promise
       const controller = new AbortController()
+      const second = analyze("second.wav")
       const cancelled = analyze("cancelled.wav", controller.signal)
       const last = analyze("last.wav")
-      controller.abort()
-      try {
-        await expect(cancelled).rejects.toMatchObject({ name: "AbortError" })
-        expect(seen).toHaveLength(2)
-      } finally {
-        const release = reads.map((read, index) =>
-          scheduler.schedule(Promise.resolve(), String(index)).then(() => read.resolve())
-        )
-        await scheduler.waitAll()
-        await Promise.all(release)
-      }
+      const rejected = expect(cancelled).rejects.toMatchObject({ name: "AbortError" })
+      const abort = scheduler.schedule(Promise.resolve(), "cancel").then(() => controller.abort())
+      const release = scheduler.schedule(Promise.resolve(), "release").then(() => {
+        expect(seen).toEqual(["first.wav"])
+        read.resolve()
+      })
+      await scheduler.waitAll()
+      await Promise.all([abort, release, rejected])
       const results = await Promise.all([first, second, last])
-      expect(seen[2]).toBe("last.wav")
+      expect(seen).toEqual(["first.wav", "second.wav", "last.wav"])
       for (const [i, name] of ["first.wav", "second.wav", "last.wav"].entries()) {
         expect(results[i].results.json).toContain(name)
       }

@@ -5,10 +5,6 @@ export interface MediaInfo {
     coverData?: boolean;
     full?: boolean;
     chunkSize?: number;
-    locateFile?: (path: string, prefix: string) => string;
-    wasmModule?: WebAssembly.Module;
-    print?: (str: string) => void;
-    printErr?: (str: string) => void;
   };
   analyzeData(
     getSize: () => number,
@@ -20,18 +16,8 @@ export interface MediaInfo {
 }
 
 export interface MediaInfoFactoryOptions {
-  format?: 'object' | 'JSON' | 'XML' | 'HTML' | 'Text';
-  coverData?: boolean;
-  full?: boolean;
-  chunkSize?: number;
-  locateFile?: (path: string, prefix: string) => string;
-  wasmModule?: WebAssembly.Module;
-  print?: (str: string) => void;
-  printErr?: (str: string) => void;
+  format: "object"
+  instantiateWasm: (imports: WebAssembly.Imports, receive: (instance: WebAssembly.Instance) => void) => void
 }
 
-declare function mediaInfoFactory(options?: MediaInfoFactoryOptions): Promise<MediaInfo>;
-
-export { mediaInfoFactory };
-
-export default mediaInfoFactory;
+export declare function mediaInfoFactory(options: MediaInfoFactoryOptions): Promise<MediaInfo>
