@@ -42,7 +42,7 @@ export function ReportHeading({
     <div className="relative flex flex-col items-start lg:has-[[data-media-actions]]:pe-12">
       <div className="flex w-full flex-col gap-1">
         {archiveName && (
-          <div className="text-muted-foreground font-mono text-xs font-medium break-all uppercase opacity-80 select-all">
+          <div className="text-muted-foreground font-mono text-xs font-medium wrap-anywhere uppercase opacity-80 select-all">
             {archiveName}
           </div>
         )}
@@ -55,7 +55,7 @@ export function ReportHeading({
             <Icon icon={ArrowLeft01Icon} className="size-6" />
           </Link>
         )}
-        <Heading className="text-lg font-medium break-all md:text-2xl">{title}</Heading>
+        <Heading className="text-lg font-medium wrap-anywhere sm:text-xl md:text-2xl">{title}</Heading>
       </div>
       {children}
     </div>

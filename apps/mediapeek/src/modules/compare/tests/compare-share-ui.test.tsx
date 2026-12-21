@@ -371,3 +371,17 @@ it("switches from the structured view to the original JSON without requesting an
     fetchSpy.mockRestore()
   }
 })
+
+it("keeps original report text intact when maximizing and exiting with Escape", () => {
+  const text =
+    "General\nComplete name                             : movie.mp4\nUnique ID                 : " + "9".repeat(120)
+  render(<MediaView stored initialTextView url="https://example.org/movie.mp4" data={{ ...report, text }} />)
+  const region = screen.getByRole("region", { name: "Text output" })
+  expect(screen.queryByRole("heading", { name: "Text output" })).toBeNull()
+  expect(region.textContent).toBe(text)
+  fireEvent.click(screen.getByRole("button", { name: "Maximize" }))
+  expect(screen.getByRole("button", { name: "Minimize" })).toBeVisible()
+  fireEvent.keyDown(window, { key: "Escape" })
+  expect(screen.getByRole("button", { name: "Maximize" })).toBeVisible()
+  expect(region.textContent).toBe(text)
+})

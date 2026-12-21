@@ -31,7 +31,7 @@ function MetadataDivider() {
 function MediaMetadata({ report, children }: { report: MediaReport; children?: ReactNode }) {
   const { file } = report
   return (
-    <div className="text-foreground flex w-full flex-wrap items-center gap-2 text-sm lg:min-h-8">
+    <div className="text-foreground flex w-full flex-wrap items-center gap-2 text-xs tabular-nums sm:text-sm">
       {file.duration && <span>{file.duration}</span>}
       {file.size && (
         <>
@@ -49,9 +49,9 @@ function MediaMetadata({ report, children }: { report: MediaReport; children?: R
               <MetadataDivider />
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-3 sm:flex-1">
+          <div className="flex flex-wrap items-center min-w-0 grow gap-2 sm:flex-1 sm:gap-3">
             {report.badges.length > 0 &&
-              report.badges.map((icon) => <MediaIcon key={icon} name={icon} className="h-5 bg-current" />)}
+              report.badges.map((icon) => <MediaIcon key={icon} name={icon} className="h-4 bg-current sm:h-5" />)}
             {children && (
               <div data-media-actions="" className="ml-auto flex items-center gap-2 lg:absolute lg:inset-y-0 lg:end-0">
                 {children}

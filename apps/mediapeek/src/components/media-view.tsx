@@ -38,6 +38,21 @@ interface MediaViewProps {
   stored?: boolean
 }
 
+function TextReport({ output }: { output: string }) {
+  return useMemo(() => {
+    const parts = output.split(/^([^\r\n]{1,80}?[ \t]+: )/m)
+    return parts.map((part, index) =>
+      index % 2 === 0 ? (
+        part
+      ) : (
+        <span key={index} className="text-foreground/70 whitespace-normal sm:whitespace-pre-wrap">
+          {part}
+        </span>
+      )
+    )
+  }, [output])
+}
+
 function RawOutput({
   format,
   session,
@@ -78,22 +93,12 @@ function RawOutput({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [])
   return (
-    <div className={full ? "fixed inset-0 z-50 overflow-auto bg-background" : undefined}>
-      <section className={full ? "px-4 sm:px-8" : "min-w-0"}>
-        <SectionHeading
-          title={format === "json" ? "JSON output" : "Text output"}
-          className={full ? "sticky top-0 bg-background pt-4" : undefined}
-        >
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => startTransition(() => setFull(!full))}
-            title={full ? "Exit Full Screen (Esc)" : "Full Screen"}
-          >
-            <Icon icon={full ? ArrowShrink02Icon : ArrowExpandIcon} />
-            {full ? "Minimize" : "Maximize"}
-          </Button>
-        </SectionHeading>
+    <div className={full ? "fixed inset-0 z-50 overflow-auto overscroll-contain bg-background" : undefined}>
+      <section
+        aria-label={format === "json" ? "JSON output" : "Text output"}
+        className={full ? "p-4 sm:p-8" : "min-w-0"}
+      >
+        {format === "json" && <SectionHeading title="JSON output" />}
         {error !== undefined ? (
           <ErrorAlert
             title="Could not load text output"
@@ -123,9 +128,22 @@ function RawOutput({
             ))}
           </div>
         ) : (
-          <pre className="max-w-full overflow-auto tab-4 font-mono text-xs leading-relaxed whitespace-pre sm:text-sm">
-            {output}
-          </pre>
+          <div className="flex items-start gap-2 sm:gap-4">
+            <pre className="min-w-0 flex-1 tab-4 font-mono text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere sm:text-sm">
+              {format === "text" ? <TextReport output={output} /> : output}
+            </pre>
+            <div className="sticky bottom-4 shrink-0 self-end">
+              <Button
+                variant="outline"
+                size="icon-lg"
+                onClick={() => startTransition(() => setFull(!full))}
+                aria-label={full ? "Minimize" : "Maximize"}
+                title={full ? "Minimize (Esc)" : "Maximize"}
+              >
+                <Icon icon={full ? ArrowShrink02Icon : ArrowExpandIcon} />
+              </Button>
+            </div>
+          </div>
         )}
       </section>
     </div>
@@ -173,7 +191,7 @@ export function MediaView(props: MediaViewProps) {
   }
   const { report } = parsedReport
   return (
-    <div ref={containerRef} className="w-full space-y-6 pb-20">
+    <div ref={containerRef} className="w-full min-w-0 space-y-4 pb-20 sm:space-y-6">
       <MediaHeader
         reportId={props.reportId}
         url={url}

@@ -85,7 +85,7 @@ export function AnalysisProgressPanel({
   if (!visible.length) return null
   return (
     <div className="w-full min-w-0">
-      <SectionHeading title="Analysis info" className="text-sm">
+      <SectionHeading title="Analysis info" className="text-xs tabular-nums sm:text-sm">
         {!done && (
           <span role="status" className="sr-only">
             {active.label}
@@ -158,7 +158,7 @@ function Segment({
           onBlur={() => setOpen(false)}
           aria-label={step.label + ", " + duration(ms)}
           aria-description={label || detail}
-          className="flex h-9 w-full cursor-help items-center"
+          className="flex h-7 w-full cursor-help items-center sm:h-8"
         >
           <span
             className={cn(
