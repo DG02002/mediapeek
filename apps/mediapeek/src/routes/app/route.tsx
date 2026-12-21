@@ -15,7 +15,7 @@ function AppLayout() {
         className="flex min-h-screen flex-col font-sans has-[[data-not-found]]:[&>header]:hidden has-[[data-not-found]]:[&>footer]:hidden"
         style={compare ? { "--page-max-width": "none" } : undefined}
       >
-        <Header sticky={false} />
+        <Header />
         <main className={`flex page-width flex-1 flex-col gap-6 py-8 md:py-12 ${item ? "max-md:px-8" : ""}`}>
           <Outlet />
         </main>
