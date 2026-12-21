@@ -16,7 +16,7 @@ export const AudioSection = memo(function AudioSection({
   return (
     <section className="space-y-4">
       <SectionHeading title="Audio" />
-      <div className="flex flex-col gap-3">
+      <div data-defer={audioTracks.length > 24 || undefined} className="flex flex-col gap-3">
         {audioTracks.map((audio) => (
           <AudioTrackRow
             key={audio.key}

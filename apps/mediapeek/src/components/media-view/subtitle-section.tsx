@@ -16,7 +16,10 @@ export const SubtitleSection = memo(function SubtitleSection({
   return (
     <section className="space-y-4">
       <SectionHeading title="Subtitles" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        data-defer={textTracks.length > 24 || undefined}
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      >
         {textTracks.map((text) => (
           <SubtitleTrackRow key={text.key} track={text} showOriginalTitles={showOriginalTitles} />
         ))}

@@ -9,17 +9,12 @@ export function developmentLimiter(capacity = 4000) {
     },
     async limit({ key }: { key: string }) {
       const now = Date.now()
-      let entry = windows.get(key)
-      if (!entry || entry.expires <= now) {
-        windows.delete(key)
-        if (windows.size >= capacity) {
-          const oldest = windows.keys().next()
-          if (!oldest.done) {
-            windows.delete(oldest.value)
-          }
-        }
-        entry = { expires: now + 60_000, count: 0 }
-        windows.set(key, entry)
+      const previous = windows.get(key)
+      if (previous && previous.expires <= now) windows.delete(key)
+      const entry = windows.getOrInsert(key, { expires: now + 60_000, count: 0 })
+      if (windows.size > capacity) {
+        const oldest = windows.keys().next()
+        if (!oldest.done) windows.delete(oldest.value)
       }
       return { success: ++entry.count <= 30 }
     },

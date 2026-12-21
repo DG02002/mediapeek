@@ -4,13 +4,7 @@ import { MAX_PRIVATEBIN_RESPONSE_BYTES, PRIVATEBIN_UPLOAD_TIMEOUT_MS } from "~/c
 
 const privateBinHost = "https://privatebin.net"
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  let binary = ""
-  const bytes = new Uint8Array(buffer)
-  const len = bytes.byteLength
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i])
-  }
-  return globalThis.btoa(binary)
+  return new Uint8Array(buffer).toBase64()
 }
 
 export async function uploadToPrivateBin(

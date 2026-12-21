@@ -1,3 +1,5 @@
+import workerUrl from "modern-screenshot/worker?url&no-inline"
+
 import {
   MEDIA_EXPORT_DARK_BACKGROUND_COLOR,
   MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
@@ -34,7 +36,7 @@ const capturePngWithModernScreenshot = async (
   options: MediaPngCaptureOptions
 ): Promise<string> => {
   const { domToPng } = await import("modern-screenshot")
-  return domToPng(element, options)
+  return domToPng(element, { ...options, workerUrl, workerNumber: 1 })
 }
 
 const defaultMediaPngExportDependencies: MediaPngExportDependencies = { capturePng: capturePngWithModernScreenshot }

@@ -16,7 +16,7 @@ export const VideoSection = memo(function VideoSection({
   return (
     <section className="space-y-4">
       <SectionHeading title="Video" className="mb-2" headingClassName="mb-3" />
-      <div className="grid gap-4">
+      <div data-defer={videoTracks.length > 24 || undefined} className="grid gap-4">
         {videoTracks.map((video) => (
           <VideoTrackItem key={video.key} video={video} archiveSizingWarning={archiveSizingWarning} />
         ))}

@@ -266,7 +266,7 @@ function SideBySideDiffRow({ row }: { row: ReturnType<typeof toSideBySideDiffRow
     )
   }
   return (
-    <li className="grid grid-cols-2 divide-x">
+    <li className="grid grid-cols-2 divide-x diff-row">
       <SideBySideDiffCell row={row.before} side="before" />
       <SideBySideDiffCell row={row.after} side="after" />
     </li>

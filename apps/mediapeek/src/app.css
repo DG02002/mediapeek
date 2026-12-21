@@ -387,3 +387,9 @@ body {
   --warning: var(--color-amber-500);
   --warning-foreground: var(--color-amber-700);
 }
+
+.diff-row,
+.interactive-tracks [data-defer] > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 32px;
+}

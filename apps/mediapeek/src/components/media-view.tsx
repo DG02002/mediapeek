@@ -1,6 +1,6 @@
 import { ArrowExpandIcon, ArrowShrink02Icon } from "@hugeicons/core-free-icons"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
-import { Activity, ViewTransition, startTransition, useEffect, useMemo, useRef, useState } from "react"
+import { Activity, ViewTransition, startTransition, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 
 import { Button } from "~/components/ui/button"
 import { Icon } from "~/components/ui/icon"
@@ -54,17 +54,14 @@ function TextOutput({
     )
     return () => lifetime.abort()
   }, [session, requestTurnstileToken, stored, output, error])
+  const escape = useEffectEvent((event: KeyboardEvent) => {
+    if (full && event.key === "Escape") startTransition(() => setFull(false))
+  })
   useEffect(() => {
-    function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setFull(false)
-      }
-    }
-    if (full) {
-      window.addEventListener("keydown", escape)
-    }
-    return () => window.removeEventListener("keydown", escape)
-  }, [full])
+    const onKeyDown = (event: KeyboardEvent) => escape(event)
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
   return (
     <div className={full ? "fixed inset-0 z-50 bg-background" : "rounded-lg border bg-muted/30"}>
       <div className="flex items-center justify-between border-b bg-muted/50 px-4 py-2">
@@ -172,7 +169,7 @@ export function MediaView(props: MediaViewProps) {
           <MediaReportSections
             report={report}
             showOriginalTitles={showOriginalTitles}
-            className="animate-in fade-in space-y-6 duration-300"
+            className="animate-in fade-in space-y-6 duration-300 interactive-tracks"
           />
         </Activity>
       </ViewTransition>
