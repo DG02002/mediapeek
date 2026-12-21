@@ -29,11 +29,13 @@ export interface CollapseOptions {
 
 const DEFAULT_MAX_DIFF_LINES = 5000
 const DEFAULT_COLLAPSE_CONTEXT = 3
-const splitLines = (content: string) => (content === "" ? [] : content.replace(/\r?\n$/, "").split(/\r?\n/))
+const splitLines = (content: string) =>
+  content === "" ? [] : content.replace(/\r?\n$/, "").split(content.includes("\r") ? /\r?\n/ : "\n")
 export const diffLines = (before: string, after: string, options: LineDiffOptions = {}): ReadonlyArray<LineDiffRow> => {
   const left = splitLines(before)
-  const right = splitLines(after)
-  const rows: Array<LineDiffRow> = []
+  const right = before === after ? left : splitLines(after)
+  const rows = new Array<LineDiffRow>(left.length + right.length)
+  let countRows = 0
   let x = 0
   let y = 0
   const emit = (kind: LineDiffRowKind) => {
@@ -44,7 +46,12 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     if (kind !== "removed") {
       y++
     }
-    rows.push({ kind, text, beforeNumber: kind === "added" ? null : x, afterNumber: kind === "removed" ? null : y })
+    rows[countRows++] = {
+      kind,
+      text,
+      beforeNumber: kind === "added" ? null : x,
+      afterNumber: kind === "removed" ? null : y,
+    }
   }
   const replace = (endX: number, endY: number) => {
     while (x < endX) {
@@ -173,6 +180,7 @@ export const diffLines = (before: string, after: string, options: LineDiffOption
     }
   }
   visit(left.length, right.length, true)
+  rows.length = countRows
   return rows
 }
 

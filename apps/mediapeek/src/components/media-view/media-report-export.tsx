@@ -20,11 +20,14 @@ export function MediaReportExport({ report, showOriginalTitles, theme, ref }: Me
       ref={ref}
       aria-hidden="true"
       inert
-      className={theme + " bg-background text-foreground fixed top-0 space-y-10 px-12 py-10"}
+      className={
+        theme +
+        " bg-background text-foreground fixed top-0 w-(--export-width) [inset-inline-start:var(--offset)] [color-scheme:var(--scheme)] space-y-10 px-12 py-10"
+      }
       style={{
-        colorScheme: theme,
-        width: `${MEDIA_EXPORT_WIDTH_PX}px`,
-        insetInlineStart: `-${MEDIA_EXPORT_POSITION_OFFSET_PX}px`,
+        "--scheme": theme,
+        "--export-width": `${MEDIA_EXPORT_WIDTH_PX}px`,
+        "--offset": `-${MEDIA_EXPORT_POSITION_OFFSET_PX}px`,
       }}
     >
       <header className="border-border space-y-6 border-b pb-8">

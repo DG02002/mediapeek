@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "pnpm fmt:check && pnpm lint && pnpm lint:boundaries && pnpm knip && pnpm knip:production",
+    "check": "pnpm fmt:check && pnpm typecheck && pnpm lint && pnpm lint:boundaries && pnpm knip && pnpm knip:production",
     "build": "pnpm --parallel --filter mediapeek --filter mediapeek-analyzer run build",
     "dev": "node scripts/dev.ts",
     "dev:seed": "node scripts/dev.ts seed",
@@ -12,11 +12,10 @@
     "lint": "oxlint --type-aware --type-check apps packages scripts",
     "knip": "knip",
     "knip:production": "knip --production --include files,dependencies",
-    "fmt": "oxfmt apps packages scripts/*.ts scripts/tsconfig.json *.json *.ts *.mjs .dependency-cruiser.cjs .oxfmtrc.json pnpm-workspace.yaml",
+    "fmt": "oxfmt .",
     "fmt:check": "pnpm fmt --check",
     "prepare": "husky",
-    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .turbo apps/*/.turbo packages/*/.turbo",
-    "approve-builds": "pnpm approve-builds",
+    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist packages/*/dist apps/*/.cloudflare",
     "lint:boundaries": "depcruise --config .dependency-cruiser.cjs --cache --cache-strategy content packages apps"
   },
   "devDependencies": {
@@ -32,6 +31,13 @@
     "oxlint": "^1.97.0",
     "tsrs": "^7.1.0",
     "typescript": "catalog:"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
   },
   "engines": {
     "node": "26.15.1"

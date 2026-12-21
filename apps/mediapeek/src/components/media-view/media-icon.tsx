@@ -35,20 +35,10 @@ export const MediaIcon = ({ name, className }: { name: string; className?: strin
   const aspectRatio = BADGE_ASPECT_RATIOS.get(name) ?? 26 / 15
   return (
     <div
-      className={cn("bg-foreground inline-block", className)}
+      className={cn("bg-foreground inline-block aspect-(--ratio) media-badge", className)}
       role="img"
       aria-label={`${name.replaceAll("-", " ")} badge`}
-      style={{
-        maskImage: `url(/badges/${name}.svg)`,
-        maskRepeat: "no-repeat",
-        maskPosition: "center",
-        maskSize: "contain",
-        WebkitMaskImage: `url(/badges/${name}.svg)`,
-        WebkitMaskRepeat: "no-repeat",
-        WebkitMaskPosition: "center",
-        WebkitMaskSize: "contain",
-        aspectRatio: String(aspectRatio),
-      }}
+      style={{ "--badge": `url(/badges/${name}.svg)`, "--ratio": String(aspectRatio) }}
     />
   )
 }

@@ -27,23 +27,13 @@ export default defineConfig({
   ],
   rules: {
     curly: ["error", "multi-line"],
-    "no-warning-comments": ["error", { terms: ["todo", "fixme", "hack", "xxx"], location: "start" }],
-    "typescript/no-floating-promises": "error",
-    "typescript/no-misused-promises": "error",
-    "typescript/await-thenable": "error",
-    "typescript/switch-exhaustiveness-check": "error",
+    "no-warning-comments": ["error", { terms: ["todo", "fixme", "hack", "xxx", "@nocommit"], location: "start" }],
     "typescript/no-unnecessary-condition": "error",
-    "typescript/return-await": ["error", "in-try-catch"],
     "typescript/only-throw-error": "error",
-    "typescript/no-unnecessary-type-assertion": "error",
-    "typescript/no-explicit-any": "error",
-    "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-exports": "error",
 
-    "oxc/no-accumulating-spread": "error",
     "import/no-cycle": "error",
-    "no-promise-executor-return": "error",
-    "no-await-in-loop": "off", // iterative stream/retry loops are intentional
+    "no-await-in-loop": "off",
     "react-hooks/rules-of-hooks": "error",
     "react-hooks/exhaustive-deps": "error",
     "vitest/no-focused-tests": "error",
@@ -55,6 +45,9 @@ export default defineConfig({
     {
       files: ["apps/mediapeek/src/**/*.{ts,tsx}"],
       rules: {
+        "shadcn/no-unknown-classes": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-inline-styles": "error",
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": "error",
         "shadcn/no-restyle": ["error", { allow: ["layout"] }],

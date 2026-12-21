@@ -6,6 +6,6 @@ contact_links:
   - name: Product and technical documentation
     url: https://github.com/DG02002/mediapeek/blob/main/README.md
     about: Read the MediaPeek product overview and maintainer documentation.
-  - name: Contributor setup
-    url: https://github.com/DG02002/mediapeek/blob/main/CONTRIBUTING.md
-    about: Read the contribution policy and developer setup guide.
+  - name: Open MediaPeek
+    url: https://mediapeek.dg02002.workers.dev/
+    about: Try the latest public version before reporting an issue.

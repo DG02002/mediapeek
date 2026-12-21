@@ -9,11 +9,11 @@
       "paths": { "~/*": ["./src/*"] }
     },
     "apps/mediapeek-analyzer": {
-      "project": ["src/**/*.ts", "*.{ts,tsx,mjs}"],
+      "project": ["src/**/*.ts", "*.config.ts"],
       "entry": ["cloudflare.config.ts!"],
       "ignoreDependencies": ["cloudflare"]
     },
     "packages/shared": { "entry": ["src/**/*.ts"], "project": ["src/**/*.ts"] },
-    ".": { "project": ["*.config.{ts,mjs}"] }
+    ".": { "project": ["*.config.{ts,mjs}", "scripts/*.ts"], "entry": ["scripts/*.ts"] }
   }
 }

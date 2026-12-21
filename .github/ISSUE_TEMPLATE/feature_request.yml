@@ -1,6 +1,6 @@
 name: Feature request
 description: Propose a focused product improvement or new capability.
-title: '[Feature]: '
+title: "[Feature]: "
 labels:
   - enhancement
   - needs-triage
@@ -17,8 +17,6 @@ body:
       label: Before submitting
       options:
         - label: I searched existing issues and did not find a duplicate.
-          required: true
-        - label: I read the contribution policy for changes that affect product scope.
           required: true
 
   - type: textarea

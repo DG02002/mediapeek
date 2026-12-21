@@ -309,3 +309,13 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 32px;
 }
+
+@utility media-badge {
+  mask: var(--badge) center / contain no-repeat;
+}
+
+@theme {
+  --color-mediainfo-red: #ff0302;
+  --color-mediainfo-blue: #120ffe;
+  --color-mediainfo-green: #01d318;
+}

@@ -3,10 +3,24 @@ set -euo pipefail
 
 cli="$PWD/apps/mediapeek/node_modules/cf/bin/cf"
 previous() {
-  "$cli" workers deployments list --worker "$1" |
-    jq -ce '(.result? // .) | (.deployments? // .) | .[0].versions |
+  local response
+  if ! response=$("$cli" workers deployments list --worker "$1" 2>&1); then
+    if jq -es 'length == 1 and (.[0].error | .kind == "api" and .status == 404 and [.errors[].code] == [10007])' <<<"$response" >/dev/null; then
+      return 0
+    fi
+    echo "::error::Cannot read deployments for $1" >&2
+    return 1
+  fi
+  jq -cers '
+    select(length == 1) | .[0] | select(.success? != false) |
+    (.result? // .) | (.deployments? // .) | select(type == "array") |
+    if length == 0 then ""
+    else .[0].versions | select(type == "array" and length > 0) |
       map({version_id, percentage}) |
-      select(length > 0 and all(.version_id != null) and (map(.percentage) | add) == 100)'
+      select(all((.version_id | type == "string" and length > 0) and
+        (.percentage | type == "number" and . >= 0 and . <= 100)) and
+        (map(.percentage) | add) == 100)
+    end' <<<"$response"
 }
 
 analyzer=$(previous mediapeek-analyzer)
@@ -16,12 +30,14 @@ web_started=false
 rollback() {
   trap - EXIT
   set +e
-  if "$web_started"; then
+  if "$web_started" && [[ -n "$web" ]]; then
     "$cli" workers deployments create --worker mediapeek --strategy percentage --versions "$web" ||
       echo "::error::Web rollback failed"
   fi
-  "$cli" workers deployments create --worker mediapeek-analyzer --strategy percentage --versions "$analyzer" ||
-    echo "::error::Analyzer rollback failed"
+  if [[ -n "$analyzer" ]]; then
+    "$cli" workers deployments create --worker mediapeek-analyzer --strategy percentage --versions "$analyzer" ||
+      echo "::error::Analyzer rollback failed"
+  fi
   exit 1
 }
 
@@ -31,7 +47,7 @@ web_started=true
 (cd apps/mediapeek && "$cli" deploy --prebuilt)
 
 for attempt in {1..12}; do
-  if curl -fsS --connect-timeout 10 --max-time 20 https://mediapeek.plnk.workers.dev/healthz |
+  if curl -fsS --connect-timeout 10 --max-time 20 https://mediapeek.dg02002.workers.dev/healthz |
     jq -e '.ok and .commit == env.GITHUB_SHA and .version == env.GITHUB_REF_NAME'; then
     trap - EXIT
     exit 0
@@ -39,4 +55,4 @@ for attempt in {1..12}; do
   echo "Release identity check $attempt failed"
   sleep 5
 done
-exit 1
+rollback

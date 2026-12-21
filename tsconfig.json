@@ -20,6 +20,7 @@
   "references": [
     { "path": "./apps/mediapeek" },
     { "path": "./apps/mediapeek-analyzer" },
-    { "path": "./packages/shared" }
+    { "path": "./packages/shared" },
+    { "path": "./scripts" }
   ]
 }

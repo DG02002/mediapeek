@@ -59,11 +59,11 @@ function formatLabel(key: string) {
   const label = LABEL_MAP.get(key)
   if (label) return label
   return key
-    .replaceAll("_", " ") // Replace underscores with spaces
-    .replaceAll(/([A-Z]+)/g, " $1") // Space before upper case sequences
-    .replaceAll(/([A-Z])([A-Z][a-z])/g, "$1 $2") // Handling TitleCase vs acronyms
+    .replaceAll("_", " ")
+    .replaceAll(/([A-Z]+)/g, " $1")
+    .replaceAll(/([A-Z])([A-Z][a-z])/g, "$1 $2")
     .trim()
-    .replace(/^./, (str) => str.toUpperCase()) // Cap first letter
+    .replace(/^./, (str) => str.toUpperCase())
 }
 
 function getItemDisplayText(item: MediaStructureValue): string | null {

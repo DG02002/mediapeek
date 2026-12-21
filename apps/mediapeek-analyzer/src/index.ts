@@ -38,13 +38,19 @@ export default class AnalyzerService extends WorkerEntrypoint {
       type: "bytes",
       start(controller) {
         const emit = (event: AnalyzeStreamEvent) => {
+          if (abort.signal.aborted) return
           const action = advanceStream(status, event.type)
           status = action.state
-          if (action.emit) {
-            controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"))
-          }
-          if (action.settle) {
-            controller.close()
+          try {
+            if (action.emit) {
+              controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"))
+            }
+            if (action.settle) {
+              controller.close()
+            }
+          } catch (error) {
+            abort.abort(error)
+            controller.error(error)
           }
         }
         void executeAnalysis({

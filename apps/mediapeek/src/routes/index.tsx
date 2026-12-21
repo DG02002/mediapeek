@@ -133,8 +133,8 @@ function HomePage() {
             {capabilities.map((cap, idx) => (
               <div
                 key={cap.id}
-                className="group border-border/60 grid gap-6 border-b py-8 transition-all duration-500 ease-out sm:detail-columns sm:gap-10 sm:py-10 starting:opacity-0"
-                style={{ transitionDelay: `${idx * 100}ms` }}
+                className="group delay-(--stagger) border-border/60 grid gap-6 border-b py-8 transition-all duration-500 ease-out sm:detail-columns sm:gap-10 sm:py-10 starting:opacity-0"
+                style={{ "--stagger": `${idx * 100}ms` }}
               >
                 <div className="flex items-center gap-3">
                   <div className="text-primary flex shrink-0 items-center justify-center">

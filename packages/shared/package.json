@@ -17,13 +17,12 @@
     "./media": "./src/media/index.ts"
   },
   "scripts": {
-    "check": "pnpm run fmt:check && pnpm run lint && pnpm run typecheck",
-    "build": "tsc -p tsconfig.build.json",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
-    "test": "vitest run",
+    "check": "pnpm run fmt:check && pnpm run lint",
+    "fmt": "cd ../.. && oxfmt packages/shared",
+    "fmt:check": "pnpm fmt --check",
+    "test": "vitest",
     "typecheck": "tsrs --fast --noEmit",
-    "lint": "cd ../.. && oxlint packages/shared",
+    "lint": "cd ../.. && oxlint --type-aware --type-check packages/shared",
     "clean": "rm -rf dist node_modules"
   },
   "devDependencies": {

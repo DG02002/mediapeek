@@ -7,15 +7,15 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "check": "pnpm run fmt:check && pnpm run lint && pnpm run typecheck",
+    "check": "pnpm run fmt:check && pnpm run lint",
     "build": "cf build && cf deploy --prebuilt --dry-run",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
+    "fmt": "cd ../.. && oxfmt apps/mediapeek-analyzer",
+    "fmt:check": "pnpm fmt --check",
     "dev": "cf dev",
     "test": "vitest",
     "typecheck": "tsrs --fast --noEmit",
-    "lint": "cd ../.. && oxlint apps/mediapeek-analyzer",
-    "clean": "rm -rf dist node_modules"
+    "lint": "cd ../.. && oxlint --type-aware --type-check apps/mediapeek-analyzer",
+    "clean": "rm -rf dist .cloudflare node_modules"
   },
   "dependencies": {
     "@mediapeek/shared": "workspace:*"

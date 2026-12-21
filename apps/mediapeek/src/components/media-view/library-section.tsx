@@ -29,13 +29,13 @@ export function LibrarySection({ library, badges }: LibrarySectionProps) {
                     d="m 1.0888174,725.00179 c -0.60922238,0.0358 -1.09005099,0.62066 -1.09005099,1.33978 l 0,42.32753 c 0,0.74234 0.5126896,1.3398 1.14970499,1.3398 l 1.3919386,0 0,-45.00711 -1.3919386,0 c -0.019903,0 -0.040004,-10e-4 -0.059658,0 z"
                     transform="translate(0,30)"
                     id="path3018"
-                    style={{ fill: "#ff0302" }}
+                    className="fill-mediainfo-red"
                   />
                   <path
                     d="m 5.0278219,725.00125 0,45.00763 1.4877478,0 c 0.6370144,0 1.1497037,-0.59745 1.1497037,-1.3398 l 0,-42.32801 c 0,-0.74232 -0.5126893,-1.33982 -1.1497037,-1.33982 l -1.4877478,0 z"
                     transform="translate(0,30)"
                     id="rect3006"
-                    style={{ fill: "#120ffe" }}
+                    className="fill-mediainfo-blue"
                   />
                   <rect
                     width="2.4874117"
@@ -46,7 +46,7 @@ export function LibrarySection({ library, badges }: LibrarySectionProps) {
                     y="725.00128"
                     transform="translate(0,30)"
                     id="rect3010"
-                    style={{ fill: "#01d318" }}
+                    className="fill-mediainfo-green"
                   />
                   <path
                     d="m 508.10671,395.2334 a 122.22845,122.22845 0 1 1 -244.45689,0 122.22845,122.22845 0 1 1 244.45689,0 z"

@@ -6,6 +6,23 @@ import { collapseDiffLines, diffLines, toSideBySideDiffRows } from "../index"
 const kindsOf = (rows: ReadonlyArray<{ kind: string }>) => rows.map((row) => row.kind)
 
 describe("diffLines", () => {
+  it("keeps blank lines and standalone carriage returns across mixed line endings", () => {
+    const mixed = "a\r\n\nb\rc\n"
+    const expected = ["a", "", "b\rc"]
+    for (const after of [mixed, "a\n\nb\rc\r\n"]) {
+      const rows = diffLines(mixed, after)
+      expect(rows.map((row) => row.text)).toEqual(expected)
+      expect(kindsOf(rows)).toEqual(["context", "context", "context"])
+    }
+  })
+
+  it("returns a dense result at the line limit", () => {
+    const lines = Array.from({ length: 5000 }, (_, i) => String(i))
+    const rows = diffLines(lines.join("\n"), lines.with(2500, "changed").join("\n"))
+    expect(rows).toHaveLength(5001)
+    expect(rows.at(-1)).toEqual({ kind: "context", text: "4999", beforeNumber: 5000, afterNumber: 5000 })
+  })
+
   it("returns context rows with aligned numbers for identical content", () => {
     const rows = diffLines("alpha\nbeta\n", "alpha\nbeta\n")
 

@@ -13,9 +13,10 @@ if (!root) {
 const router = getRouter()
 if (root.hasAttribute("data-static")) {
   await router.load()
-  document.head.querySelectorAll('title,meta[name="description"]').forEach((node) => node.remove())
+  document.head.querySelectorAll('meta[name="description"]').forEach((node) => node.remove())
   root.removeAttribute("data-static")
 }
+document.head.querySelector("title")?.remove()
 createRoot(root).render(
   <StrictMode>
     <RouterProvider router={router} />

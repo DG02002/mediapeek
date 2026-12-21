@@ -27,13 +27,9 @@
     "**/.cloudflare/**",
     "**/worker-configuration.d.ts",
     "node_modules",
-    "build",
     "dist",
-    ".wrangler",
-    ".react-router",
-    "sample",
-    "public/build",
-    "*.d.ts"
+    "*.d.ts",
+    ".zcode/**"
   ],
   "tailwindStylesheet": "apps/mediapeek/src/app.css",
   "tailwindFunctions": ["cn", "cva"],

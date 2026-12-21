@@ -22,5 +22,4 @@ export default defineConfig({
     prerender(),
     cn({ content: ["src/**/*.{ts,tsx}"], out: "src/lib/cn-tables.ts" }),
   ],
-  define: { __BUILD_NUMBER__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
 })

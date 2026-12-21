@@ -1,6 +1,6 @@
 name: Question
 description: Ask a focused question about using or contributing to MediaPeek.
-title: '[Question]: '
+title: "[Question]: "
 labels:
   - question
 body:
@@ -8,7 +8,6 @@ body:
     attributes:
       value: |
         Check the [README](https://github.com/DG02002/mediapeek/blob/main/README.md)
-        and [contributing guide](https://github.com/DG02002/mediapeek/blob/main/CONTRIBUTING.md)
         first. Never include credentials, private URLs, or personal data.
 
   - type: textarea

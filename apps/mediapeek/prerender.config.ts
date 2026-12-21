@@ -46,7 +46,7 @@ export function prerender(): Plugin {
               throw new Error("Invalid static page for " + path)
             }
             const source = shell
-              .replace("</head>", () => title + description + "</head>")
+              .replace("<title>MediaPeek</title>", () => title + description)
               .replace('<div id="root"></div>', () => '<div id="root" data-static>' + html.slice(start) + "</div>")
             this.emitFile({ type: "asset", fileName: (path === "/" ? "home" : path.slice(1)) + ".html", source })
           }

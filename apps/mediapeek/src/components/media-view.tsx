@@ -161,7 +161,7 @@ export function MediaView(props: MediaViewProps) {
   }
   const { report } = parsedReport
   return (
-    <div ref={containerRef} className="animate-in fade-in mx-auto w-full max-w-5xl space-y-6 pb-20">
+    <div ref={containerRef} className="animate-in mx-auto w-full max-w-5xl space-y-6 pb-20">
       <AnalysisWarningBanner warnings={warnings} />
       <MediaHeader
         url={url}
@@ -183,7 +183,7 @@ export function MediaView(props: MediaViewProps) {
           <MediaReportSections
             report={report}
             showOriginalTitles={showOriginalTitles}
-            className="animate-in fade-in space-y-6 duration-300 interactive-tracks"
+            className="animate-in space-y-6 duration-300 interactive-tracks"
           />
         </Activity>
       </ViewTransition>

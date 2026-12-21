@@ -3,16 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "pnpm run fmt:check && pnpm run lint && pnpm run typecheck",
+    "check": "pnpm run fmt:check && pnpm run lint",
     "build": "cf build && cf deploy --prebuilt --dry-run",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
+    "fmt": "cd ../.. && oxfmt apps/mediapeek",
+    "fmt:check": "pnpm fmt --check",
     "dev": "cf dev",
-    "generate-routes": "tsr generate",
     "typecheck": "tsrs --fast --noEmit",
-    "lint": "cd ../.. && oxlint apps/mediapeek",
+    "lint": "cd ../.. && oxlint --type-aware --type-check apps/mediapeek",
     "test": "vitest",
-    "clean": "rm -rf dist .wrangler node_modules"
+    "clean": "rm -rf dist .cloudflare node_modules"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -31,7 +30,6 @@
     "@cloudflare/vitest-plugin": "1.13.0",
     "@mediapeek/config-typescript": "workspace:*",
     "@tailwindcss/vite": "^4.3.3",
-    "@tanstack/router-cli": "^1.167.41",
     "@tanstack/router-plugin": "1.168.43",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
