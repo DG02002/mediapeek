@@ -1,46 +1,80 @@
-import { createRootRoute, Link, HeadContent, Outlet } from "@tanstack/react-router"
+import { ArrowLeft01Icon, FileNotFoundIcon, AlertCircleIcon } from "@hugeicons/core-free-icons"
+import { createRootRoute, Link, HeadContent, Outlet, useLocation } from "@tanstack/react-router"
 
-import { Footer } from "~/components/footer"
-import { Header } from "~/components/header"
+import { Brand } from "~/components/header"
 import { RouteAnnouncer } from "~/components/route-announcer"
 import { ThemeProvider } from "~/components/theme-provider"
 import { Button, buttonVariants } from "~/components/ui/button"
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
+import { Empty, EmptyMedia, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
+import { Icon } from "~/components/ui/icon"
 import { ToastProvider } from "~/components/ui/toast"
 import { TooltipProvider } from "~/components/ui/tooltip"
 
-function PageMessage({ failed = false }: { failed?: boolean }) {
+function PageMessage({ failed = false, error }: { failed?: boolean; error?: unknown }) {
+  const moduleFailed =
+    error instanceof Error &&
+    /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|loading chunk .+ failed/i.test(
+      error.message
+    )
+  const path = window.location.pathname
+  const backLabel = (
+    <>
+      <Icon icon={ArrowLeft01Icon} />
+      Back
+    </>
+  )
+  const returnHome = path === "/app" || path === "/app/"
+  const page = path.startsWith("/app/item/")
+    ? "the media report"
+    : path === "/app/compare"
+      ? "the report comparison"
+      : returnHome
+        ? "recent reports"
+        : path === "/"
+          ? "the home page"
+          : "the requested page"
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header />
-      <main className="grid flex-1 place-items-center p-6" role={failed ? "alert" : undefined}>
-        <Empty>
-          <EmptyHeader>
+    <div className="flex min-h-dvh flex-col pb-16">
+      <a href="/" className="flex h-16 items-center gap-2 self-center no-underline sm:gap-3">
+        <Brand />
+      </a>
+      <main className="grid flex-1 place-items-center py-6" role={failed ? "alert" : undefined}>
+        <Empty className="w-full">
+          <EmptyHeader className="w-full max-w-md">
+            <EmptyMedia variant="icon">
+              <Icon icon={failed ? AlertCircleIcon : FileNotFoundIcon} />
+            </EmptyMedia>
             <EmptyTitle>
-              <h1>{failed ? "Unable to open this page" : "Page not found"}</h1>
+              <h1>{failed ? `Couldn’t open ${page}` : "Page not found"}</h1>
             </EmptyTitle>
             <EmptyDescription>
-              {failed
-                ? "Reload the page to try again, or return to the home page."
-                : "The requested URL does not exist or is no longer available."}
+              {moduleFailed
+                ? "Part of MediaPeek didn’t load. Reload to try again."
+                : failed
+                  ? returnHome
+                    ? "Return home and open the app again. Keep your browser’s site data to preserve saved reports."
+                    : "Open MediaPeek to choose a saved report or analyze a media URL."
+                  : "Check the address or open MediaPeek to analyze a media URL."}
             </EmptyDescription>
           </EmptyHeader>
+          {import.meta.env.DEV && error instanceof Error && (
+            <p className="max-w-md break-all font-mono text-xs text-muted-foreground">DEV · {error.message}</p>
+          )}
           <EmptyContent>
             <div className="flex flex-wrap justify-center gap-2">
-              {failed ? (
-                <>
-                  <Button onClick={() => window.location.reload()}>Reload</Button>
-                  <a className={buttonVariants({ variant: "outline" })} href="/">
-                    Return home
-                  </a>
-                </>
+              {moduleFailed ? (
+                <Button onClick={() => window.location.reload()}>Reload</Button>
+              ) : failed ? (
+                <a className={buttonVariants()} href={returnHome ? "/" : "/app"}>
+                  {returnHome ? backLabel : "Open app"}
+                </a>
               ) : (
                 <>
                   <Link className={buttonVariants({ variant: "outline" })} to="/">
-                    Back to Home
+                    {backLabel}
                   </Link>
                   <Link className={buttonVariants()} to="/app">
-                    Open App
+                    Open app
                   </Link>
                 </>
               )}
@@ -48,18 +82,36 @@ function PageMessage({ failed = false }: { failed?: boolean }) {
           </EmptyContent>
         </Empty>
       </main>
-      <Footer />
       <title>{failed ? "Page error - MediaPeek" : "404 - MediaPeek"}</title>
     </div>
   )
 }
 function App() {
+  const previewError = useLocation({
+    select: ({ pathname, searchStr }) =>
+      import.meta.env.DEV &&
+      import.meta.env.VITE_DEV_SEED === "1" &&
+      pathname === "/app" &&
+      new URLSearchParams(searchStr).get("demo") === "page-error",
+  })
   return (
     <ThemeProvider>
       <HeadContent />
       <TooltipProvider>
         <ToastProvider>
-          <Outlet />
+          {previewError ? (
+            <>
+              <PageMessage failed />
+              <a
+                href="/app"
+                className={buttonVariants({ variant: "outline", size: "sm", className: "fixed right-4 bottom-20" })}
+              >
+                DEV · Exit page error preview
+              </a>
+            </>
+          ) : (
+            <Outlet />
+          )}
         </ToastProvider>
       </TooltipProvider>
       <RouteAnnouncer />
@@ -69,10 +121,10 @@ function App() {
 export const Route = createRootRoute({
   component: App,
   notFoundComponent: () => <PageMessage />,
-  errorComponent: () => (
+  errorComponent: ({ error }) => (
     <ThemeProvider>
       <TooltipProvider>
-        <PageMessage failed />
+        <PageMessage failed error={error} />
       </TooltipProvider>
     </ThemeProvider>
   ),

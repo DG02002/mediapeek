@@ -1,9 +1,9 @@
 import { createElement } from "react"
 
-import { createAnalysisQueue } from "~/modules/analysis/analysis-queue"
-import type { AnalysisQueueItem } from "~/modules/analysis/analysis-queue"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
 import type { AnalysisSession, AnalysisResult } from "~/modules/analysis/analysis-session"
+import { createAnalysisStore } from "~/modules/analysis/analysis-store"
+import type { AnalysisItem } from "~/modules/analysis/analysis-store"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport, StoredReportsSnapshot, StoredReportsStore } from "~/modules/reports/report-storage"
 
@@ -12,15 +12,24 @@ import archive from "./fixtures/archive.json"
 import master from "./fixtures/master.json"
 import streaming from "./fixtures/streaming.json"
 import studio from "./fixtures/studio.json"
-import surround from "./fixtures/surround.json"
 import wide from "./fixtures/wide.json"
+import { sampleIds } from "./sample-ids"
 import { SeedControls as Controls } from "./seed-controls"
 
 const source = (name: string) => "https://media.example/" + name
 const warnings = ["source_range_unsupported", "archive_entry_truncated"] as const
-function report(id: string, filename: string, outputs: StoredReport["outputs"], hours: number): StoredReport {
+function report(
+  id: keyof typeof sampleIds,
+  filename: string,
+  outputs: StoredReport["outputs"],
+  hours: number
+): StoredReport {
   return {
-    id: "seed-" + id,
+    id: sampleIds[id],
+    status: "done",
+    timings: { connect: 182, read: 324, inspect: 642, report: 84 },
+    updatedAt: Date.now() - hours * 3_600_000,
+    recoveryCount: 0,
     filename,
     sourceUrl: source(filename),
     outputs,
@@ -37,7 +46,9 @@ async function populate(reset: boolean) {
   await reportStorageStore.list()
   const { error, reports: current } = reportStorageStore.getSnapshot()
   if (error) throw Error(error)
-  if (!reset && current.length) return
+  const legacy = current.filter((entry) => entry.id.startsWith("seed-"))
+  const untimed = current.filter((entry) => !entry.timings && reports.some((sample) => sample.id === entry.id))
+  if (!reset && current.length && !legacy.length && !untimed.length) return
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("mediapeek-dev-seed")
     request.onerror = () => reject(request.error)
@@ -46,7 +57,20 @@ async function populate(reset: boolean) {
       const tx = db.transaction("reports", "readwrite")
       const store = tx.objectStore("reports")
       if (reset) store.clear()
-      for (const entry of reports) store.put(entry)
+      if (reset || !current.length) {
+        for (const entry of reports) store.put(entry)
+      } else {
+        for (const entry of untimed) {
+          store.put({ ...entry, timings: reports.find((sample) => sample.id === entry.id)?.timings })
+        }
+        for (const entry of legacy) {
+          const id = Object.entries(sampleIds).find(([name]) => "seed-" + name === entry.id)?.[1]
+          if (id && !current.some((row) => row.id === id)) {
+            store.delete(entry.id)
+            store.put({ ...entry, id })
+          }
+        }
+      }
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
       db.close()
@@ -57,20 +81,25 @@ async function populate(reset: boolean) {
 await populate(false)
 
 const scenario = new URLSearchParams(location.search).get("demo") ?? ""
+export function textPreview(id: string) {
+  if (id === sampleIds.studio && scenario === "empty-text") return "saved"
+  if (id === sampleIds.stream && (scenario === "loading-text" || scenario === "text-error")) return "live"
+  return undefined
+}
 export function SeedControls() {
-  if (scenario === "page-error") throw Error("Simulated route failure")
   return createElement(Controls, {
     reset: () => {
       void populate(true).then(() => location.assign("/app"))
     },
   })
 }
+const tracks = (codec: string) => Array.from({ length: 5000 }, (_, i) => `Track ${i}: ${codec}`).join("\n")
 function preview(): StoredReportsSnapshot | undefined {
   const snapshot = { reports: [], error: null, isLoading: false }
   const [base, alternateReport] = reports
   switch (scenario) {
-    case "loading":
-      return { ...snapshot, isLoading: true }
+    case "empty-text":
+      return { ...snapshot, reports: [reports[3]] }
     case "empty":
       return snapshot
     case "storage":
@@ -79,6 +108,15 @@ function preview(): StoredReportsSnapshot | undefined {
       return { ...snapshot, reports: [base] }
     case "missing":
       return { ...snapshot, reports: [{ ...base, outputs: { json: master.json } }, alternateReport] }
+    case "large-diff": {
+      return {
+        ...snapshot,
+        reports: [
+          { ...base, outputs: { text: tracks("AVC") } },
+          { ...alternateReport, outputs: { text: tracks("HEVC") } },
+        ],
+      }
+    }
     case "identical":
       return {
         ...snapshot,
@@ -126,7 +164,6 @@ export function createItemSession(initialAnalysis: AnalysisResult) {
 }
 
 const active = source("Feature.Wide.mp4")
-const waiting = source("Feature.HDR10Plus.mkv")
 const failed = source("Feature.Backup.mkv")
 const limited = source("Feature.Protected.mp4")
 function done(
@@ -134,36 +171,53 @@ function done(
   url: string,
   outputs: AnalysisResult["outputs"],
   issues?: AnalysisResult["warnings"]
-): AnalysisQueueItem {
-  return { id, url, status: "done", analysis: { url, outputs, warnings: issues } }
+): AnalysisItem {
+  return {
+    id,
+    url,
+    status: "done",
+    analysis: {
+      url,
+      outputs,
+      warnings: issues,
+      timings: { connect: 182, read: 324, inspect: 642, seek: 226, report: 84 },
+    },
+  }
 }
-const items: Array<AnalysisQueueItem> = [
+const items: Array<AnalysisItem> = [
   done(
-    "stream",
+    sampleIds.stream,
     source("Feature.Stream.mp4"),
     scenario === "loading-text" || scenario === "text-error"
       ? { json: streaming.json, xml: streaming.xml, html: streaming.html }
       : streaming
   ),
-  done("warnings", source("Collection.tar"), archive, warnings),
-  { id: "progress", url: active, status: "queued" },
-  { id: "waiting", url: waiting, status: "queued" },
+  done(sampleIds.warnings, source("Collection.tar"), archive, warnings),
+  { id: sampleIds.progress, url: active, status: "analyzing" },
   {
-    id: "upstream",
+    id: sampleIds.upstream,
     url: failed,
     status: "error",
+    timings: { connect: 182, read: 324 },
+    failedStep: "read",
     message: "502 · The media server disconnected while reading the file. Try again.",
   },
   {
-    id: "limited",
+    id: sampleIds.limited,
     url: limited,
     status: "error",
+    timings: { connect: 112 },
+    failedStep: "connect",
     message: "429 RATE_LIMITED · Too many requests. Retry to verify access.",
   },
-  done("corrupt", source("Feature.Incomplete.mkv"), { ...wide, json: wide.json.slice(0, 96) }),
+  done(sampleIds.corrupt, source("Feature.Incomplete.mkv"), { ...wide, json: wide.json.slice(0, 96) }),
 ]
 
-export function createSeedQueue() {
+export function isPreviewItem(id: string) {
+  return items.some((item) => item.id === id)
+}
+
+export function createSeedStore(runner: NonNullable<Parameters<typeof createAnalysisStore>[3]>) {
   const browser = createBrowserAnalysisSession()
   let pending: AbortController | undefined
   const listeners = new Set<() => void>()
@@ -182,11 +236,17 @@ export function createSeedQueue() {
         ? {
             phase: "analyzing",
             url: active,
-            progress: { title: "Analyzing metadata", message: "Reading video, audio and subtitle tracks." },
+            progress: {
+              stage: "remote_seek_fetch_started",
+              extraRead: true,
+              timings: { connect: 182, read: 324, inspect: 642, seek: 226 },
+              title: "Reading more data",
+              message: "MediaInfo requested another part of the file to check the track details.",
+            },
           }
         : browser.getSnapshot(),
     async analyze(url, token, challenge) {
-      if (url === active) {
+      if (url === active && location.pathname.endsWith(sampleIds.progress)) {
         const controller = new AbortController()
         pending = controller
         for (const notify of listeners) notify()
@@ -194,7 +254,7 @@ export function createSeedQueue() {
           controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true })
         })
       }
-      if (url === limited) {
+      if (url === limited && location.pathname.endsWith(sampleIds.limited)) {
         const controller = new AbortController()
         pending = controller
         try {
@@ -206,8 +266,7 @@ export function createSeedQueue() {
           pending = undefined
         }
       }
-      if (url === waiting) return { url, outputs: surround }
-      if (url === failed) return { url, outputs: alternate }
+      if (url === failed && location.pathname.endsWith(sampleIds.upstream)) return { url, outputs: alternate }
       return browser.analyze(url, token, challenge)
     },
     cancel() {
@@ -216,5 +275,26 @@ export function createSeedQueue() {
       browser.cancel()
     },
   }
-  return createAnalysisQueue(session, undefined, items)
+  return createAnalysisStore(
+    session,
+    undefined,
+    items.filter(
+      (item) =>
+        location.pathname === "/app/item/" + item.id &&
+        !reportStorageStore.getSnapshot().reports.some((report) => report.id === item.id)
+    ),
+    async (job) => {
+      if (job.id === sampleIds.progress) {
+        await job.analyze()
+        return
+      }
+      await runner({
+        ...job,
+        mode:
+          isPreviewItem(job.id) && !reportStorageStore.getSnapshot().reports.some((report) => report.id === job.id)
+            ? "new"
+            : job.mode,
+      })
+    }
+  )
 }

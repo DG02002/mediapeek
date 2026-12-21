@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./contracts/rpc": "./src/contracts/rpc.ts",
-    "./diff": "./src/diff/index.ts",
     "./analysis-output-formats": "./src/analysis-output-formats.ts",
     "./analyze-contract": "./src/analyze-contract.ts",
     "./analyze-progress": "./src/analyze-progress.ts",

@@ -34,7 +34,7 @@ export function prerender(): Plugin {
           if (!isRouterFactory(factory)) {
             throw new Error("Missing router factory")
           }
-          for (const path of ["/", "/privacy", "/terms", "/cookies", "/usage", "/licenses"]) {
+          for (const path of ["/", "/privacy", "/terms", "/cookies", "/usage"]) {
             const router = factory()
             router.update({ scrollRestoration: false, history: createMemoryHistory({ initialEntries: [path] }) })
             await router.load()

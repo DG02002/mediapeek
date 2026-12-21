@@ -5,8 +5,12 @@
 [Open MediaPeek](https://mediapeek.dg02002.workers.dev/)
 
 Paste a public media URL to inspect the container, codecs, audio, subtitles and
-other metadata. MediaPeek queues URLs one at a time. Save a Media Report to
-reopen it later or compare two saved JSON or text outputs line by line.
+other metadata. MediaPeek analyzes URLs one at a time. Reports and failures are saved automatically in your browser.
+Reopen them later or compare two saved JSON or text outputs line by line.
+An unfinished request can restart once within five minutes when you reopen
+Recent or its item page. Web Locks coordinate tabs, and BroadcastChannel
+relays progress and storage changes. Older attempts and browsers without
+Web Locks require a manual retry. Failed requests never restart on refresh.
 
 The browser keeps saved reports in IndexedDB on the current device. Clearing
 site data deletes them. Export a PNG or copy the output to keep a separate copy.
@@ -90,19 +94,18 @@ Never commit local values.
 
 ### Explore the app with sample reports
 
-Run `pnpm dev:seed` or `pnpm dev seed` and open `/app`. The sample queue
-holds one analysis open. Cancel it to advance the queue and run retries.
+Run `pnpm dev:seed` or `pnpm dev seed` and open `/app`. Open **Preview state**
+to simulate an active analysis or a failed request.
 Retry the rate-limited item to open an offline verification prompt. Dismiss
 the prompt to see the authorization error. Open `/app/compare` for a pair
 of UHD reports.
 
-Use **Preview state** to inspect loading, empty and error states or compare
+Use the floating **Preview state** menu to inspect loading, empty and error states or compare
 identical reports and missing formats. For text scenarios, open **Options**
-and switch on **View as Text**. The preview examples leave saved reports
+and switch on **View as text**. The preview examples leave saved reports
 unchanged. The page error example deliberately triggers the route boundary.
 
-Seed mode stores reports in `mediapeek-dev-seed`. **Reset demo reports and
-queue** replaces every report in that database, including ones saved while
+Seed mode stores reports in `mediapeek-dev-seed`. **Reset demo reports** replaces every report in that database, including ones saved while
 testing. Normal `pnpm dev` uses `mediapeek` and leaves these examples out.
 Sharing still sends an encrypted report to PrivateBin.
 
@@ -121,7 +124,7 @@ Each argument replaces its corresponding fixture. Keep signed links private.
 The generator runs the pinned MediaInfo parser for JSON, text, XML and HTML.
 It reads up to 16 MiB per sample, so later tracks may be incomplete. It
 replaces source titles and chapter labels. Review the output for identifying
-metadata before committing. Archive warnings and queue failures are simulated.
+metadata before committing. Archive warnings and analysis failures are simulated.
 The audio example deliberately stores empty text to test offline viewing.
 
 ## How analysis works
@@ -149,10 +152,10 @@ The two Workers target Cloudflare's Free plan.
   `@cloudflare/oxlint-config`, dependency-cruiser and both Knip modes. Run `pnpm typecheck` for a standalone `tsrs --fast` pass.
   Import deep modules through files at their root. Run `pnpm lint:boundaries`
   to check cross-module imports.
-- `node --expose-gc scripts/benchmark-diff.ts` measures 5,000-line diffs after warmup.
+- `node --expose-gc apps/mediapeek/scripts/benchmark-diff.ts` measures Pierre’s 5,000-line diffs after warmup.
   ArrayBuffer and heap deltas are medians of seven single-call samples. They do not measure peak memory.
 - `pnpm test` runs Node, jsdom and workerd projects in parallel. Fast-check
-  generates input cases. Breadth-first tests exhaust bounded queue, cache and
+  generates input cases. Breadth-first tests exhaust bounded analysis, cache and
   stream states. Workerd exercises the vendored WASM and cancellation.
 - `pnpm build` builds both Workers and runs prebuilt deployment dry runs.
 - After building, run `node scripts/check-budgets.ts` to check raw bundle sizes. The client budget includes every lazy chunk.
@@ -170,7 +173,7 @@ check restores each available traffic split. A newly created Worker has no previ
 
 ## License
 
-**MediaPeek** is released under the [GNU GPLv3](LICENSE). See [open-source licenses](https://mediapeek.dg02002.workers.dev/licenses) for selected third-party notices.
+**MediaPeek** is released under the [GNU GPLv3](LICENSE).
 
 ### Acknowledgments
 

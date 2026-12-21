@@ -1,6 +1,6 @@
+import { SectionHeading } from "~/components/section-heading"
 import type { SubtitleTrackReport } from "~/modules/reports/media-report"
 
-import { SectionHeading } from "./section-heading"
 import { SubtitleTrackRow } from "./subtitle-track-row"
 
 export function SubtitleSection({
@@ -12,7 +12,7 @@ export function SubtitleSection({
 }) {
   if (textTracks.length === 0) return null
   return (
-    <section className="space-y-4">
+    <section>
       <SectionHeading title="Subtitles" />
       <div
         data-defer={textTracks.length > 24 || undefined}

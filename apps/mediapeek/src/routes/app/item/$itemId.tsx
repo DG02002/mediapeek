@@ -1,40 +1,45 @@
-import { AlertCircleIcon, ArrowLeft01Icon } from "@hugeicons/core-free-icons"
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
+import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 
-import { MediaSkeleton } from "~/components/media-skeleton"
+import { ErrorAlert } from "~/components/error-alert"
 import { MediaView } from "~/components/media-view"
+import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
+import { ReportHeader } from "~/components/media-view/report-header"
 import { toast } from "~/components/notifications"
-import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button, buttonVariants } from "~/components/ui/button"
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
+import { Empty, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
-import { Progress } from "~/components/ui/progress"
-import { Spinner } from "~/components/ui/spinner"
 import { seed } from "~/dev/runtime"
-import type { AnalysisQueueItem } from "~/modules/analysis/analysis-queue"
+import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
 import type { AnalysisResult } from "~/modules/analysis/analysis-session"
+import type { AnalysisItem } from "~/modules/analysis/analysis-store"
 import { TurnstileTokenDialog } from "~/modules/analysis/turnstile-token-dialog"
-import { useAnalysisQueue } from "~/modules/analysis/use-analysis-queue"
+import { useAnalysis } from "~/modules/analysis/use-analysis"
 import { useTurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
 import { parseMediaReport } from "~/modules/reports/media-report"
 import type { StoredReport } from "~/modules/reports/report-storage"
-import { SaveReportButton } from "~/modules/reports/save-report-button"
+import { reportStorageStore } from "~/modules/reports/report-storage"
+import { ReportStorageError } from "~/modules/reports/report-storage-error"
 import { StoredReportView } from "~/modules/reports/stored-report-view"
 import { useStoredReports } from "~/modules/reports/use-stored-reports"
 
 const RecentReportsLink = () => (
-  <Link to="/app" className={buttonVariants({ variant: "ghost" })}>
-    <Icon icon={ArrowLeft01Icon} size={16} />
-    Recent reports
+  <Link to="/app" className={buttonVariants({ variant: "ghost", className: "self-start -ms-3" })}>
+    <Icon icon={ArrowLeft01Icon} />
+    Back
   </Link>
 )
 
-const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult }) => {
-  const { queue } = useAnalysisQueue()
-  const { itemId } = Route.useParams()
-  const navigate = useNavigate()
+const AnalysisResultPage = ({
+  analysis,
+  initialTextView,
+}: {
+  readonly analysis: AnalysisResult
+  initialTextView?: boolean
+}) => {
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
   const session = useMemo(
     () => seed?.createItemSession(analysis) ?? createBrowserAnalysisSession({ initialAnalysis: analysis }),
@@ -51,27 +56,11 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
   const parsed = useMemo(() => parseMediaReport({ json, sourceUrl: url }), [json, url])
   return (
     <section className="flex w-full flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <RecentReportsLink />
-        <SaveReportButton
-          analysis={currentAnalysis}
-          filename={parsed.ok ? parsed.report.file.displayName : undefined}
-          session={session}
-          requestTurnstileToken={turnstile.requestToken}
-          onSaved={async (report) => {
-            await navigate({ to: "/app/item/$itemId", params: { itemId: report.id }, replace: true })
-            queue.remove(itemId)
-          }}
-        />
-      </div>
-      {turnstileError && (
-        <Alert variant="error">
-          <Icon icon={AlertCircleIcon} size={16} />
-          <AlertTitle>Verification failed</AlertTitle>
-          <AlertDescription>{turnstileError}</AlertDescription>
-        </Alert>
-      )}
+      <RecentReportsLink />
       <MediaView
+        initialTextView={initialTextView}
+        timings={currentAnalysis.timings}
+        verificationError={turnstileError}
         parsed={parsed}
         data={currentAnalysis.outputs}
         url={currentAnalysis.url}
@@ -87,47 +76,22 @@ const AnalysisResultPage = ({ analysis }: { readonly analysis: AnalysisResult })
   )
 }
 
-const AnalysisProgressPage = ({
+const AnalysisFailurePage = ({
   item,
-  isActive,
-  onCancel,
+  interrupted = false,
+  report,
 }: {
-  readonly item: AnalysisQueueItem
-  readonly isActive: boolean
-  readonly onCancel: () => void
+  report?: StoredReport
+  readonly item: AnalysisItem
+  interrupted?: boolean
 }) => {
-  const title = isActive ? (item.progress?.title ?? "Analyzing media") : "Waiting for the current analysis to finish"
-  const message = isActive
-    ? (item.progress?.message ?? "Connecting to the analyzer.")
-    : "Your analysis will start shortly."
-  return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <RecentReportsLink />
-      <Alert>
-        <Spinner />
-        <AlertTitle>{title}</AlertTitle>
-        <AlertDescription>
-          <span className="block break-all">{item.url}</span>
-          <span className="mt-1 block">{message}</span>
-          {isActive && <Progress aria-label={title} value={null} />}
-        </AlertDescription>
-      </Alert>
-      <Button type="button" variant="outline" onClick={onCancel}>
-        Cancel analysis
-      </Button>
-    </section>
-  )
-}
-
-const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => {
-  const { queue, requestTurnstileToken: requestQueueTurnstileToken } = useAnalysisQueue()
+  const { analysisStore, requestTurnstileToken: requestAnalysisToken } = useAnalysis()
   const navigate = useNavigate()
   const [retryError, setRetryError] = useState<string | null>(null)
-  const turnstile = useTurnstileVerification()
   const [isRetrying, setIsRetrying] = useState(false)
   const retry = () => {
     setIsRetrying(true)
-    const result = queue.retry(item.id, undefined, requestQueueTurnstileToken)
+    const result = analysisStore.retry(item.id, undefined, requestAnalysisToken, item.url)
     if (result.kind === "error") {
       setIsRetrying(false)
       setRetryError(result.message)
@@ -136,34 +100,40 @@ const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => 
     }
   }
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <section className="flex w-full flex-col gap-4">
       <RecentReportsLink />
-      <Alert variant="error">
-        <Icon icon={AlertCircleIcon} size={16} />
-        <AlertTitle>Analysis failed</AlertTitle>
-        <AlertDescription>
-          <span className="block break-all">{item.url}</span>
-          <span className="mt-1 block">{retryError ?? item.message}</span>
-        </AlertDescription>
-      </Alert>
+      <ReportHeader title={item.url} />
+      <div className="space-y-6">
+        {(report?.timings ?? item.timings) && (
+          <AnalysisProgressPanel
+            timings={report?.timings ?? item.timings}
+            failed={report?.failedStep ?? item.failedStep}
+          />
+        )}
+        <ErrorAlert title={interrupted ? "Analysis interrupted" : "Analysis failed"}>
+          {retryError ?? item.message}
+        </ErrorAlert>
+      </div>
       <div className="flex flex-wrap gap-3">
         <Button type="button" loading={isRetrying} onClick={retry}>
-          Retry analysis
+          {interrupted ? "Resume analysis" : "Retry analysis"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => {
-            void navigate({ to: "/app" }).then(() => queue.remove(item.id))
+            void reportStorageStore.delete(item.id).then(
+              () => {
+                analysisStore.remove(item.id)
+                void navigate({ to: "/app" })
+              },
+              () => toast.error("Could not delete this analysis.")
+            )
           }}
         >
           Remove
         </Button>
       </div>
-      <TurnstileTokenDialog
-        verification={turnstile}
-        onError={() => setRetryError("Security check failed. Refresh the page and try again.")}
-      />
     </section>
   )
 }
@@ -171,18 +141,33 @@ const AnalysisFailurePage = ({ item }: { readonly item: AnalysisQueueItem }) => 
 const StoredReportPage = ({ report }: { readonly report: StoredReport }) => (
   <section className="flex w-full flex-col gap-4">
     <RecentReportsLink />
-    <StoredReportView report={report} />
+    {seed?.textPreview(report.id) === "saved" ? (
+      <MediaView
+        stored
+        initialTextView
+        timings={report.timings}
+        data={report.outputs}
+        url={report.sourceUrl}
+        warnings={report.warnings}
+      />
+    ) : (
+      <StoredReportView report={report} />
+    )}
   </section>
 )
 
-const UnavailableReportPage = () => (
-  <Empty>
-    <EmptyHeader>
-      <EmptyTitle>Report unavailable</EmptyTitle>
-      <EmptyDescription>This analysis is no longer active and no saved report matches this URL.</EmptyDescription>
-    </EmptyHeader>
+const MissingReportPage = () => (
+  <Empty data-not-found="">
+    <ReportEmptyHeader>
+      <EmptyTitle>Report not found</EmptyTitle>
+      <EmptyDescription>
+        This report isn’t saved in this browser. Go back and paste the original media URL to analyze it again.
+      </EmptyDescription>
+    </ReportEmptyHeader>
     <EmptyContent>
-      <RecentReportsLink />
+      <Link to="/app" className={buttonVariants({ variant: "outline" })}>
+        Back
+      </Link>
     </EmptyContent>
   </Empty>
 )
@@ -193,38 +178,66 @@ const AppItemRouteContent = ({
   readonly itemId: string | undefined
   readonly storedReports: ReturnType<typeof useStoredReports>
 }) => {
-  const navigate = useNavigate()
-  const { queue, snapshot } = useAnalysisQueue()
-  const queueItem = snapshot.items.find((item) => item.id === itemId)
+  const { snapshot, remoteProgress } = useAnalysis()
   const storedReport = storedReports.reports.find((report) => report.id === itemId)
-  const activeItem = snapshot.items.find((item) => item.id === snapshot.activeItemId)
-  if (queueItem?.status === "done" && queueItem.analysis) {
-    return <AnalysisResultPage key={queueItem.id} analysis={queueItem.analysis} />
-  }
-  if (storedReport) {
-    return <StoredReportPage key={storedReport.id} report={storedReport} />
-  }
-  if (queueItem?.status === "queued" || queueItem?.status === "analyzing") {
+  const analysisItem: AnalysisItem | undefined =
+    snapshot.items.find((item) => item.id === itemId) ??
+    (storedReport?.status === "analyzing"
+      ? {
+          id: storedReport.id,
+          url: storedReport.sourceUrl,
+          status: "analyzing",
+          progress: remoteProgress.get(storedReport.id),
+        }
+      : undefined)
+  if (analysisItem?.status === "done" && analysisItem.analysis) {
     return (
-      <AnalysisProgressPage
-        item={queueItem}
-        isActive={activeItem?.id === queueItem.id}
-        onCancel={() => {
-          queue.remove(queueItem.id)
-          toast.info("Analysis cancelled")
-          void navigate({ to: "/app" })
+      <AnalysisResultPage
+        key={analysisItem.id}
+        analysis={analysisItem.analysis}
+        initialTextView={seed?.textPreview(analysisItem.id) === "live"}
+      />
+    )
+  }
+  if (analysisItem?.status === "analyzing") {
+    return (
+      <section className="flex w-full flex-col gap-4">
+        <RecentReportsLink />
+        <div className="space-y-6">
+          <ReportHeader title={extractFilenameFromUrl(analysisItem.url) || analysisItem.url}>
+            <p className="w-full truncate text-sm text-muted-foreground" title={analysisItem.url}>
+              {analysisItem.url}
+            </p>
+          </ReportHeader>
+          <AnalysisProgressPanel progress={analysisItem.progress} />
+        </div>
+      </section>
+    )
+  }
+  if (analysisItem?.status === "error") return <AnalysisFailurePage item={analysisItem} report={storedReport} />
+  if (storedReport && storedReport.status !== "done") {
+    return (
+      <AnalysisFailurePage
+        report={storedReport}
+        interrupted={storedReport.status === "interrupted" || storedReport.status === "queued"}
+        item={{
+          id: storedReport.id,
+          url: storedReport.sourceUrl,
+          status: "error",
+          message: storedReport.failure ?? "Select Resume analysis to check the media URL again.",
         }}
       />
     )
   }
-  if (queueItem?.status === "error") return <AnalysisFailurePage item={queueItem} />
-  if (storedReports.isLoading) return <MediaSkeleton />
-  return <UnavailableReportPage />
+  if (storedReport) return <StoredReportPage key={storedReport.id} report={storedReport} />
+  if (storedReports.isLoading) return null
+  if (storedReports.error) return <ReportStorageError message={storedReports.error} />
+  return <MissingReportPage />
 }
 
 function AppItemPage() {
   const { itemId } = Route.useParams()
-  const storedReports = useStoredReports()
+  const storedReports = useStoredReports({ recover: true, itemId })
   return <AppItemRouteContent itemId={itemId} storedReports={storedReports} />
 }
 

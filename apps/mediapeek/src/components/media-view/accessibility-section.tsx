@@ -1,19 +1,19 @@
+import { SectionHeading } from "~/components/section-heading"
 import type { MediaReport } from "~/modules/reports/media-report"
 
 import { MediaIcon } from "./media-icon"
-import { SectionHeading } from "./section-heading"
 
 export function AccessibilitySection({ accessibility }: { accessibility: MediaReport["accessibility"] }) {
   const { sdh: hasSDH, closedCaptions: hasCC, audioDescription: hasAD } = accessibility
   if (!hasSDH && !hasCC && !hasAD) return null
   return (
-    <section aria-label="Accessibility" className="mt-8 space-y-6">
+    <section aria-label="Accessibility">
       <SectionHeading title="Accessibility" />
       <div className="grid gap-6 md:grid-cols-2">
         {hasSDH && (
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
             <div className="flex w-20 shrink-0 items-center justify-center">
-              <MediaIcon name="sdh" className="h-8 opacity-80" />
+              <MediaIcon name="sdh" className="h-8" />
             </div>
             <div className="space-y-1">
               <h3 className="text-foreground/85 text-sm font-medium">SDH Subtitles</h3>
@@ -27,7 +27,7 @@ export function AccessibilitySection({ accessibility }: { accessibility: MediaRe
         {hasCC && (
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
             <div className="flex w-20 shrink-0 items-center justify-center">
-              <MediaIcon name="cc" className="h-8 opacity-80" />
+              <MediaIcon name="cc" className="h-8" />
             </div>
             <div className="space-y-1">
               <h3 className="text-foreground/85 text-sm font-medium">Closed Captions</h3>
@@ -41,7 +41,7 @@ export function AccessibilitySection({ accessibility }: { accessibility: MediaRe
         {hasAD && (
           <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
             <div className="flex w-20 shrink-0 items-center justify-center">
-              <MediaIcon name="ad" className="h-8 opacity-80" />
+              <MediaIcon name="ad" className="h-8" />
             </div>
             <div className="space-y-1">
               <h3 className="text-foreground/85 text-sm font-medium">Audio Descriptions</h3>

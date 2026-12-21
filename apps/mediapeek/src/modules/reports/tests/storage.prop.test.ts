@@ -7,7 +7,7 @@ import { cleanAudioTrackTitle, cleanSubtitleTrackTitle, getFirstDefinedFormat } 
 import { uploadToPrivateBin } from "~/modules/share/privatebin"
 
 import { parseMediaReport } from "../media-report"
-import { reportStorageStore as store } from "../report-storage"
+import { clearStoredReports, reportStorageStore as store } from "../report-storage"
 
 it("retains every output across reload and publishes writes without loading flashes", async () => {
   await store.list()
@@ -277,4 +277,20 @@ it("keeps nested values and track extras and cleans titles idempotently", () => 
     ),
     { seed: 24, numRuns: 300 }
   )
+})
+
+it("clears all saved reports immediately and after reloading IndexedDB", async () => {
+  for (const filename of ["first", "second"]) {
+    await store.save({
+      sourceUrl: "https://example.org/" + filename,
+      filename,
+      analyzedAt: new Date().toISOString(),
+      outputs: { json: "{}", text: "" },
+    })
+  }
+  expect(store.getSnapshot().reports).toHaveLength(2)
+  await clearStoredReports()
+  expect(store.getSnapshot().reports).toEqual([])
+  await store.list()
+  expect(store.getSnapshot()).toEqual({ reports: [], error: null, isLoading: false })
 })

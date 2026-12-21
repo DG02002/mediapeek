@@ -1,20 +1,19 @@
-import { ArrowLeftRightIcon, Cancel01Icon } from "@hugeicons/core-free-icons"
-import { collapseDiffLines, diffLines, toSideBySideDiffRows } from "@mediapeek/shared/diff"
-import type { CollapsedDiffRow, LineDiffRow, LineDiffRowKind } from "@mediapeek/shared/diff"
+import { ArrowDown01Icon, InformationCircleIcon, ArrowLeftRightIcon, ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { useNavigate, useSearch } from "@tanstack/react-router"
-import { useId, useMemo, useState } from "react"
+import { lazy, Suspense, useId, useMemo, useState } from "react"
 
+import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
+import { ReportHeading } from "~/components/media-view/report-header"
 import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
-import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
-import { Card, CardPanel } from "~/components/ui/card"
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
+import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
 import { RadioGroupPrimitive, RadioPrimitive } from "~/components/ui/radio-group"
 import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control"
-import { Select, SelectTrigger, SelectPopup, SelectItem, SelectValue } from "~/components/ui/select"
-import { cn } from "~/lib/utils"
+import { Select, SelectPrimitive, SelectTrigger, SelectPopup, SelectItem, SelectValue } from "~/components/ui/select"
 import type { StoredReport } from "~/modules/reports/report-storage"
+
+import { defaults, DiffControls } from "./diff-controls"
 
 export type CompareOutputFormat = "json" | "text"
 export interface CompareSearch {
@@ -42,7 +41,27 @@ const COMPARE_FORMATS: ReadonlyArray<{ readonly id: CompareOutputFormat; readonl
   { id: "json", label: "JSON" },
   { id: "text", label: "Text" },
 ]
-const reportOptionLabel = (report: StoredReport) => `${report.filename} · ${report.analyzedAt}`
+function CompareHeading({ report, editable = false }: { report: StoredReport; editable?: boolean }) {
+  const name = report.filename
+  return (
+    <ReportHeading
+      as="h3"
+      title={
+        editable ? (
+          <SelectPrimitive.Trigger
+            aria-label="Compare with"
+            className="flex max-w-full cursor-pointer items-center gap-2 text-inherit"
+          >
+            <span className="break-all">{name}</span>
+            <Icon icon={ArrowDown01Icon} className="size-5 shrink-0" />
+          </SelectPrimitive.Trigger>
+        ) : (
+          name
+        )
+      }
+    />
+  )
+}
 const hasOutput = (report: StoredReport | undefined, format: CompareOutputFormat) =>
   Boolean(report && report.outputs[format] !== undefined)
 const pickCompareFormat = (
@@ -56,14 +75,7 @@ const pickCompareFormat = (
 
 const toCompareFormat = (value: unknown): CompareOutputFormat | null =>
   COMPARE_FORMATS.find((compareFormat) => compareFormat.id === value)?.id ?? null
-interface CompareDiffSummary {
-  readonly rows: ReadonlyArray<CollapsedDiffRow>
-  readonly addedCount: number
-  readonly removedCount: number
-  readonly changedCount: number
-  readonly beforeLabel: string
-  readonly afterLabel: string
-}
+const ReportDiff = lazy(() => import("./report-diff"))
 
 const normalizeJsonOutput = (content: string) => {
   try {
@@ -77,23 +89,16 @@ const buildCompareDiff = (
   before: StoredReport | undefined,
   after: StoredReport | undefined,
   format: CompareOutputFormat | null
-): CompareDiffSummary | undefined => {
+) => {
   if (!before || !after || !format) return undefined
   const beforeContent = before.outputs[format]
   const afterContent = after.outputs[format]
   if (beforeContent === undefined || afterContent === undefined) return undefined
-  const rows = diffLines(
-    format === "json" ? normalizeJsonOutput(beforeContent) : beforeContent,
-    format === "json" ? normalizeJsonOutput(afterContent) : afterContent
-  )
-  return {
-    rows: collapseDiffLines(rows),
-    addedCount: rows.filter((row) => row.kind === "added").length,
-    removedCount: rows.filter((row) => row.kind === "removed").length,
-    changedCount: rows.filter((row) => row.kind !== "context").length,
-    beforeLabel: reportOptionLabel(before),
-    afterLabel: reportOptionLabel(after),
-  }
+  const file = (report: StoredReport, content: string) => ({
+    name: report.filename + (format === "json" ? ".json" : ".txt"),
+    contents: format === "json" ? normalizeJsonOutput(content) : content,
+  })
+  return { oldFile: file(before, beforeContent), newFile: file(after, afterContent) }
 }
 
 function useReportDiff(
@@ -116,6 +121,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
   const compareLabelId = useId()
   const search = useSearch({ from: "/app/compare" })
   const navigate = useNavigate({ from: "/app/compare" })
+  const [settings, setSettings] = useState(defaults)
   const [isSwapped, setIsSwapped] = useState(false)
   const otherReports = reports.filter((report) => report.id !== baseReport.id)
   const itemIds = search.item
@@ -134,223 +140,152 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
   const changeFormat = (format: CompareOutputFormat | null) => {
     void navigate({ search: (current) => ({ ...current, format: format ?? undefined }), resetScroll: false })
   }
-  const sideLabels = isSwapped
-    ? { before: "the selected report", after: "this report" }
-    : { before: "this report", after: "the selected report" }
-  const missingFormatSides = resolvedFormat
-    ? [
-        !hasOutput(beforeReport, resolvedFormat) ? sideLabels.before : null,
-        !hasOutput(afterReport, resolvedFormat) ? sideLabels.after : null,
-      ].filter((side) => side !== null)
+  const missingReports = resolvedFormat
+    ? [baseReport, ...(targetReport ? [targetReport] : [])].filter((report) => !hasOutput(report, resolvedFormat))
     : []
+  const formatLabel = resolvedFormat === "json" ? "JSON" : "text"
   const diff = useReportDiff(beforeReport, afterReport, resolvedFormat)
-  const sideBySideItems = diff
-    ? toSideBySideDiffRows(diff.rows).map((row, index) => ({
-        row,
-        key: `${String(index)}-${row.kind}-${row.before?.text ?? row.after?.text ?? String(row.hiddenCount ?? "")}`,
-      }))
-    : []
-  function selector(label: string, fixed: boolean) {
-    const choices = (fixed ? [baseReport] : otherReports).map((report) => ({
-      value: report.id,
-      label: reportOptionLabel(report),
-    }))
-    if (!fixed) choices.unshift({ value: "", label: "Choose a report" })
-    return (
-      <div className="grid min-w-0 gap-2 text-sm font-medium">
-        <span>{label}</span>
-        <Select
-          items={choices}
-          value={fixed ? baseReport.id : (targetReport?.id ?? "")}
-          disabled={fixed}
-          onValueChange={(id) => {
-            if (!fixed) changeTarget(id ?? "")
-          }}
-        >
-          <SelectTrigger aria-label={label}>
-            <SelectValue />
+  const selected = (
+    <div className="grid min-w-0 content-start gap-1">
+      <span className="text-sm text-muted-foreground">Selected report</span>
+      <CompareHeading report={baseReport} />
+    </div>
+  )
+  const choices = otherReports.map((report) => ({ value: report.id, label: report.filename }))
+  const picker = (
+    <div className="grid min-w-0 content-start gap-1">
+      <span className="text-sm text-muted-foreground">Compare with</span>
+      <Select
+        items={choices}
+        value={targetReport?.id ?? null}
+        onValueChange={(id) => {
+          if (id) changeTarget(id)
+        }}
+      >
+        {targetReport ? (
+          <CompareHeading report={targetReport} editable />
+        ) : (
+          <SelectTrigger aria-label="Compare with">
+            <SelectValue placeholder="Choose another report" />
           </SelectTrigger>
-          <SelectPopup>
-            {choices.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
-      </div>
-    )
-  }
+        )}
+        <SelectPopup>
+          {choices.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              <span className="break-all">{item.label}</span>
+            </SelectItem>
+          ))}
+        </SelectPopup>
+      </Select>
+    </div>
+  )
+  const swapped = isSwapped && targetReport !== undefined
   return (
     <section aria-labelledby={compareLabelId} className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={compareLabelId} className="text-lg font-semibold">
+      <div>
+        <h2 id={compareLabelId} className="sr-only">
           Compare reports
         </h2>
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          <Icon icon={Cancel01Icon} size={16} />
-          Close compare
+        <Button type="button" variant="ghost" className="-ms-3" onClick={onClose}>
+          <Icon icon={ArrowLeft01Icon} />
+          Back
         </Button>
       </div>
-      <Card>
-        <CardPanel>
-          <div className="grid gap-4 sm:selection-columns">
-            {selector("Before", !isSwapped)}
-            <div className="flex items-end justify-center pb-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                disabled={!targetReport}
-                onClick={() => setIsSwapped(!isSwapped)}
-                aria-label="Swap compare sides"
-                title="Swap compare sides"
-              >
-                <Icon icon={ArrowLeftRightIcon} size={16} />
-              </Button>
+      <div className="grid gap-4 sm:selection-columns sm:[&>div:last-child:not(:first-child)]:justify-items-end sm:[&>div:last-child:not(:first-child)]:text-right">
+        {swapped ? picker : selected}
+        {otherReports.length > 0 && (
+          <>
+            <div className={targetReport ? "flex justify-center sm:pt-5" : "hidden sm:block"}>
+              {targetReport && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xl"
+                  onClick={() => setIsSwapped(!isSwapped)}
+                  aria-label="Swap compare sides"
+                  title="Swap compare sides"
+                >
+                  <Icon icon={ArrowLeftRightIcon} className="size-6" />
+                </Button>
+              )}
             </div>
-            {selector("After", isSwapped)}
-          </div>
-        </CardPanel>
-      </Card>
+            {swapped ? selected : picker}
+          </>
+        )}
+      </div>
       {otherReports.length === 0 && (
         <Empty>
-          <EmptyHeader>
-            <EmptyTitle>One more report needed</EmptyTitle>
-            <EmptyDescription>Save another report to compare against this one.</EmptyDescription>
-          </EmptyHeader>
+          <ReportEmptyHeader>
+            <EmptyTitle>Only one completed report</EmptyTitle>
+            <EmptyDescription>
+              Go back and analyze another media URL. You need two completed reports to compare them.
+            </EmptyDescription>
+          </ReportEmptyHeader>
         </Empty>
       )}
       {targetReport && !resolvedFormat && (
         <Alert variant="info">
-          <AlertTitle>No shared format</AlertTitle>
-          <AlertDescription>Choose two reports that both include JSON or text.</AlertDescription>
+          <Icon icon={InformationCircleIcon} />
+          <AlertTitle>No matching report format</AlertTitle>
+          <AlertDescription>Choose two reports that both include JSON, or two that both include text.</AlertDescription>
         </Alert>
       )}
       {targetReport && resolvedFormat && (
-        <SegmentedControl
-          render={
-            <RadioGroupPrimitive
-              aria-label="Comparison format"
-              value={resolvedFormat}
-              onValueChange={(value) => changeFormat(toCompareFormat(String(value)))}
-            />
-          }
-        >
-          {COMPARE_FORMATS.map(({ id, label }) => (
-            <SegmentedControlItem
-              key={id}
-              render={
-                <RadioPrimitive.Root
-                  value={id}
-                  disabled={!hasOutput(beforeReport, id) || !hasOutput(afterReport, id)}
-                />
-              }
-            >
-              {label}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedControl
+            render={
+              <RadioGroupPrimitive
+                aria-label="Comparison format"
+                value={resolvedFormat}
+                onValueChange={(value) => changeFormat(toCompareFormat(String(value)))}
+              />
+            }
+          >
+            {COMPARE_FORMATS.map(({ id, label }) => (
+              <SegmentedControlItem
+                key={id}
+                render={
+                  <RadioPrimitive.Root
+                    value={id}
+                    disabled={!hasOutput(beforeReport, id) || !hasOutput(afterReport, id)}
+                  />
+                }
+              >
+                {label}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          {diff && diff.oldFile.contents !== diff.newFile.contents && (
+            <DiffControls settings={settings} onChange={setSettings} />
+          )}
+        </div>
       )}
-      {targetReport && missingFormatSides.length > 0 && (
+      {targetReport && missingReports.length > 0 && (
         <Alert variant="info">
-          <AlertTitle>Output unavailable</AlertTitle>
+          <Icon icon={InformationCircleIcon} />
+          <AlertTitle>Missing {formatLabel} output</AlertTitle>
           <AlertDescription>
-            {missingFormatSides.join(" and ")} has no {resolvedFormat} output to compare. Export the report with{" "}
-            {resolvedFormat?.toUpperCase()} included and save it again.
+            {missingReports.map((report) => (
+              <p key={report.id} className="break-all">
+                {report.filename} has no saved {formatLabel} output for {report.sourceUrl}.
+              </p>
+            ))}
+            <p>Choose a format both reports have, or analyze the original media URL again.</p>
           </AlertDescription>
         </Alert>
       )}
-      {diff && diff.changedCount === 0 && (
+      {diff && diff.oldFile.contents === diff.newFile.contents && (
         <Alert variant="info">
-          <AlertTitle>No changes</AlertTitle>
-          <AlertDescription>The {resolvedFormat?.toUpperCase()} output is identical in both reports.</AlertDescription>
+          <Icon icon={InformationCircleIcon} />
+          <AlertTitle>Reports match</AlertTitle>
+          <AlertDescription>The {formatLabel} output is identical in both reports.</AlertDescription>
         </Alert>
       )}
-      {diff && diff.changedCount > 0 && (
-        <Card>
-          <div className="min-w-0 overflow-hidden">
-            <div className="text-muted-foreground flex items-center justify-between gap-3 border-b px-4 py-2.5 text-xs">
-              <span className="font-medium">
-                {diff.beforeLabel} → {diff.afterLabel}
-              </span>
-              <span className="flex shrink-0 items-center gap-2 font-mono">
-                <Badge variant="success">+{String(diff.addedCount)}</Badge>
-                <Badge variant="error">−{String(diff.removedCount)}</Badge>
-              </span>
-            </div>
-            <div className="overflow-x-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent scrollbar-gutter-stable tab-4 tabular-nums">
-              <div className="min-w-168">
-                <div className="grid grid-cols-2 divide-x border-b px-3 py-2 text-xs font-medium text-muted-foreground">
-                  <span className="min-w-0 truncate" title={diff.beforeLabel}>
-                    Before · {diff.beforeLabel}
-                  </span>
-                  <span className="min-w-0 truncate" title={diff.afterLabel}>
-                    After · {diff.afterLabel}
-                  </span>
-                </div>
-                <ol aria-label="Side-by-side report diff" className="font-mono text-xs leading-5">
-                  {sideBySideItems.map((item) => (
-                    <SideBySideDiffRow key={item.key} row={item.row} />
-                  ))}
-                </ol>
-              </div>
-            </div>
-          </div>
-        </Card>
+      {diff && diff.oldFile.contents !== diff.newFile.contents && (
+        <Suspense fallback={null}>
+          <ReportDiff {...diff} settings={settings} />
+        </Suspense>
       )}
     </section>
-  )
-}
-
-const rowStyles: Record<LineDiffRowKind, string> = { context: "", added: "bg-emerald-500/10", removed: "bg-red-500/10" }
-const rowSigns: Record<LineDiffRowKind, string> = { context: "", added: "+", removed: "−" }
-function SideBySideDiffRow({ row }: { row: ReturnType<typeof toSideBySideDiffRows>[number] }) {
-  if (row.kind === "gap") {
-    return (
-      <li
-        className="text-muted-foreground/70 select-none border-b px-3 py-1 text-center"
-        aria-label={`${String(row.hiddenCount)} unchanged lines hidden`}
-      >
-        ⋯ {String(row.hiddenCount)} unchanged lines
-      </li>
-    )
-  }
-  return (
-    <li className="grid grid-cols-2 divide-x diff-row">
-      <SideBySideDiffCell row={row.before} side="before" />
-      <SideBySideDiffCell row={row.after} side="after" />
-    </li>
-  )
-}
-
-function SideBySideDiffCell({ row, side }: { row: LineDiffRow | null; side: "before" | "after" }) {
-  if (!row) return <span className="min-h-5 min-w-0 px-2" aria-hidden />
-  const lineNumber = side === "before" ? row.beforeNumber : row.afterNumber
-  return (
-    <span className={cn("grid min-w-0 line-columns gap-2 px-2", rowStyles[row.kind])}>
-      <span className="text-muted-foreground/50 select-none text-right tabular-nums">
-        {lineNumber === null ? "" : String(lineNumber)}
-      </span>
-      <span
-        className={cn(
-          "select-none",
-          row.kind === "added" && "text-success ",
-          row.kind === "removed" && "text-destructive "
-        )}
-        aria-hidden
-      >
-        {rowSigns[row.kind]}
-      </span>
-      <span
-        className={cn(
-          "min-w-0 break-all whitespace-pre-wrap",
-          row.kind === "added" && "text-success ",
-          row.kind === "removed" && "text-destructive "
-        )}
-      >
-        {row.text || " "}
-      </span>
-    </span>
   )
 }

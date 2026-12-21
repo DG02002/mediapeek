@@ -32,15 +32,15 @@ export function MediaReportExport({ report, showOriginalTitles, theme, ref }: Me
     >
       <header className="border-border space-y-6 border-b pb-8">
         <div className="space-y-2">
-          <p className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
+          <p className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
             MediaPeek metadata report
           </p>
           {file.archive?.name && (
-            <p className="text-muted-foreground font-mono text-xs font-semibold tracking-wider break-all uppercase">
+            <p className="text-muted-foreground font-mono text-xs font-medium tracking-wider break-all uppercase">
               {file.archive.name}
             </p>
           )}
-          <h1 className="text-3xl font-bold tracking-tight break-all">{file.displayName}</h1>
+          <h1 className="text-3xl font-medium tracking-tight break-all">{file.displayName}</h1>
         </div>
         <div className="flex items-start justify-between gap-8">
           <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">

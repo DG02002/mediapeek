@@ -124,7 +124,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
         <div className="flex w-full max-w-full flex-col gap-3">
           {label && (
             <div className="mb-1">
-              <span className="text-muted-foreground/80 text-sm font-bold tracking-widest uppercase">
+              <span className="text-muted-foreground/80 text-sm font-medium tracking-widest uppercase">
                 {label} ({String(data.length)})
               </span>
             </div>
@@ -136,8 +136,8 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
                 <details open key={key} className="border-b py-2">
                   <summary className="cursor-pointer">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold">#{String(position)}</span>
-                      {displayText && <span className="truncate font-semibold normal-case">{displayText}</span>}
+                      <span className="font-medium">#{String(position)}</span>
+                      {displayText && <span className="truncate font-medium normal-case">{displayText}</span>}
                     </div>
                   </summary>
                   <div className="pt-2 pl-1">
@@ -162,7 +162,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
       <div className="flex flex-col gap-4">
         {label && (
           <div className="border-border/40 mb-1 flex flex-wrap items-baseline gap-2 border-b pb-1">
-            <span className="text-muted-foreground/80 text-sm font-bold tracking-widest uppercase">{label}</span>
+            <span className="text-muted-foreground/80 text-sm font-medium tracking-widest uppercase">{label}</span>
             {headerSubtitle && label !== "Extra" && (
               <span className="text-foreground/80 text-xs font-medium">{headerSubtitle}</span>
             )}
@@ -192,7 +192,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
                 {complex.map(([key, val]) => (
                   <details open key={key} className="border-b py-2">
                     <summary className="cursor-pointer">
-                      <span className="font-semibold">{formatLabel(key)}</span>
+                      <span className="font-medium">{formatLabel(key)}</span>
                     </summary>
                     <div className="pt-2 pl-1">
                       <StructureBlock data={val} depth={depth + 1} />

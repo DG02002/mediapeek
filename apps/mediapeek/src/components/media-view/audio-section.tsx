@@ -1,7 +1,7 @@
+import { SectionHeading } from "~/components/section-heading"
 import type { AudioTrackReport } from "~/modules/reports/media-report"
 
 import { AudioTrackRow } from "./audio-track-row"
-import { SectionHeading } from "./section-heading"
 
 export function AudioSection({
   audioTracks,
@@ -12,9 +12,9 @@ export function AudioSection({
 }) {
   if (audioTracks.length === 0) return null
   return (
-    <section className="space-y-4">
+    <section>
       <SectionHeading title="Audio" />
-      <div data-defer={audioTracks.length > 24 || undefined} className="flex flex-col gap-3">
+      <div data-track-list="" data-defer={audioTracks.length > 24 || undefined} className="flex flex-col gap-3">
         {audioTracks.map((audio) => (
           <AudioTrackRow
             key={audio.key}

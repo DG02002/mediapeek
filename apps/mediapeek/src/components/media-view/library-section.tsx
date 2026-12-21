@@ -1,6 +1,6 @@
+import { SectionHeading } from "~/components/section-heading"
 import type { MediaReport } from "~/modules/reports/media-report"
 
-import { SectionHeading } from "./section-heading"
 import { TrademarkNotice } from "./trademark-notice"
 
 interface LibrarySectionProps {
@@ -11,7 +11,7 @@ interface LibrarySectionProps {
 export function LibrarySection({ library, badges }: LibrarySectionProps) {
   if (!library) return null
   return (
-    <section aria-label="Metadata Engine" className="mt-8 space-y-6">
+    <section aria-label="Metadata Engine">
       <SectionHeading title="Metadata Engine" />
       <div className="grid gap-6 md:grid-cols-2">
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
@@ -19,7 +19,7 @@ export function LibrarySection({ library, badges }: LibrarySectionProps) {
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 512 512"
-              className="h-16 w-16 opacity-80"
+              className="h-16 w-16"
               role="img"
               aria-label="MediaInfo logo"
             >

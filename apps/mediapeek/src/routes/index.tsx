@@ -1,5 +1,4 @@
 import { FileZipIcon, FlashIcon, KeyframesMultipleIcon, SecurityLockIcon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
 import { MEDIA_CONSTANTS } from "@mediapeek/shared/media"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { lazy, Suspense } from "react"
@@ -9,7 +8,8 @@ import { Header } from "~/components/header"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
 import { Badge } from "~/components/ui/badge"
 import { buttonVariants } from "~/components/ui/button"
-import { cn } from "~/lib/utils"
+import { Card, CardHeader, CardTitle, CardDescription, CardPanel } from "~/components/ui/card"
+import { Icon } from "~/components/ui/icon"
 
 const capabilities = [
   {
@@ -84,7 +84,7 @@ function HomePage() {
       <Header />
       <main className="flex-1">
         <section>
-          <div className="flex w-full flex-col items-center px-6 py-16 text-center md:px-8 md:py-24 lg:px-10 xl:px-14">
+          <div className="flex page-width flex-col items-center py-16 text-center md:py-24">
             <div className="relative h-28 w-28 sm:h-32 sm:w-32">
               <img
                 src="/badges/icon-light.webp"
@@ -104,13 +104,13 @@ function HomePage() {
               Inspect media metadata from a URL in a clear, reliable interface.
             </p>
             <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-              <Link to="/app" className={cn(buttonVariants({ size: "lg" }), "min-w-40")}>
+              <Link to="/app" className={buttonVariants({ size: "lg" })}>
                 Open App
               </Link>
             </div>
           </div>
         </section>
-        <section className="w-full px-6 pt-0 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
+        <section className="page-width pt-0 pb-16 md:pb-20">
           <div className="isolate overflow-hidden rounded-3xl border p-2 sm:p-3">
             <section
               aria-label="MediaPeek Preview"
@@ -122,9 +122,9 @@ function HomePage() {
             </section>
           </div>
         </section>
-        <section className="w-full px-6 pb-16 md:px-8 md:pb-24 lg:px-10 xl:px-14">
+        <section className="page-width pb-16 md:pb-24">
           <div className="mb-14">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">What it does</h2>
+            <h2 className="text-3xl font-medium tracking-tight sm:text-4xl">What it does</h2>
             <p className="text-muted-foreground mt-3 max-w-xl text-base leading-relaxed sm:text-lg">
               Four things MediaPeek handles, from fetch to share.
             </p>
@@ -138,9 +138,9 @@ function HomePage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="text-primary flex shrink-0 items-center justify-center">
-                    <HugeiconsIcon icon={cap.icon} size={28} aria-hidden="true" />
+                    <Icon icon={cap.icon} className="size-7" />
                   </div>
-                  <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{cap.title}</h3>
+                  <h3 className="text-xl font-medium tracking-tight sm:text-2xl">{cap.title}</h3>
                 </div>
                 <div className="space-y-4">
                   <p className="text-muted-foreground leading-relaxed">{cap.description}</p>
@@ -156,15 +156,15 @@ function HomePage() {
             ))}
           </div>
         </section>
-        <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
-          <article className="space-y-5 rounded-xl border p-6">
-            <header>
-              <h3 className="text-xl font-semibold">Format badges</h3>
-              <p className="max-w-3xl">
+        <section className="page-width pb-16 md:pb-20">
+          <Card render={<article />}>
+            <CardHeader>
+              <CardTitle render={<h3 />}>Format badges</CardTitle>
+              <CardDescription>
                 Badge assets are sourced from Apple TV and Apple Music for consistent media labeling.
-              </p>
-            </header>
-            <div>
+              </CardDescription>
+            </CardHeader>
+            <CardPanel>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 {badges.map((badge) => (
                   <div key={badge} className="bg-background/70 flex items-center justify-center rounded-xl border p-4">
@@ -184,10 +184,10 @@ function HomePage() {
                   Apple Music.
                 </p>
               </div>
-            </div>
-          </article>
+            </CardPanel>
+          </Card>
         </section>
-        <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
+        <section className="page-width pb-16 md:pb-20">
           <div className="border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
@@ -204,7 +204,7 @@ function HomePage() {
                   />
                 </div>
                 <div className="space-y-3">
-                  <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">Metadata engine</h2>
+                  <h2 className="max-w-3xl text-3xl font-medium tracking-tight sm:text-4xl">Metadata engine</h2>
                   <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
                     MediaPeek uses mediainfo.js for metadata analysis. It runs in WebAssembly and is based on
                     MediaInfoLib.
@@ -237,7 +237,7 @@ function HomePage() {
             </div>
           </div>
         </section>
-        <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
+        <section className="page-width pb-16 md:pb-20">
           <div className="border-border/70 overflow-hidden rounded-4xl border">
             <div className="px-6 py-8 sm:px-10 sm:py-10">
               <div className="space-y-6">
@@ -256,7 +256,7 @@ function HomePage() {
                   />
                 </div>
                 <div className="space-y-3">
-                  <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
+                  <h2 className="max-w-3xl text-3xl font-medium tracking-tight sm:text-4xl">
                     Built in public, maintained on GitHub.
                   </h2>
                   <p className="text-muted-foreground max-w-2xl text-base leading-relaxed sm:text-lg">
@@ -269,7 +269,7 @@ function HomePage() {
                     href="https://github.com/DG02002/mediapeek"
                     target="_blank"
                     rel="noreferrer"
-                    className={cn(buttonVariants({ size: "lg", variant: "outline" }), "min-w-48")}
+                    className={buttonVariants({ size: "lg", variant: "outline" })}
                   >
                     View Source Code
                   </a>
@@ -278,11 +278,11 @@ function HomePage() {
             </div>
           </div>
         </section>
-        <section className="w-full px-6 pb-16 md:px-8 md:pb-20 lg:px-10 xl:px-14">
+        <section className="page-width pb-16 md:pb-20">
           <div className="border-border/70 overflow-hidden rounded-4xl border">
             <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
               <div className="space-y-3">
-                <h2 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h2 className="max-w-3xl text-3xl font-medium tracking-tight sm:text-4xl">
                   Trademark and attribution notices
                 </h2>
                 <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">

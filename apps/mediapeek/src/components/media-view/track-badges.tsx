@@ -1,22 +1,23 @@
 import { Badge } from "~/components/ui/badge"
 
 interface TrackBadgesProps {
+  compact?: boolean
   isDefault: boolean
   isForced: boolean
-  className?: string
 }
 
-export function TrackBadges({ isDefault, isForced, className }: TrackBadgesProps) {
+export function TrackBadges({ compact = false, isDefault, isForced }: TrackBadgesProps) {
+  const labelSize = compact ? "text-sm" : "text-base"
   return (
     <>
       {isDefault && (
-        <Badge variant="outline" size="sm" className={className}>
-          Default
+        <Badge variant="outline" size="lg">
+          <span className={labelSize}>Default</span>
         </Badge>
       )}
       {isForced && (
-        <Badge variant="outline" size="sm" className={className}>
-          Forced
+        <Badge variant="outline" size="lg">
+          <span className={labelSize}>Forced</span>
         </Badge>
       )}
     </>

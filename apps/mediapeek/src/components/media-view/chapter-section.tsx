@@ -1,23 +1,18 @@
+import { SectionHeading } from "~/components/section-heading"
 import type { ChapterReport } from "~/modules/reports/media-report"
-
-import { SectionHeading } from "./section-heading"
 
 export function ChapterSection({ chapters }: { chapters: ReadonlyArray<ChapterReport> }) {
   if (chapters.length === 0) return null
   return (
-    <section className="space-y-4">
+    <section>
       <SectionHeading title="Chapters" />
-      <div className="border-border/40 bg-card/30 max-h-75 overflow-y-auto rounded-lg border p-4">
-        <div data-defer={chapters.length > 24 || undefined} className="grid grid-cols-1 gap-x-8 gap-y-2">
-          {chapters.map(({ time, name }) => (
-            <div key={time + ":" + name} className="border-border/30 flex gap-4 border-b py-2 text-sm last:border-0">
-              <span className="text-muted-foreground w-24 shrink-0 font-mono">{time.split(".")[0]}</span>
-              <span className="text-foreground/85 truncate font-medium break-all">
-                {name.replace(/^[a-z]{2}:/, "")}
-              </span>
-            </div>
-          ))}
-        </div>
+      <div data-defer={chapters.length > 24 || undefined} className="grid grid-cols-1 divide-y">
+        {chapters.map(({ time, name }) => (
+          <div key={time + ":" + name} className="flex items-baseline gap-4 py-3 text-sm">
+            <span className="text-muted-foreground w-24 shrink-0 font-mono">{time.split(".")[0]}</span>
+            <span className="min-w-0 wrap-anywhere font-medium">{name.replace(/^[a-z]{2}:/, "")}</span>
+          </div>
+        ))}
       </div>
     </section>
   )

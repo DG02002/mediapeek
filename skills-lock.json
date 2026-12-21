@@ -210,6 +210,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "diffs": {
+      "commit": "a6e7b939af8e934b8c674515252b48bfd5dffe11",
+      "computedHash": "eaf5030cfbdc7134f648cd1acae7efc368f31cc500ecec9a0ec10eda232da917",
+      "skillPath": "skills/diffs/SKILL.md",
+      "source": "pierrecomputer/pierre",
+      "sourceType": "github"
+    },
     "domain-modeling": {
       "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "computedHash": "0309daaa3e5520b6a1d9c8496bb20284c478748148910730294311ee5690e364",

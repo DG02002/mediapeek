@@ -1,3 +1,4 @@
+import { hasEstimatedSize } from "~/modules/reports/media-report"
 import type { MediaReport } from "~/modules/reports/media-report"
 
 import { AccessibilitySection } from "./accessibility-section"
@@ -18,7 +19,7 @@ export function MediaReportSections({ report, showOriginalTitles, className }: M
   return (
     <div className={className}>
       <GeneralSection report={report} />
-      <VideoSection videoTracks={report.videos} archiveSizingWarning={report.file.archive?.sizing.warning} />
+      <VideoSection videoTracks={report.videos} estimatedSize={hasEstimatedSize(report.file)} />
       <AudioSection audioTracks={report.audios} showOriginalTitles={showOriginalTitles} />
       <SubtitleSection textTracks={report.subtitles} showOriginalTitles={showOriginalTitles} />
       <ChapterSection chapters={report.chapters} />

@@ -15,7 +15,7 @@ export const Route = createFileRoute("/privacy")(
       ],
       [
         "Reports stay in your browser",
-        "Analysis results remain in the browser unless you choose to export or share them. When you save a Media Report, MediaPeek stores its requested output formats in IndexedDB on your device. The report remains there until you delete it or clear this site's browser data. MediaPeek does not keep server-side copies of your reports.",
+        "Analysis results remain in the browser unless you choose to export or share them. MediaPeek automatically stores the source URL and either the report outputs or the failure message in IndexedDB on your device. If you reopen an unfinished analysis within five minutes, MediaPeek may resend the URL once to restart it. The report remains there until you delete it or clear this site's browser data. MediaPeek does not keep server-side copies of your reports.",
         "Exporting downloads the selected report to your device.",
       ],
       [

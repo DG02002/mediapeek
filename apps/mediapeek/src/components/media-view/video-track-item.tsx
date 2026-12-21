@@ -4,8 +4,8 @@ import type { VideoTrackReport } from "~/modules/reports/media-report"
 import { ArchiveEstimateTooltip } from "./archive-estimate-tooltip"
 import { Details, profile } from "./media-detail-item"
 
-type Props = { video: VideoTrackReport; archiveSizingWarning?: string }
-export function VideoTrackItem({ video, archiveSizingWarning }: Props) {
+type Props = { video: VideoTrackReport; estimatedSize: boolean }
+export function VideoTrackItem({ video, estimatedSize }: Props) {
   const bitrate = cleanBitrateString(video.bitrate ?? video.overallBitrate)
   const chroma = video.chromaSubsamplingText ?? video.chromaSubsampling
   const position = video.chromaSubsamplingPosition
@@ -33,7 +33,7 @@ export function VideoTrackItem({ video, archiveSizingWarning }: Props) {
           "Bitrate",
           bitrate && (
             <>
-              {bitrate} <ArchiveEstimateTooltip warning={archiveSizingWarning} />
+              {bitrate} {estimatedSize && <ArchiveEstimateTooltip metric="bitrate" />}
             </>
           ),
           video.bitrateModeText ?? video.bitrateMode,

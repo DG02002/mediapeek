@@ -1,3 +1,4 @@
+import { Alert02Icon } from "@hugeicons/core-free-icons"
 import {
   ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED,
   ANALYZE_WARNING_FORMAT_GENERATION_FAILED,
@@ -7,33 +8,35 @@ import {
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 
 import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
-
-const ANALYSIS_WARNING_COPY = {
-  [ANALYZE_WARNING_RANGE_UNSUPPORTED]:
-    "The source ignored byte ranges. MediaPeek inspected up to the first 4 MiB of the file.",
-  [ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN]:
-    "The source did not report its total size, so MediaPeek may not be able to inspect the full file.",
-  [ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED]:
-    "This archive entry was larger than the portion fetched, so analysis covered only its first portion.",
-  [ANALYZE_WARNING_FORMAT_GENERATION_FAILED]:
-    "One or more requested output formats failed to generate. Their displayed error placeholders are not metadata.",
-} satisfies Record<AnalyzeWarningCode, string>
+import { Icon } from "~/components/ui/icon"
 
 export function AnalysisWarningBanner({ warnings }: { warnings?: ReadonlyArray<AnalyzeWarningCode> }) {
-  const messages =
-    warnings?.map((warning, index) => ({
-      id: `${warning}-${String(index)}`,
-      message: ANALYSIS_WARNING_COPY[warning],
-    })) ?? []
-  if (messages.length === 0) return null
+  if (!warnings?.length) return null
+  const limited = warnings.includes(ANALYZE_WARNING_RANGE_UNSUPPORTED)
+  const archive = warnings.includes(ANALYZE_WARNING_ARCHIVE_ENTRY_TRUNCATED)
+  const unknown = warnings.includes(ANALYZE_WARNING_SOURCE_SIZE_UNKNOWN)
+  const missing = warnings.includes(ANALYZE_WARNING_FORMAT_GENERATION_FAILED)
+  let summary = ""
+  if (limited) {
+    summary = archive
+      ? "MediaPeek read only the start of the archive (up to 4 MiB). Details stored later in the media file may be missing."
+      : "MediaPeek read only the start of the file (up to 4 MiB). Details stored later in the file may be missing."
+  } else if (archive) {
+    summary =
+      "MediaPeek could only read the beginning of the media file inside the archive. Details stored near the end may be missing."
+  }
   return (
     <Alert variant="warning">
-      <AlertTitle>Analysis warning</AlertTitle>
+      <Icon icon={Alert02Icon} />
+      <AlertTitle>
+        {limited || archive ? "Partial report" : unknown ? "File size unavailable" : "Some formats are unavailable"}
+      </AlertTitle>
       <AlertDescription>
-        {" "}
-        {messages.map(({ id, message }) => (
-          <p key={id}>{message}</p>
-        ))}
+        {summary && <p>{summary}</p>}
+        {unknown && <p>The server didn’t tell MediaPeek how large the file is.</p>}
+        {missing && (
+          <p>MediaPeek couldn’t generate every format. Affected formats show an error in place of metadata.</p>
+        )}
       </AlertDescription>
     </Alert>
   )

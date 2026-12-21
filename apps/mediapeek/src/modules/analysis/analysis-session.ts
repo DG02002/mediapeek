@@ -1,10 +1,15 @@
+import { outputIds } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalysisOutputId, AnalysisOutputResults } from "@mediapeek/shared/analysis-output-formats"
 import { isAnalyzeResponse } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode, AnalyzeResponse } from "@mediapeek/shared/analyze-contract"
+import type { AnalyzeProgressStage } from "@mediapeek/shared/analyze-progress"
 import { ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "@mediapeek/shared/analyze-progress"
 
 import { ANALYSIS_REQUEST_TIMEOUT_MS, ANALYSIS_RETRY_BACKOFF_MS, MAX_ANALYSIS_RETRIES } from "~/constants"
 import { isAnalyzeProgressStreamResponse, readAnalyzeStreamResponse } from "~/lib/analyze-stream"
+
+import { checkpoint, startTiming } from "./analysis-timing"
+import type { Timings } from "./analysis-timing"
 
 const RETRYABLE_HTTP_STATUSES = new Set([502, 503, 504])
 class AnalysisRequestError extends Error {
@@ -39,6 +44,7 @@ const waitForRetry = (durationMs: number, signal: AbortSignal) =>
     signal.addEventListener("abort", handleAbort, { once: true })
   })
 export interface AnalysisResult {
+  readonly timings?: Timings
   readonly url: string
   readonly requestId?: string
   readonly outputs: Readonly<AnalysisOutputResults>
@@ -46,6 +52,10 @@ export interface AnalysisResult {
 }
 
 export interface AnalysisProgress {
+  readonly timings?: Timings
+  readonly observedAt?: number
+  readonly stage?: AnalyzeProgressStage
+  readonly extraRead?: boolean
   readonly title: string
   readonly message: string
 }
@@ -54,7 +64,13 @@ type AnalysisSessionSnapshot =
   | { readonly phase: "idle" }
   | { readonly phase: "analyzing"; readonly url: string; readonly progress?: AnalysisProgress }
   | { readonly phase: "ready"; readonly analysis: AnalysisResult }
-  | { readonly phase: "failed"; readonly url: string; readonly message: string }
+  | {
+      readonly phase: "failed"
+      readonly timings: Timings
+      readonly failedStep: keyof Timings
+      readonly url: string
+      readonly message: string
+    }
 export interface AnalysisSession {
   getSnapshot(this: void): AnalysisSessionSnapshot
   subscribe(this: void, listener: () => void): () => void
@@ -95,7 +111,7 @@ type Challenge = Parameters<AnalysisSession["analyze"]>[2]
 type Progress = (progress: AnalysisProgress) => void
 async function request(
   url: string,
-  format: AnalysisOutputId,
+  format: ReadonlyArray<AnalysisOutputId>,
   signal: AbortSignal,
   token?: string,
   onProgress?: Progress
@@ -111,10 +127,14 @@ async function request(
     method: "POST",
     headers,
     signal,
-    body: JSON.stringify({ url, format: [format] }),
+    body: JSON.stringify({ url, format }),
   })
   if (isAnalyzeProgressStreamResponse(response)) {
-    const terminal = await readAnalyzeStreamResponse(response, ({ title, message }) => onProgress?.({ title, message }))
+    let extraRead = false
+    const terminal = await readAnalyzeStreamResponse(response, ({ stage, title, message }) => {
+      if (stage === "remote_seek_fetch_started") extraRead = true
+      onProgress?.({ stage, title, message, extraRead })
+    })
     if (terminal.type === "error") {
       throw new AnalysisRequestError(terminal.error.message, terminal.error.retryable, {
         status: response.status,
@@ -158,7 +178,7 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
   }
   async function run(
     url: string,
-    format: AnalysisOutputId,
+    format: ReadonlyArray<AnalysisOutputId>,
     challenge?: Challenge,
     token?: string,
     progress?: Progress
@@ -230,16 +250,29 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
         publish(next)
       }
     }
+    const measure = startTiming()
+    let failedStep: keyof Timings = "connect"
     update({ phase: "analyzing", url })
     try {
-      const { requestId, results, warnings } = await run(url, "json", challenge, token, (progress) =>
-        update({ phase: "analyzing", url, progress })
-      )
-      const analysis = { url, requestId, outputs: results, warnings }
+      const { requestId, results, warnings } = await run(url, outputIds, challenge, token, (progress) => {
+        failedStep = progress.stage ? checkpoint[progress.stage] : "connect"
+        update({
+          phase: "analyzing",
+          url,
+          progress: { ...progress, timings: measure(progress.stage), observedAt: Date.now() },
+        })
+      })
+      const analysis = { url, requestId, outputs: results, warnings, timings: measure() }
       update({ phase: "ready", analysis })
       return analysis
     } catch (error) {
-      update({ phase: "failed", url, message: error instanceof Error ? error.message : "Analysis failed." })
+      update({
+        phase: "failed",
+        url,
+        timings: measure(),
+        failedStep,
+        message: error instanceof Error ? error.message : "Analysis failed.",
+      })
       throw error
     }
   }
@@ -259,7 +292,7 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
     if (pending) return pending
     const { analysis } = snapshot
     const generation = analysisGeneration
-    const request = run(analysis.url, format, requestTurnstileToken)
+    const request = run(analysis.url, [format], requestTurnstileToken)
       .then((outcome) => {
         const results: Partial<AnalysisOutputResults> = outcome.results
         const content = results[format]

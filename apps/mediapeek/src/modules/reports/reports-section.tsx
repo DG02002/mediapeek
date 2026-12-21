@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
+import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
 import { toast } from "~/components/notifications"
-import { Alert, AlertTitle, AlertDescription, AlertAction } from "~/components/ui/alert"
+import { SectionHeading } from "~/components/section-heading"
 import {
   AlertDialog,
   AlertDialogPopup,
@@ -12,20 +13,47 @@ import {
   AlertDialogFooter,
   AlertDialogClose,
 } from "~/components/ui/alert-dialog"
+import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
-import { Skeleton } from "~/components/ui/skeleton"
+import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
+import { Spinner } from "~/components/ui/spinner"
 import { seed } from "~/dev/runtime"
+import type { AnalysisItem } from "~/modules/analysis/analysis-store"
+import { useAnalysis } from "~/modules/analysis/use-analysis"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
-import { ReportRow } from "./report-row"
+import { RecentRow, ReportRow } from "./report-row"
+import { ReportStorageError } from "./report-storage-error"
 import { useStoredReports } from "./use-stored-reports"
+
+const analysisItemStatus: Record<AnalysisItem["status"], string> = {
+  analyzing: "Analyzing",
+  done: "Analysis complete",
+  error: "Analysis failed",
+}
 
 export function ReportsSection() {
   const navigate = useNavigate()
-  const reportsSnapshot = useStoredReports()
-  const { reports } = reportsSnapshot
+  const reportsSnapshot = useStoredReports({ recover: true })
+
+  const { snapshot, analysisStore, requestTurnstileToken, cancel, remoteProgress } = useAnalysis()
+  const recentItems = snapshot.items.filter((item) => !seed?.isPreviewItem(item.id))
+  const activeIds = new Set(recentItems.map((item) => item.id))
+  const saved = reportsSnapshot.reports.filter((report) => !activeIds.has(report.id))
+  const reports = saved.filter((report) => report.status !== "analyzing")
+  const items: Array<AnalysisItem> = [
+    ...recentItems.toReversed(),
+    ...saved
+      .filter((report) => report.status === "analyzing")
+      .map((report): AnalysisItem => ({
+        id: report.id,
+        url: report.sourceUrl,
+        status: "analyzing",
+        progress: remoteProgress.get(report.id),
+      })),
+  ]
+  const hasItems = reports.length > 0 || items.length > 0
   const [deleteTarget, setDeleteTarget] = useState<StoredReport | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -45,54 +73,81 @@ export function ReportsSection() {
   }
   return (
     <section
-      aria-labelledby={reports.length > 0 ? "recent-title" : undefined}
-      aria-label={reports.length === 0 ? "Recent reports" : undefined}
-      className="space-y-4"
+      aria-labelledby={hasItems ? "recent-title" : undefined}
+      aria-label={!hasItems ? "Recent reports" : undefined}
     >
-      {reports.length > 0 && (
-        <h2 id="recent-title" className="font-heading text-2xl font-bold">
-          Recent
-        </h2>
-      )}
+      {hasItems && <SectionHeading id="recent-title" title="Recent" />}
       {message && <p role="status">{message}</p>}
       {reportsSnapshot.error ? (
-        <Alert variant="error">
-          <AlertTitle>Unable to load saved reports</AlertTitle>
-          <AlertDescription>{reportsSnapshot.error}</AlertDescription>
-          <AlertAction>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void (seed?.retryStorage() ?? reportStorageStore.list())}
-            >
-              Retry
-            </Button>
-          </AlertAction>
-        </Alert>
+        <ReportStorageError message={reportsSnapshot.error} />
       ) : (
-        reports.length === 0 &&
-        (reportsSnapshot.isLoading ? (
-          <div role="status" aria-label="Loading your reports" className="space-y-3">
-            {[1, 2, 3].map((id) => (
-              <Skeleton key={id} className="h-20" />
-            ))}
-          </div>
-        ) : (
+        !hasItems &&
+        !reportsSnapshot.isLoading && (
           <Empty>
-            <EmptyHeader>
+            <ReportEmptyHeader>
               <EmptyTitle>No saved reports yet</EmptyTitle>
-              <EmptyDescription>Paste a media URL above to inspect and save reports in this browser.</EmptyDescription>
-            </EmptyHeader>
+              <EmptyDescription>
+                Paste a media URL above. Results and errors are saved automatically in this browser.
+              </EmptyDescription>
+            </ReportEmptyHeader>
           </Empty>
-        ))
+        )
       )}
-      {reports.length > 0 && (
-        <ol className="flex flex-col divide-y divide-border/70">
+      {hasItems && (
+        <ol className="flex flex-col divide-y divide-border [&>li:first-child]:pt-0">
+          {items.map((item) => {
+            const active = item.status === "analyzing"
+            return (
+              <RecentRow
+                key={item.id}
+                id={item.id}
+                title={item.url}
+                detail={
+                  <span className="flex items-center gap-2">
+                    <Badge variant={({ analyzing: "info", done: "success", error: "error" } as const)[item.status]}>
+                      {item.status === "analyzing" && <Spinner />}
+                      {analysisItemStatus[item.status]}
+                    </Badge>
+                    <span className="truncate">{item.message ?? item.progress?.title}</span>
+                  </span>
+                }
+              >
+                {item.status === "error" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const result = analysisStore.retry(item.id, undefined, requestTurnstileToken)
+                      if (result.kind === "error") toast.error(result.message)
+                    }}
+                  >
+                    Retry
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (active) {
+                      cancel(item.id)
+                      toast.info("Analysis cancelled")
+                    } else analysisStore.remove(item.id)
+                  }}
+                >
+                  {active ? "Cancel" : "Remove"}
+                </Button>
+              </RecentRow>
+            )
+          })}
           {reports.map((report) => (
             <ReportRow
               key={report.id}
               report={report}
-              onOpen={() => void navigate({ to: "/app/item/$itemId", params: { itemId: report.id } })}
+              onRetry={() => {
+                const result = analysisStore.retry(report.id, undefined, requestTurnstileToken, report.sourceUrl)
+                if (result.kind === "error") toast.error(result.message)
+                else void navigate({ to: "/app/item/$itemId", params: { itemId: report.id } })
+              }}
               onCompare={() => {
                 void navigate({ to: "/app/compare", search: { item: [report.id] } })
               }}

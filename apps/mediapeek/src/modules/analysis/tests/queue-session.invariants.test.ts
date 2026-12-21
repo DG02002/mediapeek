@@ -1,11 +1,11 @@
 import { expect, it, vi } from "vitest"
 
-import { transitionQueue } from "../analysis-queue"
-import type { AnalysisQueueSnapshot, QueueEvent } from "../analysis-queue"
 import { createBrowserAnalysisSession } from "../analysis-session"
+import { transitionAnalysis } from "../analysis-store"
+import type { AnalysisStoreSnapshot, AnalysisEvent } from "../analysis-store"
 
 it("keeps exactly the active item analyzing across all two-item transitions", () => {
-  const frontier: Array<AnalysisQueueSnapshot> = [{ items: [], activeItemId: null }]
+  const frontier: Array<AnalysisStoreSnapshot> = [{ items: [], activeItemId: null }]
   const visited = new Set<string>()
   for (const state of frontier) {
     const key = JSON.stringify(state)
@@ -18,18 +18,16 @@ it("keeps exactly the active item analyzing across all two-item transitions", ()
     expect(new Set(state.items.map((item) => item.id)).size).toBe(state.items.length)
     for (const id of ["a", "b"]) {
       const url = "https://example.org/" + id
-      const events: Array<QueueEvent> = [
-        { type: "add", item: { id, url, status: "queued" } },
-        { type: "start", id },
+      const events: Array<AnalysisEvent> = [
+        { type: "add", item: { id, url, status: "analyzing" } },
         { type: "retry", id },
-        { type: "cancel", id },
         { type: "failure", id, message: "failed" },
         { type: "progress", id, progress: { title: "Loading", message: "Reading" } },
         { type: "success", id, analysis: { url, outputs: { json: "{}" } } },
         { type: "remove", id },
       ]
       for (const event of events) {
-        const next = transitionQueue(state, event)
+        const next = transitionAnalysis(state, event)
         if (event.type === "remove") {
           expect(next.items.some((item) => item.id === id)).toBe(false)
         }

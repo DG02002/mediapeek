@@ -406,3 +406,8 @@ export const parseMediaReport = ({ json, sourceUrl }: { json: string; sourceUrl:
   )
   return createMediaReport(document, records, sourceUrl)
 }
+
+export function hasEstimatedSize(file: MediaFileReport) {
+  const sizing = file.archive?.sizing
+  return sizing?.confidence === "estimated" || (sizing?.confidence === "unknown" && !!sizing.warning)
+}

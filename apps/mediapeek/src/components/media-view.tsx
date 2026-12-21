@@ -1,15 +1,19 @@
 import { ArrowExpandIcon, ArrowShrink02Icon } from "@hugeicons/core-free-icons"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
-import { Activity, ViewTransition, startTransition, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
+import { Activity, startTransition, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 
-import { Alert, AlertTitle, AlertDescription, AlertAction } from "~/components/ui/alert"
+import { ErrorAlert } from "~/components/error-alert"
+import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
+import { ReportHeader } from "~/components/media-view/report-header"
+import { SectionHeading } from "~/components/section-heading"
 import { Button } from "~/components/ui/button"
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
+import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
 import { Skeleton } from "~/components/ui/skeleton"
-import { cn } from "~/lib/utils"
+import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSessionForOutputs } from "~/modules/analysis/analysis-session"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
+import type { Timings } from "~/modules/analysis/analysis-timing"
 import { parseMediaReport } from "~/modules/reports/media-report"
 
 import { AnalysisWarningBanner } from "./media-view/analysis-warning-banner"
@@ -20,12 +24,15 @@ import { useMediaPngExport } from "./media-view/use-media-png-export"
 
 type MediaViewData = Partial<Record<string, string>>
 interface MediaViewProps {
+  timings?: Timings
+  verificationError?: string | null
   parsed?: ReturnType<typeof parseMediaReport>
   data: MediaViewData
   url: string
   warnings?: ReadonlyArray<AnalyzeWarningCode>
   session?: AnalysisSession
   requestTurnstileToken?: () => Promise<string | null>
+  initialTextView?: boolean
   stored?: boolean
 }
 
@@ -65,63 +72,60 @@ function TextOutput({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [])
   return (
-    <div className={full ? "fixed inset-0 z-50 bg-background" : "rounded-lg border bg-muted/30"}>
-      <div className="flex items-center justify-between border-b bg-muted/50 px-4 py-2">
-        <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">Text Output</span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => startTransition(() => setFull(!full))}
-          title={full ? "Exit Full Screen (Esc)" : "Full Screen"}
-        >
-          <Icon icon={ArrowExpandIcon} altIcon={ArrowShrink02Icon} showAlt={full} size={14} />
-          {full ? "Minimize" : "Maximize"}
-        </Button>
-      </div>
-      {error !== undefined ? (
-        <Alert variant="error">
-          <AlertTitle>Could not load text output</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-          <AlertAction>
-            <Button variant="outline" size="sm" onClick={() => setError(undefined)}>
-              Retry
-            </Button>
-          </AlertAction>
-        </Alert>
-      ) : output === "" || (stored && output === undefined) ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>{output === "" ? "Text output is empty" : "Text output unavailable"}</EmptyTitle>
-            <EmptyDescription>
-              {output === ""
-                ? "The analyzer returned no text for this file."
-                : "Text output was not saved with this report."}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : output === undefined ? (
-        <div role="status" aria-label="Loading text" className="space-y-3 p-4">
-          {[1, 2, 3, 4, 5].map((line) => (
-            <Skeleton key={line} className="h-4 w-3/4" />
-          ))}
-        </div>
-      ) : (
-        <pre
-          className={cn(
-            "overflow-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent scrollbar-gutter-stable tab-4 tabular-nums p-4 font-mono text-xs leading-relaxed whitespace-pre sm:text-base sm:whitespace-pre-wrap",
-            full ? "viewport-panel" : "viewport-limit sm:max-w-none"
-          )}
-        >
-          {output}
-        </pre>
-      )}
+    <div className={full ? "fixed inset-0 z-50 overflow-auto bg-background" : undefined}>
+      <section className={full ? "px-4 sm:px-8" : "min-w-0"}>
+        <SectionHeading title="Text output" className={full ? "sticky top-0 bg-background pt-4" : undefined}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => startTransition(() => setFull(!full))}
+            title={full ? "Exit Full Screen (Esc)" : "Full Screen"}
+          >
+            <Icon icon={full ? ArrowShrink02Icon : ArrowExpandIcon} />
+            {full ? "Minimize" : "Maximize"}
+          </Button>
+        </SectionHeading>
+        {error !== undefined ? (
+          <ErrorAlert
+            title="Could not load text output"
+            action={
+              <Button variant="outline" size="sm" onClick={() => setError(undefined)}>
+                Retry
+              </Button>
+            }
+          >
+            {error}
+          </ErrorAlert>
+        ) : output === "" || (stored && output === undefined) ? (
+          <Empty>
+            <ReportEmptyHeader>
+              <EmptyTitle>{output === "" ? "Text output is empty" : "Text output unavailable"}</EmptyTitle>
+              <EmptyDescription>
+                {output === ""
+                  ? "MediaInfo returned an empty text report for this file. Switch to the report view to see its metadata."
+                  : "This report has no saved text. Analyze the original media URL again to request a new copy."}
+              </EmptyDescription>
+            </ReportEmptyHeader>
+          </Empty>
+        ) : output === undefined ? (
+          <div role="status" aria-label="Loading text" className="space-y-3">
+            {[1, 2, 3, 4, 5].map((line) => (
+              <Skeleton key={line} className="h-4 w-3/4" />
+            ))}
+          </div>
+        ) : (
+          <pre className="max-w-full overflow-auto tab-4 tabular-nums font-mono text-xs leading-relaxed whitespace-pre sm:text-sm">
+            {output}
+          </pre>
+        )}
+      </section>
     </div>
   )
 }
 
 export function MediaView(props: MediaViewProps) {
   const { data, url, warnings, requestTurnstileToken } = props
-  const [isTextView, setText] = useState(false)
+  const [isTextView, setText] = useState(props.initialTextView ?? false)
   const [showOriginalTitles, setOriginal] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const session = useMemo(
@@ -151,18 +155,17 @@ export function MediaView(props: MediaViewProps) {
   )
   if (!parsedReport.ok) {
     return (
-      <Alert variant="error">
-        <AlertTitle>Analysis Error</AlertTitle>
-        <AlertDescription>
-          Unable to read this Media Report. Try analyzing the URL again. {parsedReport.error.message}
-        </AlertDescription>
-      </Alert>
+      <div className="space-y-6">
+        <ReportHeader title={url} />
+        <ErrorAlert title="Couldn’t read the report">
+          The report data is invalid. Go back and analyze the media URL above again.
+        </ErrorAlert>
+      </div>
     )
   }
   const { report } = parsedReport
   return (
-    <div ref={containerRef} className="animate-in mx-auto w-full max-w-5xl space-y-6 pb-20">
-      <AnalysisWarningBanner warnings={warnings} />
+    <div ref={containerRef} className="w-full space-y-6 pb-20">
       <MediaHeader
         url={url}
         report={report}
@@ -177,16 +180,17 @@ export function MediaView(props: MediaViewProps) {
         onExportPng={handleExportPng}
         isExportingPng={isExportingPng}
       />
-      <ViewTransition>
-        {isTextView && <TextOutput {...props} session={session} />}
-        <Activity mode={isTextView ? "hidden" : "visible"}>
-          <MediaReportSections
-            report={report}
-            showOriginalTitles={showOriginalTitles}
-            className="animate-in space-y-6 duration-300 interactive-tracks"
-          />
-        </Activity>
-      </ViewTransition>
+      {props.timings && <AnalysisProgressPanel timings={props.timings} warnings={warnings} />}
+      <AnalysisWarningBanner warnings={warnings} />
+      {props.verificationError && <ErrorAlert title="Verification failed">{props.verificationError}</ErrorAlert>}
+      {isTextView && <TextOutput {...props} session={session} />}
+      <Activity mode={isTextView ? "hidden" : "visible"}>
+        <MediaReportSections
+          report={report}
+          showOriginalTitles={showOriginalTitles}
+          className="space-y-6 interactive-tracks"
+        />
+      </Activity>
       {report.container && exportTheme && (
         <MediaReportExport
           theme={exportTheme}

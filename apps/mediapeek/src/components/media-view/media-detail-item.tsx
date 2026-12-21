@@ -13,7 +13,7 @@ export function Details({ rows, className }: { rows: Array<Detail>; className: s
       {fields.map(({ label, values }) => (
         <div key={label} className={label === "Unique ID" ? "col-span-full font-mono" : undefined}>
           <dt className="text-muted-foreground mb-1 text-xs tracking-wider uppercase">{label}</dt>
-          <dd className="text-foreground/85 text-sm font-semibold break-all">{values[0]}</dd>
+          <dd className="text-foreground/85 text-sm font-medium break-all">{values[0]}</dd>
           {values.slice(1).map((value) => (
             <dd key={String(value)} className="text-muted-foreground text-xs break-all">
               {value}

@@ -8,12 +8,11 @@ const policyLinks = [
   { label: "Privacy", to: "/privacy" },
   { label: "Cookies", to: "/cookies" },
   { label: "Usage", to: "/usage" },
-  { label: "Open-source licenses", to: "/licenses" },
 ] as const
 export function Footer() {
   return (
     <footer className="border-t">
-      <div className="flex w-full flex-col gap-3 px-6 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8 lg:px-10 xl:px-14">
+      <div className="flex page-width flex-col gap-3 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p className="shrink-0">MediaPeek © {CURRENT_YEAR}</p>
         <nav aria-label="Policies">
           <ul className="flex flex-wrap items-center gap-x-2 gap-y-1">

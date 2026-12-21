@@ -52,7 +52,7 @@ export function TrademarkNotice({ badges }: TrademarkNoticeProps) {
   const notices = getTrademarkNotices(badges)
   if (notices.length === 0) return null
   return (
-    <div>
+    <div className="mt-5">
       {notices.map((notice) => (
         <p key={notice} className="text-muted-foreground text-xs leading-relaxed [&+&]:mt-3">
           {notice}
