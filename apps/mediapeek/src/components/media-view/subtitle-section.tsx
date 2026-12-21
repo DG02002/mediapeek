@@ -1,11 +1,9 @@
-import { memo } from "react"
-
 import type { SubtitleTrackReport } from "~/modules/reports/media-report"
 
 import { SectionHeading } from "./section-heading"
 import { SubtitleTrackRow } from "./subtitle-track-row"
 
-export const SubtitleSection = memo(function SubtitleSection({
+export function SubtitleSection({
   textTracks,
   showOriginalTitles,
 }: {
@@ -26,4 +24,4 @@ export const SubtitleSection = memo(function SubtitleSection({
       </div>
     </section>
   )
-})
+}

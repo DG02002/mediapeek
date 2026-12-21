@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { ReactNode } from "react"
 
-import { useHapticFeedback } from "~/hooks/use-haptic"
+import { triggerCreativeSuccess, triggerError } from "~/lib/haptic"
 import { TurnstileTokenDialog } from "~/modules/analysis/turnstile-token-dialog"
 import { useTurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
 
@@ -19,7 +19,6 @@ interface AnalysisQueueContextValue {
 
 const AnalysisQueueContext = createContext<AnalysisQueueContextValue | null>(null)
 const useAnalysisQueueFeedback = (snapshot: AnalysisQueueSnapshot) => {
-  const { triggerCreativeSuccess, triggerError } = useHapticFeedback()
   const previousStatuses = useRef(new Map<string, string>())
   useEffect(() => {
     for (const item of snapshot.items) {
@@ -31,7 +30,7 @@ const useAnalysisQueueFeedback = (snapshot: AnalysisQueueSnapshot) => {
       }
       previousStatuses.current.set(item.id, item.status)
     }
-  }, [snapshot, triggerCreativeSuccess, triggerError])
+  }, [snapshot])
 }
 
 export const AnalysisQueueProvider = ({ children }: { readonly children: ReactNode }) => {

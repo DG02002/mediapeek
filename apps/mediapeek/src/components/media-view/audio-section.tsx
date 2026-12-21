@@ -1,11 +1,9 @@
-import { memo } from "react"
-
 import type { AudioTrackReport } from "~/modules/reports/media-report"
 
 import { AudioTrackRow } from "./audio-track-row"
 import { SectionHeading } from "./section-heading"
 
-export const AudioSection = memo(function AudioSection({
+export function AudioSection({
   audioTracks,
   showOriginalTitles,
 }: {
@@ -29,4 +27,4 @@ export const AudioSection = memo(function AudioSection({
       </div>
     </section>
   )
-})
+}

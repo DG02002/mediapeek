@@ -104,7 +104,7 @@ function HomePage() {
               Inspect media metadata from a URL in a clear, reliable interface.
             </p>
             <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-              <Link to="/app" viewTransition className={cn(buttonVariants({ size: "lg" }), "min-w-40")}>
+              <Link to="/app" className={cn(buttonVariants({ size: "lg" }), "min-w-40")}>
                 Open App
               </Link>
             </div>

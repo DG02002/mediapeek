@@ -1,5 +1,3 @@
-import { memo } from "react"
-
 import { getFirstDefinedFormat } from "~/lib/formatters"
 import type { SubtitleTrackReport } from "~/modules/reports/media-report"
 
@@ -11,7 +9,7 @@ interface SubtitleTrackRowProps {
   showOriginalTitles: boolean
 }
 
-export const SubtitleTrackRow = memo(function SubtitleTrackRow({ track, showOriginalTitles }: SubtitleTrackRowProps) {
+export function SubtitleTrackRow({ track, showOriginalTitles }: SubtitleTrackRowProps) {
   const langName = track.language
   const rawTitle = track.title
   const displayTitle = showOriginalTitles ? rawTitle : track.displayTitle
@@ -42,4 +40,4 @@ export const SubtitleTrackRow = memo(function SubtitleTrackRow({ track, showOrig
       </div>
     </div>
   )
-})
+}

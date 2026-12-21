@@ -1,5 +1,3 @@
-import { memo } from "react"
-
 import type { MediaReport } from "~/modules/reports/media-report"
 
 import { SectionHeading } from "./section-heading"
@@ -10,7 +8,7 @@ interface LibrarySectionProps {
   badges: MediaReport["badges"]
 }
 
-export const LibrarySection = memo(function LibrarySection({ library, badges }: LibrarySectionProps) {
+export function LibrarySection({ library, badges }: LibrarySectionProps) {
   if (!library) return null
   return (
     <section aria-label="Metadata Engine" className="mt-8 space-y-6">
@@ -124,4 +122,4 @@ export const LibrarySection = memo(function LibrarySection({ library, badges }: 
       <TrademarkNotice badges={badges} />
     </section>
   )
-})
+}

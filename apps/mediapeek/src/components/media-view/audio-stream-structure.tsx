@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react"
+import { useMemo } from "react"
 
 import { StructureBlock } from "~/components/media-view/structure-block"
 import type { AudioTrackReport } from "~/modules/reports/media-report"
@@ -7,7 +7,7 @@ interface AudioStreamStructureProps {
   track: AudioTrackReport
 }
 
-export const AudioStreamStructure = memo(function AudioStreamStructure({ track }: AudioStreamStructureProps) {
+export function AudioStreamStructure({ track }: AudioStreamStructureProps) {
   const structures = useMemo(
     () =>
       [
@@ -27,4 +27,4 @@ export const AudioStreamStructure = memo(function AudioStreamStructure({ track }
       ))}
     </div>
   )
-})
+}

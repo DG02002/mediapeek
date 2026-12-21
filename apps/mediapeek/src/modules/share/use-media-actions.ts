@@ -2,9 +2,9 @@ import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats
 import { useCallback, useMemo } from "react"
 
 import { toast } from "~/components/notifications"
-import { useHapticFeedback } from "~/hooks/use-haptic"
 import { clientLog } from "~/lib/client-logger"
 import { CLIPBOARD_ACCESS_BLOCKED_MESSAGE, safeClipboardWrite } from "~/lib/clipboard"
+import { triggerSuccess } from "~/lib/haptic"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
 
 import { uploadToPrivateBin } from "./privatebin"
@@ -18,7 +18,6 @@ interface UseMediaActionsProps {
 
 export function useMediaActions({ data, url, session, requestTurnstileToken }: UseMediaActionsProps) {
   const sharedUrls = useMemo(() => ({ session, url, links: new Map<string, string>() }), [session, url]).links
-  const { triggerSuccess } = useHapticFeedback()
   const fetchContent = useCallback(
     async (format: AnalysisOutputId, label: string) => {
       const { [format]: initialContent } = data
@@ -77,7 +76,7 @@ export function useMediaActions({ data, url, session, requestTurnstileToken }: U
         }
       )
     },
-    [fetchContent, triggerSuccess]
+    [fetchContent]
   )
   const getShareUrl = useCallback(
     async (format: AnalysisOutputId, label: string) => {

@@ -1,5 +1,3 @@
-import { memo } from "react"
-
 import {
   getMediaStructureString as getString,
   isMediaStructureArray as isArray,
@@ -117,7 +115,7 @@ const getKeyedItems = (items: MediaStructureArray) => {
   })
 }
 
-const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) {
+export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) {
   if (!isMediaStructureValue(data) || !data) return null
   if (isArray(data)) {
     if (data.length > 1) {
@@ -214,5 +212,3 @@ const StructureBlockImpl = function StructureBlock({ data, label, depth = 0 }: S
   }
   return null
 }
-
-export const StructureBlock = memo(StructureBlockImpl)

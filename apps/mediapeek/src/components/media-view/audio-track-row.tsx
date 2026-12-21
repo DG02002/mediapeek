@@ -1,5 +1,3 @@
-import { memo } from "react"
-
 import { AudioStreamStructure } from "~/components/media-view/audio-stream-structure"
 import { AudioTechDetails } from "~/components/media-view/audio-tech-details"
 import { cleanMetadataString, formatAudioChannels, getFirstDefinedFormat } from "~/lib/formatters"
@@ -15,12 +13,7 @@ interface AudioTrackRowProps {
   showOriginalTitles: boolean
 }
 
-export const AudioTrackRow = memo(function AudioTrackRow({
-  track,
-  trackNumber,
-  showTrackNumber,
-  showOriginalTitles,
-}: AudioTrackRowProps) {
+export function AudioTrackRow({ track, trackNumber, showTrackNumber, showOriginalTitles }: AudioTrackRowProps) {
   const title = showOriginalTitles ? track.title : track.displayTitle
   const channelsStr =
     formatAudioChannels(track.channels, track.channelPositions) || track.channelsText || track.channels
@@ -78,4 +71,4 @@ export const AudioTrackRow = memo(function AudioTrackRow({
       </div>
     </div>
   )
-})
+}

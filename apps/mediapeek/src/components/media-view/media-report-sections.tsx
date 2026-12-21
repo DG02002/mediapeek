@@ -1,5 +1,3 @@
-import { memo } from "react"
-
 import type { MediaReport } from "~/modules/reports/media-report"
 
 import { AccessibilitySection } from "./accessibility-section"
@@ -16,11 +14,7 @@ interface MediaReportSectionsProps {
   className: string
 }
 
-export const MediaReportSections = memo(function MediaReportSections({
-  report,
-  showOriginalTitles,
-  className,
-}: MediaReportSectionsProps) {
+export function MediaReportSections({ report, showOriginalTitles, className }: MediaReportSectionsProps) {
   return (
     <div className={className}>
       <GeneralSection report={report} />
@@ -32,4 +26,4 @@ export const MediaReportSections = memo(function MediaReportSections({
       <LibrarySection library={report.engine} badges={report.badges} />
     </div>
   )
-})
+}

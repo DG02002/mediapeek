@@ -1,10 +1,8 @@
-import { memo } from "react"
-
 import type { ChapterReport } from "~/modules/reports/media-report"
 
 import { SectionHeading } from "./section-heading"
 
-export const ChapterSection = memo(function ChapterSection({ chapters }: { chapters: ReadonlyArray<ChapterReport> }) {
+export function ChapterSection({ chapters }: { chapters: ReadonlyArray<ChapterReport> }) {
   if (chapters.length === 0) return null
   return (
     <section className="space-y-4">
@@ -23,4 +21,4 @@ export const ChapterSection = memo(function ChapterSection({ chapters }: { chapt
       </div>
     </section>
   )
-})
+}

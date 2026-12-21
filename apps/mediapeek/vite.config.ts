@@ -16,7 +16,7 @@ export default defineConfig({
       ],
     }),
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
-    viteReact({ compiler: { compilationMode: "annotation" } }),
+    viteReact({ compiler: true }),
     tailwindcss(),
     cn({ content: ["src/**/*.{ts,tsx}"], out: "src/lib/cn-tables.ts" }),
   ],

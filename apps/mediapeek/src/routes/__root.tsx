@@ -17,7 +17,7 @@ const NotFoundPage = () => (
         The requested URL does not exist or is no longer available.
       </p>
       <p className="mt-8">
-        <Link className="underline underline-offset-2" to="/" viewTransition>
+        <Link className="underline underline-offset-2" to="/">
           Back to MediaPeek Home
         </Link>
       </p>

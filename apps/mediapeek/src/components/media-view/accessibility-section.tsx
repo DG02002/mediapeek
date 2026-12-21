@@ -1,15 +1,9 @@
-import { memo } from "react"
-
 import type { MediaReport } from "~/modules/reports/media-report"
 
 import { MediaIcon } from "./media-icon"
 import { SectionHeading } from "./section-heading"
 
-export const AccessibilitySection = memo(function AccessibilitySection({
-  accessibility,
-}: {
-  accessibility: MediaReport["accessibility"]
-}) {
+export function AccessibilitySection({ accessibility }: { accessibility: MediaReport["accessibility"] }) {
   const { sdh: hasSDH, closedCaptions: hasCC, audioDescription: hasAD } = accessibility
   if (!hasSDH && !hasCC && !hasAD) return null
   return (
@@ -61,4 +55,4 @@ export const AccessibilitySection = memo(function AccessibilitySection({
       </div>
     </section>
   )
-})
+}

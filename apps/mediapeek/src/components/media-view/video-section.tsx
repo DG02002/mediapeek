@@ -1,11 +1,9 @@
-import { memo } from "react"
-
 import { VideoTrackItem } from "~/components/media-view/video-track-item"
 import type { VideoTrackReport } from "~/modules/reports/media-report"
 
 import { SectionHeading } from "./section-heading"
 
-export const VideoSection = memo(function VideoSection({
+export function VideoSection({
   videoTracks,
   archiveSizingWarning,
 }: {
@@ -23,4 +21,4 @@ export const VideoSection = memo(function VideoSection({
       </div>
     </section>
   )
-})
+}
