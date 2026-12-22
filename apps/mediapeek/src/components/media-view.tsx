@@ -1,4 +1,4 @@
-import { ArrowExpandIcon, ArrowShrink02Icon } from "@hugeicons/core-free-icons"
+import { ArrowExpandIcon, ArrowShrink02Icon, InfoIcon } from "@hugeicons/core-free-icons"
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 import { Activity, startTransition, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 
@@ -6,15 +6,16 @@ import { ErrorAlert } from "~/components/error-alert"
 import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
 import { ReportHeader } from "~/components/media-view/report-header"
 import { SectionHeading } from "~/components/section-heading"
+import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
 import { Skeleton } from "~/components/ui/skeleton"
-import { useDefaultMediaView } from "~/features/settings/media-view-preference"
+import { useDefaultMediaView, useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
 import type { MediaViewMode } from "~/features/settings/media-view-preference"
 import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSessionForOutputs } from "~/modules/analysis/analysis-session"
-import type { AnalysisSession } from "~/modules/analysis/analysis-session"
+import type { AnalysisSession, AnalysisProgress } from "~/modules/analysis/analysis-session"
 import type { Timings } from "~/modules/analysis/analysis-timing"
 import { parseMediaReport } from "~/modules/reports/media-report"
 
@@ -36,20 +37,26 @@ interface MediaViewProps {
   initialTextView?: boolean
   demo?: boolean
   stored?: boolean
+  onReanalyze?: () => void
+  refreshing?: { progress?: AnalysisProgress }
 }
 
 function TextReport({ output }: { output: string }) {
   return useMemo(() => {
-    const parts = output.split(/^([^\r\n]{1,80}?[ \t]+: )/m)
-    return parts.map((part, index) =>
-      index % 2 === 0 ? (
-        part
-      ) : (
-        <span key={index} className="text-foreground/70 whitespace-normal sm:whitespace-pre-wrap">
+    const parts = output.split(
+      /^((?:General|Video|Audio|Text|Menu|Image|Other|Chapters)(?: #\d+)?\r?\n|[^\r\n]{1,80}?[ \t]+: )/m
+    )
+    return parts.map((part, index) => {
+      if (index % 2 === 0) return part
+      if (part.endsWith("\n")) {
+        return <SectionHeading key={index} title={part} className="font-sans whitespace-normal min-h-11" />
+      }
+      return (
+        <span key={index} className="text-foreground/70 whitespace-normal lg:whitespace-pre-wrap">
           {part}
         </span>
       )
-    )
+    })
   }, [output])
 }
 
@@ -59,31 +66,42 @@ function RawOutput({
   requestTurnstileToken,
   data,
   stored = false,
+  onReanalyze,
+  refreshing,
 }: MediaViewProps & { format: "json" | "text"; session: Pick<AnalysisSession, "output"> }) {
-  const [error, setError] = useState<string>()
-  const [text, setText] = useState<string>()
   const [full, setFull] = useState(false)
+  const detail = useOutputDetail()
+  const requested = selectOutput(format, detail)
+  const [result, setResult] = useState<{ key: typeof requested; value?: string; error?: string }>()
+  const current = result?.key === requested ? result : undefined
+  const raw = data[requested] ?? current?.value
+  const unavailable = stored && data[format] === undefined && raw === undefined
+  const missingNormal = detail === "normal" && raw === undefined && !unavailable
+  const label = format === "json" ? "JSON" : "text"
   const output = useMemo(() => {
-    if (format === "text") return data.text ?? text
-    return JSON.stringify(JSON.parse(data.json ?? "{}"), null, 2)
-  }, [data.json, data.text, format, text])
+    if (format === "text" || raw === undefined) return raw
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2)
+    } catch {
+      return undefined
+    }
+  }, [raw, format])
+  const error = raw === undefined ? current?.error : output === undefined ? "The saved JSON is invalid." : undefined
   useEffect(() => {
-    if (stored || output !== undefined || error !== undefined) return
+    if (unavailable || refreshing || raw !== undefined || error !== undefined) return
     const lifetime = new AbortController()
-    void session.output("text", requestTurnstileToken).then(
+    void session.output(requested, requestTurnstileToken).then(
       (value) => {
-        if (!lifetime.signal.aborted) {
-          setText(value)
-        }
+        if (!lifetime.signal.aborted) setResult({ key: requested, value })
       },
       (error_: unknown) => {
         if (!lifetime.signal.aborted) {
-          setError(error_ instanceof Error ? error_.message : "Unable to generate text.")
+          setResult({ key: requested, error: error_ instanceof Error ? error_.message : "Unable to generate output." })
         }
       }
     )
     return () => lifetime.abort()
-  }, [session, requestTurnstileToken, stored, output, error])
+  }, [session, requestTurnstileToken, unavailable, refreshing, requested, raw, error])
   const escape = useEffectEvent((event: KeyboardEvent) => {
     if (full && event.key === "Escape") startTransition(() => setFull(false))
   })
@@ -94,58 +112,65 @@ function RawOutput({
   }, [])
   return (
     <div className={full ? "fixed inset-0 z-50 overflow-auto overscroll-contain bg-background" : undefined}>
-      <section
-        aria-label={format === "json" ? "JSON output" : "Text output"}
-        className={full ? "p-4 sm:p-8" : "min-w-0"}
-      >
-        {format === "json" && <SectionHeading title="JSON output" />}
-        {error !== undefined ? (
-          <ErrorAlert
-            title="Could not load text output"
-            action={
-              <Button variant="outline" size="sm" onClick={() => setError(undefined)}>
-                Retry
-              </Button>
-            }
-          >
-            {error}
-          </ErrorAlert>
-        ) : output === "" || (stored && output === undefined) ? (
-          <Empty>
-            <ReportEmptyHeader>
-              <EmptyTitle>{output === "" ? "Text output is empty" : "Text output unavailable"}</EmptyTitle>
-              <EmptyDescription>
-                {output === ""
-                  ? "MediaInfo returned empty text for this file. Choose Default from the file menu to see the metadata."
-                  : "No text was saved for this file. Analyze the original media URL again to request a new copy."}
-              </EmptyDescription>
-            </ReportEmptyHeader>
-          </Empty>
-        ) : output === undefined ? (
-          <div role="status" aria-label="Loading text" className="space-y-3">
-            {[1, 2, 3, 4, 5].map((line) => (
-              <Skeleton key={line} className="h-4 w-3/4" />
-            ))}
-          </div>
-        ) : (
-          <div className="flex items-start gap-2 sm:gap-4">
-            <pre className="min-w-0 flex-1 tab-4 font-mono text-xs leading-relaxed whitespace-pre-wrap wrap-anywhere sm:text-sm">
-              {format === "text" ? <TextReport output={output} /> : output}
-            </pre>
-            <div className="sticky bottom-4 shrink-0 self-end">
-              <Button
-                variant="outline"
-                size="icon-lg"
-                onClick={() => startTransition(() => setFull(!full))}
-                aria-label={full ? "Minimize" : "Maximize"}
-                title={full ? "Minimize (Esc)" : "Maximize"}
-              >
-                <Icon icon={full ? ArrowShrink02Icon : ArrowExpandIcon} />
-              </Button>
-            </div>
+      <div className={full ? "flow-root p-4 sm:p-8" : "flow-root min-w-0"}>
+        {(output || full) && (
+          <div className="float-right mb-2 ms-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => startTransition(() => setFull(!full))}
+              title={full ? "Minimize (Esc)" : "Maximize"}
+            >
+              <Icon icon={full ? ArrowShrink02Icon : ArrowExpandIcon} />
+              {full ? "Minimize" : "Maximize"}
+            </Button>
           </div>
         )}
-      </section>
+        <section aria-label={format === "json" ? "JSON output" : "Text output"}>
+          {format === "json" && <SectionHeading title="JSON" className="min-h-11" />}
+          {missingNormal ? (
+            <Alert variant="info" role="status">
+              <Icon icon={InfoIcon} />
+              <AlertTitle>{error ? `Normal ${label} unavailable` : `Loading normal ${label}…`}</AlertTitle>
+              <AlertDescription>
+                {error
+                  ? "Only full details were saved. Retry or turn on Full Details in Options."
+                  : "Analyzing the original URL to get normal details."}
+              </AlertDescription>
+            </Alert>
+          ) : error !== undefined ? (
+            <ErrorAlert title={`Could not load ${label} output`}>{error}</ErrorAlert>
+          ) : output === "" || unavailable ? (
+            <Empty>
+              <ReportEmptyHeader>
+                <EmptyTitle>{output === "" ? "Text output is empty" : "Text output unavailable"}</EmptyTitle>
+                <EmptyDescription>
+                  {output === ""
+                    ? "MediaInfo returned empty text for this file. Choose Default from the file menu to see the metadata."
+                    : "No text was saved for this file. Analyze the original media URL again to request a new copy."}
+                </EmptyDescription>
+              </ReportEmptyHeader>
+            </Empty>
+          ) : output === undefined ? (
+            <div role="status" aria-label="Loading text" className="space-y-3">
+              {[1, 2, 3, 4, 5].map((line) => (
+                <Skeleton key={line} className="h-4 w-3/4" />
+              ))}
+            </div>
+          ) : (
+            <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
+              {format === "text" ? <TextReport output={output} /> : output}
+            </div>
+          )}
+          {error !== undefined && (raw === undefined || onReanalyze) && (
+            <div className="mt-4 flex sm:mt-6">
+              <Button type="button" onClick={() => (raw === undefined ? setResult(undefined) : onReanalyze?.())}>
+                Retry
+              </Button>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   )
 }
@@ -198,6 +223,8 @@ export function MediaView(props: MediaViewProps) {
         view={{
           report,
           mode,
+          onReanalyze: props.onReanalyze,
+          refreshing: Boolean(props.refreshing),
           setMode: (value) => startTransition(() => setMode(value)),
           showOriginalTitles,
           setShowOriginalTitles: (value) => startTransition(() => setOriginal(value)),
@@ -207,7 +234,11 @@ export function MediaView(props: MediaViewProps) {
         session={session}
         requestTurnstileToken={requestTurnstileToken}
       />
-      {props.timings && <AnalysisProgressPanel timings={props.timings} warnings={warnings} />}
+      {props.refreshing ? (
+        <AnalysisProgressPanel progress={props.refreshing.progress} />
+      ) : (
+        props.timings && <AnalysisProgressPanel timings={props.timings} warnings={warnings} />
+      )}
       <AnalysisWarningBanner warnings={warnings} />
       {props.verificationError && <ErrorAlert title="Verification failed">{props.verificationError}</ErrorAlert>}
       {mode !== "default" && <RawOutput key={mode} format={mode} {...props} session={session} />}

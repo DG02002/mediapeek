@@ -7,7 +7,7 @@ import { Footer } from "~/components/footer"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
 import { Badge } from "~/components/ui/badge"
 import { buttonVariants } from "~/components/ui/button"
-import { Card, CardHeader, CardTitle, CardDescription, CardPanel } from "~/components/ui/card"
+import { Card } from "~/components/ui/card"
 import { Icon } from "~/components/ui/icon"
 
 const capabilities = [
@@ -120,8 +120,8 @@ function HomePage() {
             </section>
           </div>
         </section>
-        <section className="page-width pb-16 md:pb-24">
-          <div className="mb-14">
+        <section className="page-width pb-16 md:pb-20">
+          <div className="mb-8 sm:mb-10">
             <h2 className="text-3xl font-medium sm:text-4xl">What it does</h2>
             <p className="text-muted-foreground mt-3 max-w-xl text-base leading-relaxed sm:text-lg">
               Four things MediaPeek handles, from fetch to share.
@@ -155,35 +155,35 @@ function HomePage() {
           </div>
         </section>
         <section className="page-width pb-16 md:pb-20">
-          <Card render={<article />}>
-            <CardHeader>
-              <CardTitle render={<h3 />}>Format badges</CardTitle>
-              <CardDescription>
+          <article className="border-border/70 space-y-6 rounded-4xl border px-6 py-8 sm:px-10 sm:py-10">
+            <div className="space-y-3">
+              <h2 className="text-3xl font-medium sm:text-4xl">Format badges</h2>
+              <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
                 Badge assets are sourced from Apple TV and Apple Music for consistent media labeling.
-              </CardDescription>
-            </CardHeader>
-            <CardPanel>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                {badges.map((badge) => (
-                  <div key={badge} className="bg-background/70 flex items-center justify-center rounded-xl border p-4">
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {badges.map((badge) => (
+                <Card key={badge}>
+                  <div className="flex items-center justify-center p-2 sm:p-4">
                     <img
                       src={`/badges/${badge}.svg`}
                       alt={`${badge} badge`}
-                      className="h-6 w-auto object-contain grayscale dark:invert"
+                      className="h-6 w-auto min-w-0 object-contain grayscale dark:invert"
                       loading="lazy"
                     />
                   </div>
-                ))}
-              </div>
-              <div className="text-muted-foreground mt-6 space-y-2 text-sm leading-relaxed">
-                <p>SD, HD, 4K, HDR, HDR10+, and related video badge assets are sourced from Apple TV.</p>
-                <p>
-                  Lossless, Hi-Res Lossless, Apple Digital Master, Spatial Audio, and AAC badge assets are sourced from
-                  Apple Music.
-                </p>
-              </div>
-            </CardPanel>
-          </Card>
+                </Card>
+              ))}
+            </div>
+            <div className="text-muted-foreground space-y-2 text-sm leading-relaxed">
+              <p>SD, HD, 4K, HDR, HDR10+, and related video badge assets are sourced from Apple TV.</p>
+              <p>
+                Lossless, Hi-Res Lossless, Apple Digital Master, Spatial Audio, and AAC badge assets are sourced from
+                Apple Music.
+              </p>
+            </div>
+          </article>
         </section>
         <section className="page-width pb-16 md:pb-20">
           <div className="border-border/70 overflow-hidden rounded-4xl border">

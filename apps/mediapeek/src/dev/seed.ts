@@ -1,7 +1,7 @@
 import { createElement } from "react"
 
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
-import type { AnalysisSession, AnalysisResult } from "~/modules/analysis/analysis-session"
+import type { AnalysisSession, AnalysisResult, AnalysisProgress } from "~/modules/analysis/analysis-session"
 import { createAnalysisStore } from "~/modules/analysis/analysis-store"
 import type { AnalysisItem } from "~/modules/analysis/analysis-store"
 import { reportStorageStore } from "~/modules/reports/report-storage"
@@ -36,6 +36,14 @@ function report(
     analyzedAt: new Date(Date.now() - hours * 3_600_000).toISOString(),
   }
 }
+const longReports = [
+  headerPreview(
+    "longName",
+    "Northern Lights - Season 02 Episode 08 - Beyond the Arctic Circle (Extended Edition) [2160p HDR].mkv"
+  ),
+  headerPreview("unbroken", `CameraB20261222T235959Z${"0123456789abcdef".repeat(6)}.mkv`),
+  headerPreview("manyBadges", "星空の旅 – Voyage au-delà des étoiles – IMAX.2160p.Dolby.Vision.HDR10+.Atmos.DTS-X.mkv"),
+]
 const reports = [
   report("master", "Feature.Master.UHD.mkv", master, 1),
   report("alternate", "Feature.Alternate.UHD.mkv", alternate, 2),
@@ -98,6 +106,8 @@ function preview(): StoredReportsSnapshot | undefined {
   const snapshot = { reports: [], error: null, isLoading: false }
   const [base, alternateReport] = reports
   switch (scenario) {
+    case "long-names":
+      return { ...snapshot, reports: longReports }
     case "empty-text":
       return { ...snapshot, reports: [reports[3]] }
     case "empty":
@@ -184,12 +194,63 @@ function done(
     },
   }
 }
+function headerPreview(id: keyof typeof sampleIds, filename: string) {
+  const crowded = id === "manyBadges"
+  const track = [
+    {
+      "@type": "General",
+      CompleteName: filename,
+      Format: "Matroska",
+      Duration_String: "2 h 48 min",
+      FileSize_String: "92.4 GiB",
+    },
+    {
+      "@type": "Video",
+      Format: "HEVC",
+      Width: "3840",
+      Height: "2160",
+      HDR_Format: crowded ? "Dolby Vision / HDR10+" : "HDR10",
+    },
+    {
+      "@type": "Audio",
+      Format: "E-AC-3",
+      Language: "en",
+      Format_Commercial_IfAny: "Dolby Digital Plus with Dolby Atmos",
+    },
+    ...(crowded
+      ? [
+          {
+            "@type": "Audio",
+            Format: "DTS",
+            Format_AdditionalFeatures: "XLL X",
+            SamplingRate: "96000",
+            BitDepth: "24",
+            Compression_Mode: "Lossless",
+          },
+          { "@type": "Audio", Format: "AC-3", Title: "Audio description" },
+          { "@type": "Text", Format: "SubRip", Title: "English SDH" },
+          { "@type": "Text", Format: "SubRip", Title: "French CC" },
+        ]
+      : []),
+  ]
+  const text = track
+    .map(({ "@type": type, ...fields }) =>
+      [type, ...Object.entries(fields).map(([key, value]) => key.padEnd(40) + " : " + value)].join("\n")
+    )
+    .join("\n\n")
+  return {
+    ...report(id, filename, { json: JSON.stringify({ media: { track } }, null, 2), text }, 1),
+    sourceUrl: source(encodeURIComponent(filename)),
+  }
+}
+
 const items: Array<AnalysisItem> = [
   done(
     sampleIds.stream,
     source("Feature.Stream.mp4"),
     scenario === "loading-text" || scenario === "text-error" ? { json: streaming.json } : streaming
   ),
+  ...longReports.map(({ id, sourceUrl, outputs }) => done(id, sourceUrl, outputs)),
   done(sampleIds.warnings, source("Collection.tar"), archive, warnings),
   { id: sampleIds.progress, url: active, status: "analyzing" },
   {
@@ -217,8 +278,17 @@ export function isPreviewItem(id: string) {
 
 export function createSeedStore(runner: NonNullable<Parameters<typeof createAnalysisStore>[3]>) {
   const browser = createBrowserAnalysisSession()
+  const animated = scenario === "motion" || scenario === "motion-retry"
+  let failure: Extract<ReturnType<AnalysisSession["getSnapshot"]>, { phase: "failed" }> | undefined
   let pending: AbortController | undefined
   const listeners = new Set<() => void>()
+  let progress: AnalysisProgress = {
+    stage: "remote_seek_fetch_started",
+    extraRead: true,
+    timings: { connect: 182, read: 324, inspect: 642, seek: 226 },
+    title: "Reading more data",
+    message: "MediaInfo requested another part of the file to check the track details.",
+  }
   const session: AnalysisSession = {
     ...browser,
     subscribe(listener) {
@@ -229,24 +299,58 @@ export function createSeedStore(runner: NonNullable<Parameters<typeof createAnal
         unsubscribe()
       }
     },
-    getSnapshot: () =>
-      pending
-        ? {
-            phase: "analyzing",
-            url: active,
-            progress: {
-              stage: "remote_seek_fetch_started",
-              extraRead: true,
-              timings: { connect: 182, read: 324, inspect: 642, seek: 226 },
-              title: "Reading more data",
-              message: "MediaInfo requested another part of the file to check the track details.",
-            },
-          }
-        : browser.getSnapshot(),
+    getSnapshot: () => (pending ? { phase: "analyzing", url: active, progress } : (failure ?? browser.getSnapshot())),
     async analyze(url, token, challenge) {
       if (url === active && location.pathname.endsWith(sampleIds.progress)) {
         const controller = new AbortController()
         pending = controller
+        if (animated) {
+          const timings = { connect: 900, read: 1400, inspect: 2200, seek: 1100, report: 600 }
+          const stages = [
+            ["connect", "initial_fetch_started"],
+            ["read", "initial_segment_reading"],
+            ["inspect", "analysis_started"],
+            ["seek", "remote_seek_fetch_started"],
+            ["report", "analysis_completed"],
+          ] as const
+          const elapsed: Partial<typeof timings> = {}
+          try {
+            for (const [step, stage] of stages) {
+              controller.signal.throwIfAborted()
+              progress = {
+                stage,
+                timings: { ...elapsed },
+                observedAt: Date.now(),
+                extraRead: step === "seek" || step === "report",
+                title: "Analyzing",
+                message: "Analyzing media",
+              }
+              for (const notify of listeners) notify()
+              await new Promise<void>((resolve, reject) => {
+                const timer = window.setTimeout(resolve, timings[step])
+                controller.signal.addEventListener(
+                  "abort",
+                  () => {
+                    window.clearTimeout(timer)
+                    reject(controller.signal.reason)
+                  },
+                  { once: true }
+                )
+              })
+              controller.signal.throwIfAborted()
+              elapsed[step] = timings[step]
+              if (scenario === "motion-retry" && step === "inspect" && !failure) {
+                const message = "The source disconnected while analyzing tracks. Retry to finish the preview."
+                failure = { phase: "failed", url, timings: elapsed, failedStep: step, message }
+                throw new Error(message)
+              }
+            }
+            failure = undefined
+            return { url, outputs: wide, timings }
+          } finally {
+            if (pending === controller) pending = undefined
+          }
+        }
         for (const notify of listeners) notify()
         return new Promise<AnalysisResult>((_, reject) => {
           controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true })
@@ -281,18 +385,20 @@ export function createSeedStore(runner: NonNullable<Parameters<typeof createAnal
         location.pathname === "/app/item/" + item.id &&
         !reportStorageStore.getSnapshot().reports.some((report) => report.id === item.id)
     ),
-    async (job) => {
-      if (job.id === sampleIds.progress) {
-        await job.analyze()
-        return
-      }
-      await runner({
-        ...job,
-        mode:
-          isPreviewItem(job.id) && !reportStorageStore.getSnapshot().reports.some((report) => report.id === job.id)
-            ? "new"
-            : job.mode,
-      })
-    }
+    animated && location.pathname.endsWith(sampleIds.progress)
+      ? undefined
+      : async (job) => {
+          if (job.id === sampleIds.progress) {
+            await job.analyze()
+            return
+          }
+          await runner({
+            ...job,
+            mode:
+              isPreviewItem(job.id) && !reportStorageStore.getSnapshot().reports.some((report) => report.id === job.id)
+                ? "new"
+                : job.mode,
+          })
+        }
   )
 }

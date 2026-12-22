@@ -35,7 +35,10 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
           : "the requested page"
   return (
     <div className="flex min-h-dvh flex-col pb-16">
-      <a href="/" className="flex h-16 items-center gap-2 self-center no-underline sm:gap-3">
+      <a
+        href="/"
+        className="flex h-16 items-center gap-2 self-center rounded-lg no-underline hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring sm:gap-3"
+      >
         <Brand />
       </a>
       <main className="grid flex-1 place-items-center py-6" role={failed ? "alert" : undefined}>

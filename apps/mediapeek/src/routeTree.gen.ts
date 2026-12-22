@@ -11,10 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteRouteImport } from './routes/app/route'
-import { Route as CookiesRouteRouteImport } from './routes/cookies/route'
 import { Route as PrivacyRouteRouteImport } from './routes/privacy/route'
-import { Route as TermsRouteRouteImport } from './routes/terms/route'
-import { Route as UsageRouteRouteImport } from './routes/usage/route'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppCompareRouteRouteImport } from './routes/app/compare/route'
 import { Route as AppItemItemIdRouteImport } from './routes/app/item/$itemId'
@@ -29,24 +26,9 @@ const AppRouteRoute = AppRouteRouteImport.update({
   path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CookiesRouteRoute = CookiesRouteRouteImport.update({
-  id: '/cookies',
-  path: '/cookies',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRouteRoute = PrivacyRouteRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsRouteRoute = TermsRouteRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UsageRouteRoute = UsageRouteRouteImport.update({
-  id: '/usage',
-  path: '/usage',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -68,20 +50,14 @@ const AppItemItemIdRoute = AppItemItemIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRouteRouteWithChildren
-  '/cookies': typeof CookiesRouteRoute
   '/privacy': typeof PrivacyRouteRoute
-  '/terms': typeof TermsRouteRoute
-  '/usage': typeof UsageRouteRoute
   '/app/compare': typeof AppCompareRouteRoute
   '/app/': typeof AppIndexRoute
   '/app/item/$itemId': typeof AppItemItemIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/cookies': typeof CookiesRouteRoute
   '/privacy': typeof PrivacyRouteRoute
-  '/terms': typeof TermsRouteRoute
-  '/usage': typeof UsageRouteRoute
   '/app/compare': typeof AppCompareRouteRoute
   '/app': typeof AppIndexRoute
   '/app/item/$itemId': typeof AppItemItemIdRoute
@@ -90,10 +66,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/app': typeof AppRouteRouteWithChildren
-  '/cookies': typeof CookiesRouteRoute
   '/privacy': typeof PrivacyRouteRoute
-  '/terms': typeof TermsRouteRoute
-  '/usage': typeof UsageRouteRoute
   '/app/compare': typeof AppCompareRouteRoute
   '/app/': typeof AppIndexRoute
   '/app/item/$itemId': typeof AppItemItemIdRoute
@@ -101,33 +74,14 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/app'
-    | '/cookies'
-    | '/privacy'
-    | '/terms'
-    | '/usage'
-    | '/app/compare'
-    | '/app/'
-    | '/app/item/$itemId'
+    '/' | '/app' | '/privacy' | '/app/compare' | '/app/' | '/app/item/$itemId'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/cookies'
-    | '/privacy'
-    | '/terms'
-    | '/usage'
-    | '/app/compare'
-    | '/app'
-    | '/app/item/$itemId'
+  to: '/' | '/privacy' | '/app/compare' | '/app' | '/app/item/$itemId'
   id:
     | '__root__'
     | '/'
     | '/app'
-    | '/cookies'
     | '/privacy'
-    | '/terms'
-    | '/usage'
     | '/app/compare'
     | '/app/'
     | '/app/item/$itemId'
@@ -136,10 +90,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRouteRoute: typeof AppRouteRouteWithChildren
-  CookiesRouteRoute: typeof CookiesRouteRoute
   PrivacyRouteRoute: typeof PrivacyRouteRoute
-  TermsRouteRoute: typeof TermsRouteRoute
-  UsageRouteRoute: typeof UsageRouteRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -158,32 +109,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/cookies': {
-      id: '/cookies'
-      path: '/cookies'
-      fullPath: '/cookies'
-      preLoaderRoute: typeof CookiesRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/usage': {
-      id: '/usage'
-      path: '/usage'
-      fullPath: '/usage'
-      preLoaderRoute: typeof UsageRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -229,10 +159,7 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRouteRoute: AppRouteRouteWithChildren,
-  CookiesRouteRoute: CookiesRouteRoute,
   PrivacyRouteRoute: PrivacyRouteRoute,
-  TermsRouteRoute: TermsRouteRoute,
-  UsageRouteRoute: UsageRouteRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

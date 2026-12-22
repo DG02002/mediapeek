@@ -30,7 +30,7 @@ function ClipboardPreview() {
         </span>
       </div>
       <div className="clipboard-field rounded-lg bg-background border-input flex h-13 sm:h-12 items-center gap-2 border pr-0.75 pl-4">
-        <span className="text-muted-foreground/72 flex-1 truncate text-base">https://example.com/video</span>
+        <span className="text-muted-foreground/72 flex-1 truncate text-base">Paste a media URL</span>
         <span className="clipboard-arrow grid size-11 sm:size-10 shrink-0 place-items-center opacity-50">
           <Icon icon={ArrowRight02Icon} className="size-6" />
         </span>

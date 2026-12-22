@@ -17,9 +17,16 @@ import { Button } from "~/components/ui/button"
 import { Dialog, DialogTrigger, DialogPopup, DialogHeader, DialogTitle, DialogPanel } from "~/components/ui/dialog"
 import { Icon } from "~/components/ui/icon"
 import { Select, SelectPrimitive, SelectValue, SelectPopup, SelectItem } from "~/components/ui/select"
+import { Switch } from "~/components/ui/switch"
 import { clearStoredReports } from "~/modules/reports/report-storage"
 
-import { mediaViews, setDefaultMediaView, useDefaultMediaView } from "./media-view-preference"
+import {
+  mediaViews,
+  setDefaultMediaView,
+  useDefaultMediaView,
+  useOutputDetail,
+  setOutputDetail,
+} from "./media-view-preference"
 
 const themes = [
   { value: "system", label: "System" },
@@ -52,7 +59,9 @@ function PreferenceSelect<T extends string>({
         }}
       >
         <SelectPrimitive.Trigger aria-labelledby={id} render={<Button variant="ghost" type="button" />}>
-          <SelectValue />
+          <span className="font-normal">
+            <SelectValue />
+          </span>
           <Icon icon={UnfoldMoreIcon} />
         </SelectPrimitive.Trigger>
         <SelectPopup>
@@ -68,6 +77,7 @@ function PreferenceSelect<T extends string>({
 }
 
 export function SettingsDialog() {
+  const detail = useOutputDetail()
   const defaultView = useDefaultMediaView()
   const { theme, setTheme } = useTheme()
   const [confirm, setConfirm] = useState(false)
@@ -94,7 +104,7 @@ export function SettingsDialog() {
           <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
         <DialogPanel>
-          <div className="flex flex-col gap-5 text-sm">
+          <div className="flex flex-col gap-5 text-base sm:text-sm">
             <PreferenceSelect label="Theme" items={themes} selected={theme} onSelect={setTheme} />
             <PreferenceSelect
               label="Default MediaInfo view"
@@ -102,10 +112,23 @@ export function SettingsDialog() {
               selected={defaultView}
               onSelect={setDefaultMediaView}
             />
+            <label className="flex cursor-pointer items-center justify-between gap-4">
+              <span className="flex flex-col gap-1">
+                <span className="font-medium">Full Details</span>
+                <span className="text-sm text-muted-foreground">
+                  Show all internal MediaInfo tags in Text and JSON.
+                </span>
+              </span>
+              <Switch
+                aria-label="Full Details"
+                checked={detail === "full"}
+                onCheckedChange={(checked) => setOutputDetail(checked ? "full" : "normal")}
+              />
+            </label>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
               <div className="flex flex-col gap-1">
                 <h3 className="font-medium">History</h3>
-                <p className="text-muted-foreground">Stored only in this browser.</p>
+                <p className="text-sm text-muted-foreground">Saved in this browser.</p>
               </div>
               <AlertDialog
                 open={confirm}

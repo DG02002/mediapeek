@@ -8,8 +8,8 @@ export function ChapterSection({ chapters }: { chapters: ReadonlyArray<ChapterRe
       <SectionHeading title="Chapters" />
       <div data-defer={chapters.length > 24 || undefined} className="grid grid-cols-1 divide-y">
         {chapters.map(({ time, name }) => (
-          <div key={time + ":" + name} className="flex items-baseline gap-2 py-3 text-sm sm:gap-4">
-            <span className="text-muted-foreground shrink-0 font-mono text-xs sm:w-24 sm:text-sm">
+          <div key={time + ":" + name} className="flex items-baseline gap-2 py-3 first:pt-0 text-sm sm:gap-4">
+            <span className="text-muted-foreground shrink-0 tabular-nums text-xs sm:w-24 sm:text-sm">
               {time.split(".")[0]}
             </span>
             <span className="min-w-0 wrap-anywhere font-medium">{name.replace(/^[a-z]{2}:/, "")}</span>

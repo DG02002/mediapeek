@@ -43,7 +43,12 @@ export const Route = createFileRoute("/app/compare")({
   validateSearch: (search) => {
     const parsed = validateCompareSearch(search)
     if (import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && !parsed.item.length) {
-      parsed.item = search.demo === "one" ? [sampleIds.master] : [sampleIds.master, sampleIds.alternate]
+      parsed.item =
+        search.demo === "long-names"
+          ? [sampleIds.longName, sampleIds.unbroken]
+          : search.demo === "one"
+            ? [sampleIds.master]
+            : [sampleIds.master, sampleIds.alternate]
     }
     return parsed
   },

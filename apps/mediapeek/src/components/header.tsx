@@ -14,20 +14,18 @@ export function Brand() {
   )
 }
 
-export function Header() {
+export function Header({ brandOnly = false }: { brandOnly?: boolean }) {
   return (
     <header>
       <div className="flex h-14 page-width items-center justify-between gap-4 sm:h-16">
         <Link
           to="/"
           aria-label="MediaPeek home"
-          className="flex min-w-0 items-center rounded-lg no-underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 items-center rounded-lg only:mx-auto no-underline outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Brand />
         </Link>
-        <div className="flex items-center gap-2">
-          <SettingsDialog />
-        </div>
+        {!brandOnly && <SettingsDialog />}
       </div>
     </header>
   )

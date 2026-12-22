@@ -11,7 +11,7 @@ export function GeneralSection({ report }: { report: MediaReport }) {
     <section>
       <SectionHeading title="Container" />
       <Details
-        className="grid rounded-xl bg-muted/40 p-4 gap-x-8 gap-y-6 text-sm sm:grid-cols-2 md:grid-cols-4"
+        className="flex flex-wrap rounded-xl bg-muted inset-ring inset-ring-border dark:bg-muted/40 dark:inset-ring-0 p-4 gap-x-8 gap-y-6 text-sm [&>div]:grow [&>div]:basis-full sm:[&>div]:basis-2/5 md:[&>div]:basis-1/5"
         rows={[
           ["Format", format.info ?? format.name, format.profile, format.version && "Version " + format.version],
           ["Codec ID", codecId, compatibleCodecIds],

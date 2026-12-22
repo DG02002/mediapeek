@@ -18,7 +18,7 @@ export function AudioStreamStructure({ track }: AudioStreamStructureProps) {
   )
   if (Object.keys(track.globalStructure).length === 0 && structures.length === 0) return null
   return (
-    <div className="mt-4 flex w-full flex-col gap-6">
+    <div className="flex w-full flex-col gap-4">
       {Object.keys(track.globalStructure).length > 0 && (
         <StructureBlock data={track.globalStructure} label="Extra" depth={0} />
       )}

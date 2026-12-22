@@ -11,10 +11,12 @@ export function SubtitleSection({
   showOriginalTitles: boolean
 }) {
   if (textTracks.length === 0) return null
+  const digits = textTracks.reduce((max, track) => Math.max(max, track.order?.length ?? 0), 0)
   return (
     <section>
       <SectionHeading title="Subtitles" />
       <div
+        style={{ "--track-number-width": `${digits}ch` }}
         data-defer={textTracks.length > 24 || undefined}
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
       >

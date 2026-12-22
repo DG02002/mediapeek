@@ -3,6 +3,7 @@ import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
+import { ActionIcon } from "~/components/action-icon"
 import { CopySourceLinkItem, OptionsMenu } from "~/components/media-view/options-menu"
 import { Badge } from "~/components/ui/badge"
 import { Icon } from "~/components/ui/icon"
@@ -39,12 +40,12 @@ export function RecentRow({
   const title = name === sourceUrl || !name ? "Untitled media" : name
   return (
     <li className="relative flex items-center rounded-lg transition-colors hover:bg-muted has-[a:focus-visible]:bg-muted">
-      <div className="min-w-0 flex-1 px-2 py-2 md:px-3">
+      <div className="min-w-0 flex-1 px-2 py-4 md:px-3 md:py-2">
         <Link
           to="/app/item/$itemId"
           params={{ itemId: id }}
           title={title}
-          className="block truncate text-sm after:absolute after:inset-0 focus-visible:outline-ring md:text-base"
+          className="block wrap-anywhere text-sm md:truncate after:absolute after:inset-0 focus-visible:outline-ring md:text-base"
         >
           {title}
         </Link>
@@ -58,15 +59,19 @@ export function RecentRow({
         </Badge>
       )}
       {(status === "queued" || status === "interrupted") && <Badge variant="warning">Interrupted</Badge>}
-      <div className="relative grid w-12 shrink-0 place-items-center py-1 md:w-16">
+      <div className="relative grid w-12 shrink-0 place-items-center py-1 max-md:self-start md:w-16">
         {outputs ? (
           <OptionsMenu reportId={id} stored data={outputs} filename={title} url={sourceUrl}>
             {children}
           </OptionsMenu>
         ) : (
           <Menu>
-            <MenuTrigger className="grid size-11 cursor-pointer place-items-center" aria-label={"Actions for " + title}>
-              <Icon icon={MoreHorizontalIcon} className="size-6" />
+            <MenuTrigger
+              data-action-trigger=""
+              className="grid size-11 cursor-pointer place-items-center"
+              aria-label={"Actions for " + title}
+            >
+              <ActionIcon icon={MoreHorizontalIcon} className="size-6" />
             </MenuTrigger>
             <MenuPopup align="end">
               <CopySourceLinkItem url={sourceUrl} />

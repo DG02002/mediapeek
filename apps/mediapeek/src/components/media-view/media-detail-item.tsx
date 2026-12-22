@@ -11,7 +11,7 @@ export function Details({ rows, className }: { rows: Array<Detail>; className: s
   return (
     <dl className={className}>
       {fields.map(({ label, values }) => (
-        <div key={label} className={label === "Unique ID" ? "col-span-full font-mono" : undefined}>
+        <div key={label} className={label === "Unique ID" ? "basis-full!" : undefined}>
           <dt className="text-muted-foreground mb-1 text-xs uppercase">{label}</dt>
           <dd className="text-foreground/85 text-sm font-medium wrap-anywhere">{values[0]}</dd>
           {values.slice(1).map((value) => (

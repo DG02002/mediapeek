@@ -17,7 +17,7 @@ function AppLayout() {
       >
         <Header />
         <main
-          className={`flex page-width flex-1 flex-col gap-6 py-4 md:py-8 has-[#media-url]:pt-0 ${item ? "pt-2 max-md:px-8 md:pt-2" : ""}`}
+          className={`flex page-width flex-1 flex-col gap-6 pb-4 md:pb-8 has-[#media-url]:pt-0 ${item ? "md:pt-2" : compare ? "pt-2" : "pt-4 md:pt-8"}`}
         >
           <Outlet />
         </main>

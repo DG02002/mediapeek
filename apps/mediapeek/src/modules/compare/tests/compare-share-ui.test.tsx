@@ -13,11 +13,8 @@ import { useMediaActions } from "~/modules/share/use-media-actions"
 
 import { ReportCompare, validateCompareSearch } from "../report-compare"
 
-vi.mock("@tanstack/react-router", () => ({
-  Link: "a",
-  useNavigate: () => vi.fn(),
-  useSearch: () => ({ item: ["base", "target"], format: "text" }),
-}))
+const search = vi.hoisted(() => ({ item: ["base", "target"], format: "text" }))
+vi.mock("@tanstack/react-router", () => ({ Link: "a", useNavigate: () => vi.fn(), useSearch: () => search }))
 vi.mock("@pierre/diffs/react", () => ({
   MultiFileDiff: ({ oldFile, newFile }: { oldFile: { contents: string }; newFile: { contents: string } }) => (
     <output aria-label="Compared text">{JSON.stringify([oldFile.contents, newFile.contents])}</output>
@@ -338,7 +335,7 @@ it("opens saved metadata as JSON and keeps file-level view changes local", () =>
   try {
     const file = <MediaView stored url="https://example.org/movie.mp4" data={{ ...report, text: "Track details" }} />
     const { unmount } = render(file)
-    expect(screen.getByText("JSON output")).toBeVisible()
+    expect(screen.getByRole("heading", { name: "JSON" })).toBeVisible()
     expect(screen.getByText(/"CompleteName": "movie.mp4"/)).toBeVisible()
     fireEvent.click(screen.getByLabelText("Options"))
     fireEvent.click(screen.getByText("View as"))
@@ -350,7 +347,7 @@ it("opens saved metadata as JSON and keeps file-level view changes local", () =>
     expect(screen.getByText("Container")).toBeVisible()
     unmount()
     render(file)
-    expect(screen.getByText("JSON output")).toBeVisible()
+    expect(screen.getByRole("heading", { name: "JSON" })).toBeVisible()
   } finally {
     localStorage.removeItem("mediaView")
   }
@@ -377,6 +374,7 @@ it("keeps original report text intact when maximizing and exiting with Escape", 
     "General\nComplete name                             : movie.mp4\nUnique ID                 : " + "9".repeat(120)
   render(<MediaView stored initialTextView url="https://example.org/movie.mp4" data={{ ...report, text }} />)
   const region = screen.getByRole("region", { name: "Text output" })
+  expect(screen.getByRole("heading", { name: "General" })).toBeVisible()
   expect(screen.queryByRole("heading", { name: "Text output" })).toBeNull()
   expect(region.textContent).toBe(text)
   fireEvent.click(screen.getByRole("button", { name: "Maximize" }))
@@ -384,4 +382,159 @@ it("keeps original report text intact when maximizing and exiting with Escape", 
   fireEvent.keyDown(window, { key: "Escape" })
   expect(screen.getByRole("button", { name: "Maximize" })).toBeVisible()
   expect(region.textContent).toBe(text)
+})
+
+const savedTextView = (normalText?: string) => (
+  <MediaView
+    stored
+    initialTextView
+    url="https://example.org/movie.mp4"
+    data={{ ...report, text: "Full tags", normalText }}
+  />
+)
+
+it("switches saved Text detail without losing empty normal output or older full reports", async () => {
+  const response = Promise.withResolvers<Response>()
+  const fetchOutput = vi.spyOn(globalThis, "fetch").mockReturnValueOnce(response.promise)
+  const { rerender } = render(savedTextView("Normal tags"))
+  const region = screen.getByRole("region", { name: "Text output" })
+  expect(region.textContent).toBe("Full tags")
+  try {
+    localStorage.setItem("textDetail", "normal")
+    act(() => {
+      window.dispatchEvent(new Event("storage"))
+    })
+    expect(region.textContent).toBe("Normal tags")
+    rerender(savedTextView(""))
+    expect(screen.getByText("Text output is empty")).toBeVisible()
+    rerender(savedTextView())
+    expect(region).not.toHaveTextContent("Full tags")
+    expect(screen.getByText(/Loading normal text/)).toBeVisible()
+    expect(JSON.parse(String(fetchOutput.mock.calls[0][1]?.body))).toEqual({
+      url: "https://example.org/movie.mp4",
+      format: ["normalText"],
+    })
+    await act(async () => {
+      response.resolve(Response.json({ success: true, requestId: "new", results: { normalText: "New tags" } }))
+    })
+    expect(region.textContent).toBe("New tags")
+  } finally {
+    fetchOutput.mockRestore()
+    localStorage.removeItem("textDetail")
+  }
+})
+
+it("uses normal JSON only in the raw view and keeps full metadata for Default", () => {
+  localStorage.setItem("textDetail", "normal")
+  localStorage.setItem("mediaView", "json")
+  try {
+    render(
+      <MediaView
+        stored
+        url="https://example.org/movie.mp4"
+        data={{ ...report, normalJson: '{"summary":"Normal JSON"}' }}
+      />
+    )
+    expect(screen.getByText(/"summary": "Normal JSON"/)).toBeVisible()
+    fireEvent.click(screen.getByLabelText("Options"))
+    fireEvent.click(screen.getByText("View as"))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Default" }))
+    expect(screen.getByText("Container")).toBeVisible()
+  } finally {
+    localStorage.removeItem("mediaView")
+    localStorage.removeItem("textDetail")
+  }
+})
+
+const detailOutputs = { ...report, text: "Full tags\r\n", normalText: "", normalJson: '{"summary":"short"}' }
+const detailCases = [
+  ["full", "JSON", JSON.stringify(JSON.parse(report.json), null, 2)],
+  ["normal", "JSON", JSON.stringify({ summary: "short" }, null, 2)],
+  ["full", "Text", detailOutputs.text],
+  ["normal", "Text", ""],
+] as const
+
+it.each(detailCases)("copies and shares exactly the %s %s output", async (detail, label, expected) => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText } } }))
+  const upload = vi
+    .mocked(uploadToPrivateBin)
+    .mockResolvedValueOnce({ url: "https://privatebin.net/?test#key", deleteUrl: "unused" })
+  localStorage.setItem("textDetail", detail)
+  try {
+    for (const action of ["Copy", "Share"]) {
+      const { unmount } = render(<MediaView stored url="https://example.org/movie.mp4" data={detailOutputs} />)
+      fireEvent.click(screen.getByLabelText("Options"))
+      fireEvent.click(screen.getByText(action))
+      await act(async () => {
+        fireEvent.click(screen.getByRole("menuitem", { name: action + " " + label }))
+      })
+      unmount()
+    }
+    expect(writeText).toHaveBeenCalledWith(expected)
+    expect(upload).toHaveBeenLastCalledWith(expected)
+  } finally {
+    localStorage.removeItem("textDetail")
+    vi.unstubAllGlobals()
+  }
+})
+
+it.each(detailCases)("compares both files using %s %s output", async (detail, label, expected) => {
+  const base = {
+    id: "base",
+    status: "done" as const,
+    updatedAt: 0,
+    recoveryCount: 0,
+    sourceUrl: "https://example.org/base",
+    filename: "base",
+    analyzedAt: "2026",
+    outputs: detailOutputs,
+  }
+  const target = {
+    ...base,
+    id: "target",
+    filename: "target",
+    outputs: { json: '{"full":true}', normalJson: '{"full":false}', text: "full", normalText: "normal" },
+  }
+  search.format = label.toLowerCase()
+  localStorage.setItem("textDetail", detail)
+  try {
+    const { rerender } = render(
+      <ThemeProvider>
+        <ReportCompare baseReport={base} reports={[base, target]} onClose={vi.fn()} />
+      </ThemeProvider>
+    )
+    await act(async () => vi.dynamicImportSettled())
+    const other = label === "JSON" ? JSON.stringify({ full: detail === "full" }, null, 2) : detail
+    expect(screen.getByLabelText("Compared text").textContent).toBe(JSON.stringify([expected, other]))
+    if (detail === "normal") {
+      rerender(
+        <ThemeProvider>
+          <ReportCompare
+            baseReport={base}
+            reports={[base, { ...target, outputs: { json: "{}", text: "full" } }]}
+            onClose={vi.fn()}
+          />
+        </ThemeProvider>
+      )
+      expect(screen.queryByLabelText("Compared text")).toBeNull()
+      expect(screen.getByText(/has no saved normal/)).toBeVisible()
+    }
+  } finally {
+    search.format = "text"
+    localStorage.removeItem("textDetail")
+  }
+})
+
+it("does not offer full-only saved formats for copy or share in normal mode", () => {
+  localStorage.setItem("textDetail", "normal")
+  try {
+    render(<MediaView stored url="https://example.org/movie.mp4" data={{ ...report, text: "Full tags" }} />)
+    fireEvent.click(screen.getByLabelText("Options"))
+    for (const action of ["Copy", "Share"]) {
+      expect(screen.getByRole("menuitem", { name: action })).toHaveAttribute("aria-disabled", "true")
+    }
+  } finally {
+    localStorage.removeItem("textDetail")
+  }
 })

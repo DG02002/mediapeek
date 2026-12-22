@@ -1,4 +1,4 @@
-import { InformationCircleIcon } from "@hugeicons/core-free-icons"
+import { InfoIcon } from "@hugeicons/core-free-icons"
 import { useId, useState } from "react"
 
 import { Button } from "~/components/ui/button"
@@ -13,14 +13,16 @@ export function ArchiveEstimateTooltip({ metric }: { metric: "size" | "bitrate" 
     <Tooltip triggerId={id} open={open} onOpenChange={setOpen}>
       <TooltipTrigger
         id={id}
-        render={<Button type="button" size="icon-xs" variant="ghost" />}
+        render={
+          <Button type="button" size="icon-xs" variant="ghost" className={size ? undefined : "-my-1 sm:-my-0.5"} />
+        }
         delay={100}
         closeOnClick={false}
         onClick={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         aria-label={size ? "About the estimated file size" : "About the estimated bitrate"}
       >
-        <Icon icon={InformationCircleIcon} />
+        <Icon icon={InfoIcon} />
       </TooltipTrigger>
       <TooltipPopup>
         <span className="block max-w-xs">

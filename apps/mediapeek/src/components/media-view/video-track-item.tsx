@@ -16,7 +16,7 @@ export function VideoTrackItem({ video, estimatedSize }: Props) {
   const scan = scanOrder === "TFF" ? "Top Field First" : scanOrder === "BFF" ? "Bottom Field First" : scanOrder
   return (
     <Details
-      className="grid gap-x-8 gap-y-6 border-b pb-6 text-sm last:border-0 sm:grid-cols-2 md:grid-cols-4"
+      className="grid gap-x-8 gap-y-6 border-b pb-6 text-sm last:border-0 last:pb-0 sm:grid-cols-2 md:grid-cols-4"
       rows={[
         [
           "Codec",
@@ -32,9 +32,10 @@ export function VideoTrackItem({ video, estimatedSize }: Props) {
         [
           "Bitrate",
           bitrate && (
-            <>
-              {bitrate} {estimatedSize && <ArchiveEstimateTooltip metric="bitrate" />}
-            </>
+            <span className="flex items-center gap-1">
+              <span>{bitrate}</span>
+              {estimatedSize && <ArchiveEstimateTooltip metric="bitrate" />}
+            </span>
           ),
           video.bitrateModeText ?? video.bitrateMode,
           video.bitsPerPixelFrame && "Bits/(Pixel*Frame): " + video.bitsPerPixelFrame,

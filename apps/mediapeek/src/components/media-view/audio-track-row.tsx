@@ -49,9 +49,7 @@ export function AudioTrackRow({ track, trackNumber, showTrackNumber, showOrigina
                   <span className="text-muted-foreground ml-1 font-normal">{subFormat}</span>
                 )}
               </span>
-              {track.channelLayout && (
-                <span className="text-muted-foreground font-mono text-xs">{track.channelLayout}</span>
-              )}
+              {track.channelLayout && <span className="text-muted-foreground text-xs">{track.channelLayout}</span>}
             </div>
             <div className="text-muted-foreground flex items-center gap-2 text-xs">
               <TrackTitle title={title} number={showTrackNumber ? trackNumber : undefined} />

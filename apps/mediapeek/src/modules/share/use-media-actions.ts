@@ -44,7 +44,7 @@ export function useMediaActions({ reportId, data, url, session, requestTurnstile
           return null
         }
       }
-      if (format === "json" && content) {
+      if ((format === "json" || format === "normalJson") && content) {
         try {
           const parsed: unknown = JSON.parse(content)
           return JSON.stringify(parsed, null, 2)

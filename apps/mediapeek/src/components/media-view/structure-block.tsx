@@ -124,7 +124,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
         <div className="flex w-full max-w-full flex-col gap-3">
           {label && (
             <div className="mb-1">
-              <span className="text-muted-foreground/80 text-sm font-medium uppercase">
+              <span className="text-muted-foreground text-sm font-medium uppercase">
                 {label} ({String(data.length)})
               </span>
             </div>
@@ -159,10 +159,10 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
     const { primitives, complex } = partitionEntries(data)
     const headerSubtitle = getHeaderSubtitle(data)
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {label && (
-          <div className="border-border/40 mb-1 flex flex-wrap items-baseline gap-2 border-b pb-1">
-            <span className="text-muted-foreground/80 text-sm font-medium uppercase">{label}</span>
+          <div className="border-border dark:border-border/40 flex flex-wrap items-baseline gap-2 border-b pb-1">
+            <span className="text-muted-foreground text-sm font-medium uppercase">{label}</span>
             {headerSubtitle && label !== "Extra" && (
               <span className="text-foreground/80 text-xs font-medium">{headerSubtitle}</span>
             )}
@@ -173,9 +173,9 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
             {primitives.map(([key, val]) => {
               if (shouldHideKey(key, val)) return null
               return (
-                <div key={key} className="flex min-w-0 flex-col">
-                  <span className="text-muted-foreground/70 truncate text-xs uppercase">{formatLabel(key)}</span>
-                  <span className="text-foreground/85 text-sm leading-tight font-medium break-all">
+                <div key={key} className="flex min-w-0 flex-col gap-1">
+                  <span className="text-muted-foreground truncate text-xs uppercase">{formatLabel(key)}</span>
+                  <span className="text-foreground/85 text-sm font-medium break-all">
                     {isPrimitive(val) ? String(val) : safeString(val)}
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
           </div>
         )}
         {complex.length > 0 && (
-          <div className="mt-2 flex flex-col gap-6">
+          <div className="flex flex-col gap-4">
             {complex.length > 1 ? (
               <div>
                 {complex.map(([key, val]) => (

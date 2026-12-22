@@ -1,6 +1,9 @@
 export const sampleIds = {
   master: "1822e69c-23d6-4519-b261-5cf273c052a1",
   alternate: "abbab34f-3250-43ba-ae06-ba91993427a6",
+  longName: "3fefa449-0022-4a41-8997-f01ed668a09d",
+  unbroken: "98e39cc3-f942-4e41-ba69-53f0bebe0ea1",
+  manyBadges: "e23a9fd6-e006-4b56-85c6-e33134584364",
   archive: "64159b75-ac36-444c-8bf3-35934f571aa5",
   studio: "fa9c9dd6-6e57-456f-bdc4-93b345f26832",
   stream: "5e118611-385d-4ae3-9641-8c9fdb489175",

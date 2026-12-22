@@ -36,7 +36,7 @@ function MediaMetadata({ report, children }: { report: MediaReport; children?: R
       {file.size && (
         <>
           {file.duration && <MetadataDivider />}
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex items-center gap-1">
             <span>{file.size}</span>
             {hasEstimatedSize(file) && <ArchiveEstimateTooltip metric="size" />}
           </span>
@@ -53,7 +53,10 @@ function MediaMetadata({ report, children }: { report: MediaReport; children?: R
             {report.badges.length > 0 &&
               report.badges.map((icon) => <MediaIcon key={icon} name={icon} className="h-4 bg-current sm:h-5" />)}
             {children && (
-              <div data-media-actions="" className="ml-auto flex items-center gap-2 lg:absolute lg:inset-y-0 lg:end-0">
+              <div
+                data-media-actions=""
+                className="absolute end-0 flex items-center gap-2 max-sm:-top-2.5 sm:max-md:-top-2 md:top-0"
+              >
                 {children}
               </div>
             )}

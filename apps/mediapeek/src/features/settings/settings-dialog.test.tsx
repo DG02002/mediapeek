@@ -42,3 +42,28 @@ it("remembers the selected MediaInfo view across settings sessions", () => {
   expect(screen.getByRole("combobox", { name: "Default MediaInfo view" })).toHaveTextContent("JSON")
   localStorage.removeItem("mediaView")
 })
+
+const openDetailSetting = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+  return screen.getByRole("switch", { name: "Full Details" })
+}
+
+it("defaults to full Text and JSON and remembers normal detail independently of the view", () => {
+  const settings = (
+    <ThemeProvider>
+      <SettingsDialog />
+    </ThemeProvider>
+  )
+  const { unmount } = render(settings)
+  const toggle = openDetailSetting()
+  expect(toggle).toBeChecked()
+  fireEvent.click(toggle)
+  unmount()
+  render(settings)
+  const saved = openDetailSetting()
+  expect(saved).not.toBeChecked()
+  expect(screen.getByRole("combobox", { name: "Default MediaInfo view" })).toHaveTextContent("Default")
+  fireEvent.click(saved)
+  expect(saved).toBeChecked()
+  localStorage.removeItem("textDetail")
+})

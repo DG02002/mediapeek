@@ -1,4 +1,4 @@
-import { Settings02Icon } from "@hugeicons/core-free-icons"
+import { Settings01Icon } from "@hugeicons/core-free-icons"
 import type { FileDiffOptions } from "@pierre/diffs"
 
 import { Button } from "~/components/ui/button"
@@ -101,7 +101,7 @@ export function DiffControls({
   return (
     <Menu>
       <MenuTrigger render={<Button variant="outline" />}>
-        <Icon icon={Settings02Icon} />
+        <Icon icon={Settings01Icon} />
         View options
       </MenuTrigger>
       <MenuPopup align="end" aria-label="Diff view options">

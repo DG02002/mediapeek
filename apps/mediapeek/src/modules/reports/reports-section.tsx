@@ -100,7 +100,7 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
           {Array.from(groups, ([label, rows]) => (
             <section key={label} aria-label={label}>
               <SectionHeading title={label} className="pb-2" />
-              <ul className="divide-y divide-border/50">
+              <ul className="-ms-2 divide-y divide-border/50 md:-ms-3">
                 {rows.map((row) => {
                   if ("report" in row) {
                     const { report } = row

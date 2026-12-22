@@ -10,7 +10,7 @@ import { toast } from "~/components/notifications"
 import { Button, buttonVariants } from "~/components/ui/button"
 import { Empty, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
 import { seed } from "~/dev/runtime"
-import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
+import { AnalysisMotion, AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSession } from "~/modules/analysis/analysis-session"
 import type { AnalysisResult } from "~/modules/analysis/analysis-session"
 import type { AnalysisItem } from "~/modules/analysis/analysis-store"
@@ -69,6 +69,16 @@ const AnalysisResultPage = ({
   )
 }
 
+function AnalysisHeader({ url }: { url: string }) {
+  return (
+    <ReportHeader showBack title={extractFilenameFromUrl(url) || url}>
+      <p className="w-full truncate text-xs text-muted-foreground sm:text-sm" title={url}>
+        {url}
+      </p>
+    </ReportHeader>
+  )
+}
+
 const AnalysisFailurePage = ({
   item,
   interrupted = false,
@@ -93,22 +103,20 @@ const AnalysisFailurePage = ({
     }
   }
   return (
-    <section className="flex w-full flex-col gap-4">
-      <ReportHeader showBack title={item.url} />
-      <div className="space-y-6">
-        {(report?.timings ?? item.timings) && (
-          <AnalysisProgressPanel
-            timings={report?.timings ?? item.timings}
-            failed={report?.failedStep ?? item.failedStep}
-          />
-        )}
-        <ErrorAlert title={interrupted ? "Analysis interrupted" : "Analysis failed"}>
-          {retryError ?? item.message}
-        </ErrorAlert>
-      </div>
+    <section className="flex w-full flex-col gap-4 sm:gap-6">
+      <AnalysisHeader url={item.url} />
+      {(report?.timings ?? item.timings) && (
+        <AnalysisProgressPanel
+          timings={report?.timings ?? item.timings}
+          failed={report?.failedStep ?? item.failedStep}
+        />
+      )}
+      <ErrorAlert title={interrupted ? "Analysis interrupted" : "Analysis failed"}>
+        {retryError ?? item.message}
+      </ErrorAlert>
       <div className="flex flex-wrap gap-3">
         <Button type="button" loading={isRetrying} onClick={retry}>
-          {interrupted ? "Resume analysis" : "Retry analysis"}
+          {interrupted ? "Resume analysis" : "Retry"}
         </Button>
         <Button
           type="button"
@@ -192,17 +200,11 @@ const AppItemRouteContent = ({
       />
     )
   }
-  if (analysisItem?.status === "analyzing") {
+  if (analysisItem?.status === "analyzing" && storedReport?.status !== "done") {
     return (
-      <section className="flex w-full flex-col gap-4">
-        <div className="space-y-6">
-          <ReportHeader showBack title={extractFilenameFromUrl(analysisItem.url) || analysisItem.url}>
-            <p className="w-full truncate text-sm text-muted-foreground" title={analysisItem.url}>
-              {analysisItem.url}
-            </p>
-          </ReportHeader>
-          <AnalysisProgressPanel progress={analysisItem.progress} />
-        </div>
+      <section className="flex w-full flex-col gap-4 sm:gap-6">
+        <AnalysisHeader url={analysisItem.url} />
+        <AnalysisProgressPanel progress={analysisItem.progress} />
       </section>
     )
   }
@@ -230,7 +232,11 @@ const AppItemRouteContent = ({
 function AppItemPage() {
   const { itemId } = Route.useParams()
   const storedReports = useStoredReports({ recover: true, itemId })
-  return <AppItemRouteContent itemId={itemId} storedReports={storedReports} />
+  return (
+    <AnalysisMotion key={itemId}>
+      <AppItemRouteContent itemId={itemId} storedReports={storedReports} />
+    </AnalysisMotion>
+  )
 }
 
 export const Route = createFileRoute("/app/item/$itemId")({

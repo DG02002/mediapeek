@@ -79,6 +79,24 @@ it("parses real WAV bytes repeatedly with the precompiled module", async () => {
   }
 })
 
+it("keeps both MediaInfo detail levels for JSON and text in one report", async () => {
+  const fileBuffer = wav()
+  const { results } = await analyzeMediaBuffer({
+    filename: "modes.wav",
+    fileBuffer,
+    fileSize: fileBuffer.length,
+    requestedFormats: ["json", "text", "normalText", "normalJson"],
+  })
+  expect(results.json).toContain("StreamKind")
+  expect(results.normalJson).toContain("modes.wav")
+  expect(results.normalJson).toContain("Wave")
+  expect(results.normalJson).not.toContain("StreamKind")
+  expect(results.text).toContain("Kind of stream")
+  expect(results.normalText).toContain("modes.wav")
+  expect(results.normalText).toContain("Wave")
+  expect(results.normalText).not.toContain("Kind of stream")
+})
+
 it("recovers from a parser read failure without carrying partial data into the next report", async () => {
   const fileBuffer = wav()
   const failed = await analyzeMediaBuffer({

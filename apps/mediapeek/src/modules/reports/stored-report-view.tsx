@@ -37,12 +37,19 @@ export function createStoredSession(report: StoredReport) {
 }
 
 export function StoredReportView({ report }: { report: StoredReport }) {
-  const { requestTurnstileToken } = useAnalysis()
+  const { analysisStore, snapshot, requestTurnstileToken } = useAnalysis()
+  const refreshing = snapshot.items.find((item) => item.id === report.id && item.status === "analyzing")
+  function reanalyze() {
+    const result = analysisStore.retry(report.id, undefined, requestTurnstileToken, report.sourceUrl, "refresh")
+    if (result.kind === "error") toast.error(result.message)
+  }
   const [session] = useState(() => createStoredSession(report))
   useEffect(() => () => session.cancel(), [session])
   return (
     <MediaView
       reportId={report.id}
+      refreshing={refreshing}
+      onReanalyze={reanalyze}
       timings={report.timings}
       data={report.outputs}
       url={report.sourceUrl}

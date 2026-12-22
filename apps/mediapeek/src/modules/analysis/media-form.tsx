@@ -140,7 +140,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
         <InputGroupInput
           id="media-url"
           name="url"
-          placeholder="https://example.com/video"
+          placeholder="Paste a media URL"
           autoComplete="off"
           inputMode="url"
           enterKeyHint="done"

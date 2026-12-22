@@ -31,9 +31,7 @@ export function MediaReportExport({ report, showOriginalTitles, theme, ref }: Me
         <header className="border-border space-y-6 border-b pb-8">
           <div className="space-y-2">
             {file.archive?.name && (
-              <p className="text-muted-foreground font-mono text-xs font-medium break-all uppercase">
-                {file.archive.name}
-              </p>
+              <p className="text-muted-foreground text-xs font-medium break-all uppercase">{file.archive.name}</p>
             )}
             <h1 className="text-3xl font-medium break-all">{file.displayName}</h1>
           </div>

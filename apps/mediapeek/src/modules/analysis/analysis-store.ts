@@ -57,7 +57,7 @@ export type AnalysisEvent =
   | { type: "add"; item: AnalysisItem }
   | { type: "remove" | "retry"; id: string }
   | { type: "success"; id: string; analysis: AnalysisResult }
-  | { type: "failure"; id: string; message: string }
+  | { type: "failure"; id: string; message: string; timing?: Pick<AnalysisItem, "timings" | "failedStep"> }
   | { type: "progress"; id: string; progress: AnalysisProgress }
 export function transitionAnalysis(state: AnalysisStoreSnapshot, event: AnalysisEvent): AnalysisStoreSnapshot {
   if (event.type === "add") {
@@ -82,7 +82,7 @@ export function transitionAnalysis(state: AnalysisStoreSnapshot, event: Analysis
       case "success":
         return [{ ...base, status: "done", analysis: event.analysis }]
       case "failure":
-        return [{ ...base, status: "error", message: event.message }]
+        return [{ ...base, status: "error", message: event.message, ...event.timing }]
       case "progress":
         return [{ ...item, progress: event.progress }]
       case "retry":
@@ -138,7 +138,12 @@ export function createAnalysisStore(
       if (attempt === generation) dispatch({ type: "success", id, analysis })
     } catch (error) {
       if (attempt === generation) {
-        dispatch({ type: "failure", id, message: error instanceof Error ? error.message : "Analysis failed." })
+        const state = session.getSnapshot()
+        const timing =
+          state.phase === "failed" && state.url === url
+            ? { timings: state.timings, failedStep: state.failedStep }
+            : undefined
+        dispatch({ type: "failure", id, timing, message: error instanceof Error ? error.message : "Analysis failed." })
       }
     }
   }

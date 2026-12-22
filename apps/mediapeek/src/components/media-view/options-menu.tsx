@@ -1,9 +1,17 @@
-import { MoreHorizontalIcon, Copy01Icon, Share08Icon, ImageDownIcon, LinkIcon } from "@hugeicons/core-free-icons"
+import {
+  MoreHorizontalIcon,
+  Refresh01Icon,
+  Copy01Icon,
+  Share08Icon,
+  ImageDownIcon,
+  LinkIcon,
+} from "@hugeicons/core-free-icons"
 import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import { useRef, useState } from "react"
 import type { ReactNode } from "react"
 
+import { ActionIcon } from "~/components/action-icon"
 import { toast } from "~/components/notifications"
 import {
   AlertDialog,
@@ -29,7 +37,7 @@ import {
   MenuSubPopup,
   MenuItem,
 } from "~/components/ui/menu"
-import { mediaViews } from "~/features/settings/media-view-preference"
+import { mediaViews, setOutputDetail, useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
 import type { MediaViewMode } from "~/features/settings/media-view-preference"
 import { CLIPBOARD_ACCESS_BLOCKED_MESSAGE } from "~/lib/clipboard"
 import type { AnalysisSession } from "~/modules/analysis/analysis-session"
@@ -51,6 +59,8 @@ interface OptionsMenuProps {
   view?: {
     report: MediaReport
     mode: MediaViewMode
+    onReanalyze?: () => void
+    refreshing?: boolean
     setMode: (val: MediaViewMode) => void
     showOriginalTitles: boolean
     setShowOriginalTitles: (val: boolean) => void
@@ -88,7 +98,10 @@ export function OptionsMenu({
   children,
 }: OptionsMenuProps) {
   const { handleCopy, getShareUrl } = useMediaActions({ reportId, data, url, session, requestTurnstileToken })
-  const available = stored ? formats.filter(({ id }) => data[id] !== undefined) : formats
+  const detail = useOutputDetail()
+  const available = formats
+    .map(({ id, label }) => ({ id: selectOutput(id, detail), label }) as const)
+    .filter(({ id }) => !stored || data[id] !== undefined)
   const [open, setOpen] = useState(false)
   const [link, setLink] = useState<{ url: string; label: string } | null>(null)
   const [sharing, setSharing] = useState(false)
@@ -117,6 +130,7 @@ export function OptionsMenu({
       <Menu>
         <MenuTrigger
           ref={trigger}
+          data-action-trigger=""
           className={
             view
               ? "grid h-11 w-11 cursor-pointer place-items-center md:h-8"
@@ -124,7 +138,7 @@ export function OptionsMenu({
           }
           aria-label={view ? "Options" : "Actions for " + filename}
         >
-          <Icon icon={MoreHorizontalIcon} className="size-6" />
+          <ActionIcon icon={MoreHorizontalIcon} className="size-6" />
         </MenuTrigger>
         <MenuPopup align="end" aria-label="File options">
           {view && (
@@ -148,14 +162,27 @@ export function OptionsMenu({
               >
                 Show original titles
               </MenuCheckboxItem>
+              <MenuCheckboxItem
+                variant="switch"
+                checked={detail === "full"}
+                onCheckedChange={(checked) => setOutputDetail(checked ? "full" : "normal")}
+              >
+                Full Details
+              </MenuCheckboxItem>
               <MenuSeparator />
+              {view.onReanalyze && (
+                <MenuItem disabled={view.refreshing} onClick={view.onReanalyze}>
+                  <Icon icon={Refresh01Icon} />
+                  {view.refreshing ? "Analyzing…" : "Analyze again"}
+                </MenuItem>
+              )}
             </>
           )}
           <CopySourceLinkItem url={url} />
           {(["Copy", "Share"] as const).map((action) => (
             <MenuSub key={action}>
               <MenuSubTrigger disabled={!available.length || (action === "Share" && sharing)}>
-                <Icon icon={action === "Copy" ? Copy01Icon : Share08Icon} />
+                <ActionIcon icon={action === "Copy" ? Copy01Icon : Share08Icon} inset />
                 {action}
               </MenuSubTrigger>
               <MenuSubPopup aria-label={action + " format"}>
@@ -212,7 +239,7 @@ export function OptionsMenu({
                 </AlertDialogDescription>
                 <div className="flex min-w-0 flex-col gap-2 text-left">
                   <div dir="ltr" className="flex items-center gap-2 rounded-lg bg-muted py-3 ps-3 pe-2">
-                    <p className="min-w-0 flex-1 select-all break-all font-mono text-sm leading-relaxed">{link.url}</p>
+                    <p className="min-w-0 flex-1 select-all break-all text-sm leading-relaxed">{link.url}</p>
                     <Button
                       type="button"
                       variant="ghost"
