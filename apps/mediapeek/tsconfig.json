@@ -11,5 +11,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["scripts/*.ts", "src/**/*", "*.config.ts", "env.d.ts", "worker/**/*"]
+  "include": ["src/**/*", "*.config.ts", "env.d.ts", "worker/**/*"]
 }
