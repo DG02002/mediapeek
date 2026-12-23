@@ -176,7 +176,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
           <Button
             type="submit"
             size="icon-xl"
-            variant={hasInput ? "default" : "ghost"}
+            variant="ghost"
             disabled={!hasInput}
             title="Analyze URL"
             aria-label="Analyze URL"
