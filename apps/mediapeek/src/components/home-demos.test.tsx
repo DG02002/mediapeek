@@ -46,6 +46,47 @@ it("opens the blank block, lights each layer down and back up, then loops", () =
   expect(screen.queryByRole("button")).toBeNull()
 })
 
+it("starts the landing from its first frame whenever the picture is reached", () => {
+  vi.useFakeTimers()
+  const observers: Array<(entries: Array<object>) => void> = []
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(notify: (entries: Array<object>) => void) {
+        observers.push(notify)
+      }
+      observe() {}
+      disconnect() {}
+    }
+  )
+  const { container } = render(<DemoStack />)
+  const show = (ratio: number) => {
+    act(() => {
+      for (const notify of observers) {
+        notify([{ isIntersecting: ratio > 0, intersectionRatio: ratio, intersectionRect: { height: ratio * 100 } }])
+      }
+    })
+  }
+  const widthAfter = (time: number) => {
+    act(() => {
+      vi.advanceTimersByTime(time)
+    })
+    const outline = container.querySelector("[data-silhouette]")?.getAttribute("d") ?? ""
+    const across = outline
+      .slice(1, -1)
+      .split("L")
+      .map((point) => Number(point.split(" ")[0]))
+    return Math.max(...across) - Math.min(...across)
+  }
+  widthAfter(5000)
+  for (let visit = 0; visit < 2; visit += 1) {
+    show(1)
+    expect(widthAfter(20)).toBeLessThan(60)
+    expect(widthAfter(1500)).toBeGreaterThan(250)
+    show(0)
+  }
+})
+
 it("waits until the picture is reached, then plays until it has left the screen", () => {
   const observers: Array<(entries: Array<object>) => void> = []
   vi.stubGlobal(

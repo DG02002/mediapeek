@@ -66,23 +66,33 @@ const poses = [
   (time: number) => ({ turn: glide(time / motion) * Math.PI * 2, tilt: 0, scale: 1 }),
 ]
 
-function Block({ step }: { step: number }) {
+function Block({ step }: { step: number | undefined }) {
   const ref = useRef<SVGGElement>(null)
   useEffect(() => {
     const block = ref.current
-    if (!block || step >= poses.length) return
-    const begin = performance.now()
-    let frame = 0
-    const draw = (now: number) => {
-      const time = Math.max(0, now - begin)
-      const shape = solid(poses[step](time), layers[0].markScale)
+    if (!block) return
+    const draw = (pose: ReturnType<(typeof poses)[number]>) => {
+      const shape = solid(pose, layers[0].markScale)
       block.querySelector("[data-silhouette]")?.setAttribute("d", shape.silhouette)
       block.querySelector("[data-lid]")?.setAttribute("d", shape.lid)
       block.querySelector("[data-seams]")?.setAttribute("d", shape.seams)
       block.querySelector("[data-mark]")?.setAttribute("transform", shape.mark)
-      if (time < motion) frame = requestAnimationFrame(draw)
     }
-    frame = requestAnimationFrame(draw)
+    if (step === undefined) {
+      draw(poses[0](0))
+      return
+    }
+    if (step >= poses.length) return
+    // Counting from the first painted frame keeps the opening intact when a fast scroll leaves the page busy.
+    let begin: number | undefined
+    let frame = 0
+    const tick = (now: number) => {
+      begin ??= now
+      const time = now - begin
+      draw(poses[step](time))
+      if (time < motion) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [step])
   return (
@@ -124,7 +134,7 @@ export function DemoStack() {
               ))}
             </linearGradient>
           </defs>
-          <Block step={step} />
+          <Block step={playback === "running" ? step : undefined} />
           <g className="iso-plates">
             {layers
               .map(({ name, brand, texture, mark, markScale }, index) => (

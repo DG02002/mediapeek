@@ -129,9 +129,11 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
         )}
       </div>
       {formError && (
-        <ErrorAlert id="media-url-error" title="Analysis could not start">
-          {formError}
-        </ErrorAlert>
+        <div className="pb-2">
+          <ErrorAlert id="media-url-error" title="Analysis could not start">
+            {formError}
+          </ErrorAlert>
+        </div>
       )}
       <label htmlFor="media-url" className="sr-only">
         Media URL
