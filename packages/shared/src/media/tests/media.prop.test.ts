@@ -47,3 +47,14 @@ it.each([
 ] as const)("shows one resolution badge at %i pixels wide", (Width, badge) => {
   expect(getMediaBadges({ videoTracks: [{ Width }], audioTracks: [], textTracks: [] })).toEqual([badge])
 })
+
+it.each([
+  ["E-AC-3", "Dolby Digital Plus", "DTS-HD MA 5.1", ["dolby-audio"]],
+  ["AC-3", "Dolby Digital", "Dolby Atmos 7.1", ["dolby-audio"]],
+  ["AAC", undefined, "Dolby Digital 5.1", []],
+  ["DTS", "DTS-HD Master Audio", "Dolby Digital 5.1", ["dts"]],
+  ["E-AC-3", "Dolby Digital Plus with Dolby Atmos", undefined, ["dolby-atmos"]],
+])("takes the audio badge from %s (%s), not the title %s", (Format, Format_Commercial_IfAny, Title, expected) => {
+  const audioTracks = [{ Format, Format_Commercial_IfAny, Title }]
+  expect(getMediaBadges({ videoTracks: [], audioTracks, textTracks: [] })).toEqual(expected)
+})

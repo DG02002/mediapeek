@@ -142,9 +142,8 @@ interface AudioCodecFlags {
 const getAudioTrackCodecFlags = (track: MediaTrackMetadata): AudioCodecFlags => {
   const format = track.Format ?? ""
   const commercial = track.Format_Commercial_IfAny ?? ""
-  const title = track.Title ?? ""
   const features = track.Format_AdditionalFeatures ?? ""
-  const combined = `${format}${commercial}${title}`.toLowerCase()
+  const combined = `${format} ${commercial}`.toLowerCase()
   const isDtsX = features.includes("XLL X")
   return {
     hasAtmos: combined.includes(MEDIA_CONSTANTS.TOKENS.ATMOS),

@@ -35,7 +35,7 @@ describe("outbound media URL policy", () => {
 describe("safeMediaFetch redirects", () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it("follows public and relative redirects while preserving range headers", async () => {
+  it("keeps the range header and skips the edge cache on every redirect", async () => {
     const cancel = vi.fn()
 
     const fetchMock = vi
@@ -56,6 +56,7 @@ describe("safeMediaFetch redirects", () => {
 
     expect(String(redirectedInput)).toBe("https://example.com/next")
     expect(new Headers(redirectedInit?.headers).get("range")).toBe("bytes=0-9")
+    expect(fetchMock.mock.calls.map(([, init]) => init?.cache)).toEqual(["no-store", "no-store"])
     expect(cancel).toHaveBeenCalledTimes(1)
   })
 

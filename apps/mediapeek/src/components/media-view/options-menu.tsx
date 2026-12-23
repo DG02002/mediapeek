@@ -235,8 +235,7 @@ export function OptionsMenu({
               <AlertDialogHeader className="overflow-y-auto">
                 <AlertDialogTitle>Share {link.label}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Anyone with the link can view the metadata for{" "}
-                  <bdi className="inline-block max-w-full wrap-anywhere">{filename}</bdi>.
+                  Anyone with the link can view the metadata for <bdi className="wrap-anywhere">{filename}</bdi>.
                 </AlertDialogDescription>
                 <div className="flex min-w-0 flex-col gap-2 text-left">
                   <div dir="ltr" className="flex items-center gap-2 rounded-lg bg-muted py-3 ps-3 pe-2">

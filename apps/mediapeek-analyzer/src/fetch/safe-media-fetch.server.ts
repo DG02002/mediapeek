@@ -16,7 +16,8 @@ const getFetchError = (cause: unknown, signal?: AbortSignal) => {
 
 export async function safeMediaFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
   let currentUrl = new URL(input)
-  const request: RequestInit = { ...init, redirect: "manual" }
+  // Cloudflare drops the Range header when it fills its cache, so the first read of a new URL would get the whole file.
+  const request: RequestInit = { ...init, redirect: "manual", cache: "no-store" }
   for (let redirects = 0; ; redirects++) {
     validateUrl(currentUrl.href)
     let response: Response
