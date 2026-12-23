@@ -27,6 +27,8 @@ Use Node 26.15.1 and pnpm 12.30.1. Run from the workspace root.
 - Treat React StrictMode cleanup as reversible. Check retry, removal, reopening and late progress events.
 - Test observable behavior through public entry points. Await completion signals without sleeps or polling.
 - Keep generated UI primitives, route trees and cn tables untouched by hand. Compose UI in feature code.
+  The one exception is icons: coss primitives use Hugeicons through `components/ui/icon.tsx`, never Lucide.
+  Reapply that swap after adding or updating a primitive.
 - Keep references under `.repos/` read-only. Never import them.
 - Use browser verification only with explicit permission and an isolated profile.
 - Stop only processes you started and tracked. Never kill processes by pattern.

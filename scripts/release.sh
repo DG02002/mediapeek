@@ -3,11 +3,13 @@ set -euo pipefail
 
 cli="$PWD/apps/mediapeek/node_modules/cf/bin/cf"
 previous() {
-  local response
-  if ! response=$("$cli" workers deployments list --worker "$1" 2>&1); then
-    if jq -es 'length == 1 and (.[0].error | .kind == "api" and .status == 404 and [.errors[].code] == [10007])' <<<"$response" >/dev/null; then
+  local response errors
+  errors=$(mktemp)
+  if ! response=$("$cli" workers deployments list --worker "$1" 2>"$errors"); then
+    if jq -es 'length == 1 and (.[0].error | .kind == "api" and .status == 404 and [.errors[].code] == [10007])' "$errors" >/dev/null; then
       return 0
     fi
+    cat "$errors" >&2
     echo "::error::Cannot read deployments for $1" >&2
     return 1
   fi

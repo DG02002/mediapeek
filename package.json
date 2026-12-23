@@ -16,7 +16,7 @@
     "fmt:check": "pnpm fmt --check",
     "prepare": "husky",
     "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist packages/*/dist apps/*/.cloudflare",
-    "lint:boundaries": "depcruise --config .dependency-cruiser.cjs --cache --cache-strategy content packages apps"
+    "lint:boundaries": "depcruise --config .dependency-cruiser.cjs --cache --cache-strategy content packages apps scripts"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.3.0",
