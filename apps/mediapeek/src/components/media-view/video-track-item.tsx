@@ -16,7 +16,7 @@ export function VideoTrackItem({ video, estimatedSize }: Props) {
   const scan = scanOrder === "TFF" ? "Top Field First" : scanOrder === "BFF" ? "Bottom Field First" : scanOrder
   return (
     <Details
-      className="grid gap-x-8 gap-y-6 border-b pb-6 text-sm last:border-0 last:pb-0 sm:grid-cols-2 md:grid-cols-4"
+      className="grid gap-x-8 gap-y-6 border-b pb-6 text-sm last:border-0 last:pb-0 report-sm:grid-cols-2 report-md:grid-cols-4"
       rows={[
         [
           "Codec",

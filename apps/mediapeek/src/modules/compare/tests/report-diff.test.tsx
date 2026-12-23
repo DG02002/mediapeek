@@ -88,3 +88,17 @@ it("changes the layout without starting another worker", async () => {
   expect(screen.getByLabelText("Virtualized comparison")).toHaveTextContent("after.txt unified")
   expect(workers).toHaveLength(1)
 })
+
+it("keeps the previous format visible until the next comparison is ready", async () => {
+  vi.stubGlobal("Worker", ComparisonWorker)
+  const { rerender } = render(
+    view({ oldFile: { name: "before.json", contents: "1" }, newFile: { name: "after.json", contents: "2" } })
+  )
+  rerender(view({ oldFile, newFile }))
+  expect(screen.getByText("Fallback after.json")).toBeVisible()
+  await act(async () => {
+    workers[0].onmessage?.({ data: parseReportDiff({ oldFile, newFile }) })
+  })
+  expect(screen.getByLabelText("Virtualized comparison")).toHaveTextContent("after.txt")
+  expect(screen.queryByText("Fallback after.json")).toBeNull()
+})

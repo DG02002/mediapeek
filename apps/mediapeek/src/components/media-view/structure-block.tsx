@@ -169,7 +169,7 @@ export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) 
           </div>
         )}
         {primitives.length > 0 && (
-          <div className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2 md:grid-cols-4 md:gap-4">
+          <div className="grid grid-cols-1 gap-x-3 gap-y-3 report-sm:grid-cols-2 report-md:grid-cols-4 report-md:gap-4">
             {primitives.map(([key, val]) => {
               if (shouldHideKey(key, val)) return null
               return (

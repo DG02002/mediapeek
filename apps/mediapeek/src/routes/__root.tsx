@@ -1,6 +1,8 @@
+import { useMediaQuery } from "@base-ui/react/unstable-use-media-query"
 import { ArrowLeft01Icon, FileNotFoundIcon, AlertCircleIcon } from "@hugeicons/core-free-icons"
 import { createRootRoute, Link, HeadContent, Outlet, useLocation } from "@tanstack/react-router"
 
+import { Footer } from "~/components/footer"
 import { Brand } from "~/components/header"
 import { RouteAnnouncer } from "~/components/route-announcer"
 import { ThemeProvider } from "~/components/theme-provider"
@@ -17,6 +19,7 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
       error.message
     )
   const path = window.location.pathname
+  const homeFailed = failed && path === "/"
   const backLabel = (
     <>
       <Icon icon={ArrowLeft01Icon} />
@@ -34,7 +37,7 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
           ? "the home page"
           : "the requested page"
   return (
-    <div className="flex min-h-dvh flex-col pb-16">
+    <div className="flex min-h-dvh flex-col">
       <a
         href="/"
         className="flex h-16 items-center gap-2 self-center rounded-lg no-underline hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring sm:gap-3"
@@ -51,13 +54,15 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
               <h1>{failed ? `Couldn’t open ${page}` : "Page not found"}</h1>
             </EmptyTitle>
             <EmptyDescription>
-              {moduleFailed
-                ? "Part of MediaPeek didn’t load. Reload to try again."
-                : failed
-                  ? returnHome
-                    ? "Return home and open the app again. Clearing site data will erase your history."
-                    : "Open MediaPeek to revisit a recent file or analyze a media URL."
-                  : "Check the address or open MediaPeek to analyze a media URL."}
+              {homeFailed
+                ? "Refresh the page to try again."
+                : moduleFailed
+                  ? "Part of MediaPeek didn’t load. Reload to try again."
+                  : failed
+                    ? returnHome
+                      ? "Return home and open the app again. Clearing site data will erase your history."
+                      : "Open MediaPeek to revisit a recent file or analyze a media URL."
+                    : "Check the address or open MediaPeek to analyze a media URL."}
             </EmptyDescription>
           </EmptyHeader>
           {import.meta.env.DEV && error instanceof Error && (
@@ -65,8 +70,8 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
           )}
           <EmptyContent>
             <div className="flex flex-wrap justify-center gap-2">
-              {moduleFailed ? (
-                <Button onClick={() => window.location.reload()}>Reload</Button>
+              {homeFailed || moduleFailed ? (
+                <Button onClick={() => window.location.reload()}>{homeFailed ? "Refresh" : "Reload"}</Button>
               ) : failed ? (
                 <a className={buttonVariants()} href={returnHome ? "/" : "/app"}>
                   {returnHome ? backLabel : "Open app"}
@@ -85,11 +90,13 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
           </EmptyContent>
         </Empty>
       </main>
+      <Footer copyrightOnly />
       <title>{failed ? "Page error - MediaPeek" : "404 - MediaPeek"}</title>
     </div>
   )
 }
 function App() {
+  const desktop = useMediaQuery("(min-width: 48rem)", {})
   const previewError = useLocation({
     select: ({ pathname, searchStr }) =>
       import.meta.env.DEV &&
@@ -101,16 +108,15 @@ function App() {
     <ThemeProvider>
       <HeadContent />
       <TooltipProvider>
-        <ToastProvider>
+        <ToastProvider position={desktop ? "top-center" : "bottom-right"}>
           {previewError ? (
             <>
               <PageMessage failed />
-              <a
-                href="/app"
-                className={buttonVariants({ variant: "outline", size: "sm", className: "fixed right-4 bottom-20" })}
-              >
-                DEV · Exit page error preview
-              </a>
+              <div className="fixed right-4 bottom-20">
+                <a href="/app" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  DEV · Exit page error preview
+                </a>
+              </div>
             </>
           ) : (
             <Outlet />

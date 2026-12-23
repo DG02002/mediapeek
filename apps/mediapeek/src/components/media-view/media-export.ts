@@ -11,7 +11,7 @@ interface MediaPngExportRequest {
   element: HTMLElement
   filename: string
   theme: MediaPngExportTheme
-  scale?: 1 | 2 | 4
+  scale?: 2 | 4
 }
 
 interface MediaPngCaptureOptions {
@@ -77,6 +77,6 @@ export const exportMediaReportAsPng = async (
     backgroundColor: theme === "dark" ? MEDIA_EXPORT_DARK_BACKGROUND_COLOR : MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
     scale,
   })
-  if (dataUrl === "data:,") throw new Error("This image is too large. Choose a smaller size.")
+  if (dataUrl === "data:,") throw new Error("This image is too large for the browser to export.")
   downloadDataUrl(dataUrl, getDownloadFilename(filename, theme))
 }

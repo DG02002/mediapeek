@@ -10,15 +10,20 @@ import { ReportHeader } from "./report-header"
 
 type HeaderProps = Required<Pick<ComponentProps<typeof OptionsMenu>, "view">> &
   Omit<ComponentProps<typeof OptionsMenu>, "filename">
-export function MediaHeader(options: HeaderProps) {
+export function MediaHeader({ demo, ...options }: HeaderProps & { demo?: boolean }) {
   const { report } = options.view
   const { file } = report
   const displayFilename = file.displayName
   const displayArchiveName = file.archive?.name
   return (
-    <ReportHeader showBack={Boolean(options.reportId)} title={displayFilename} archiveName={displayArchiveName}>
+    <ReportHeader
+      sticky={!demo}
+      showBack={Boolean(options.reportId)}
+      title={displayFilename}
+      archiveName={displayArchiveName}
+    >
       <MediaMetadata report={report}>
-        <OptionsMenu key={options.url} {...options} filename={displayFilename} />
+        {!demo && <OptionsMenu key={options.url} {...options} filename={displayFilename} />}
       </MediaMetadata>
     </ReportHeader>
   )

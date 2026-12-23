@@ -8,23 +8,39 @@ import { Separator } from "~/components/ui/separator"
 export function ReportHeader({
   title,
   archiveName,
+  sticky = true,
   showBack,
   children,
 }: {
   title: string
   archiveName?: string
+  sticky?: boolean
   showBack?: boolean
   children?: ReactNode
 }) {
   return (
-    <div className="bg-background supports-backdrop-filter:bg-background/90 backdrop-blur-xl sticky top-0 z-50 flex flex-col gap-3 pt-2">
+    <div
+      data-report-header=""
+      className={
+        sticky
+          ? "bg-background supports-backdrop-filter:bg-background/90 backdrop-blur-xl sticky top-0 z-50 flex flex-col gap-3 pt-2"
+          : "flex flex-col gap-3 pt-2"
+      }
+    >
       <div className="flex flex-col gap-1">
         {archiveName && (
           <div className="text-muted-foreground text-xs font-medium wrap-anywhere uppercase opacity-80 select-all">
             {archiveName}
           </div>
         )}
-        <ReportHeading showBack={showBack} title={title}>
+        <ReportHeading
+          showBack={showBack}
+          title={
+            <span className="line-clamp-2 break-all" title={title}>
+              {title}
+            </span>
+          }
+        >
           {children}
         </ReportHeading>
       </div>

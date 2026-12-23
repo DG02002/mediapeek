@@ -26,7 +26,7 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
   const [theme, setTheme] = useState<MediaPngExportTheme>(() =>
     document.documentElement.classList.contains("dark") ? "dark" : "light"
   )
-  const [scale, setScale] = useState<1 | 2 | 4>(MEDIA_EXPORT_SCALE)
+  const [scale, setScale] = useState<2 | 4>(MEDIA_EXPORT_SCALE)
   const content = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState({ fit: 1, height: 0 })
 
@@ -68,8 +68,12 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
       }}
     >
       <DialogPopup className="sm:max-w-3xl" finalFocus={trigger} showCloseButton={false}>
-        <DialogHeader>
+        <DialogHeader className="flex-row flex-wrap items-baseline justify-between">
           <DialogTitle>Export PNG</DialogTitle>
+          <p className="text-muted-foreground text-sm whitespace-nowrap" aria-live="polite">
+            {MEDIA_EXPORT_WIDTH_PX * scale}
+            {layout.height > 0 && ` × ${layout.height * scale}`} px
+          </p>
         </DialogHeader>
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-4">
           <div className="flex flex-wrap justify-between gap-3">
@@ -92,9 +96,9 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
                 />
               }
             >
-              {([1, 2, 4] as const).map((size) => (
+              {([MEDIA_EXPORT_SCALE, 4] as const).map((size) => (
                 <SegmentedControlItem key={size} render={<RadioPrimitive.Root value={size} />}>
-                  {size}×
+                  {size / MEDIA_EXPORT_SCALE}×
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
@@ -126,14 +130,10 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
             </p>
           )}
         </div>
-        <DialogFooter>
-          <p className="text-muted-foreground me-auto self-center text-sm tabular-nums" aria-live="polite">
-            {MEDIA_EXPORT_WIDTH_PX * scale}
-            {layout.height > 0 && ` × ${layout.height * scale}`} px
-          </p>
+        <DialogFooter className="flex-row justify-between sm:justify-between">
           <DialogClose render={<Button variant="ghost" disabled={busy} />}>Cancel</DialogClose>
           <Button loading={busy} onClick={() => void download()}>
-            Download PNG
+            Download
           </Button>
         </DialogFooter>
       </DialogPopup>

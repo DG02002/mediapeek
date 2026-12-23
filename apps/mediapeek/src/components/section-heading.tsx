@@ -11,8 +11,8 @@ interface SectionHeadingProps {
 
 export function SectionHeading({ id, title, className, children }: SectionHeadingProps) {
   return (
-    <div className={cn("flex items-center justify-between gap-2 pb-3 sm:pb-4 text-foreground", className)}>
-      <h2 id={id} className="text-base font-medium sm:text-lg">
+    <div className={cn("flex items-center justify-between gap-2 pb-3 report-sm:pb-4 text-foreground", className)}>
+      <h2 id={id} className="text-base font-medium report-sm:text-lg">
         {title}
       </h2>
       {children}

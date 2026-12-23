@@ -7,14 +7,43 @@ import type { AnalysisItem } from "~/modules/analysis/analysis-store"
 import { reportStorageStore } from "~/modules/reports/report-storage"
 import type { StoredReport, StoredReportsSnapshot, StoredReportsStore } from "~/modules/reports/report-storage"
 
-import alternate from "./fixtures/alternate.json"
-import archive from "./fixtures/archive.json"
-import master from "./fixtures/master.json"
-import streaming from "./fixtures/streaming.json"
-import studio from "./fixtures/studio.json"
-import wide from "./fixtures/wide.json"
+import alternateFixture from "./fixtures/alternate.json"
+import archiveFixture from "./fixtures/archive.json"
+import masterFixture from "./fixtures/master.json"
+import streamingFixture from "./fixtures/streaming.json"
+import studioFixture from "./fixtures/studio.json"
+import wideFixture from "./fixtures/wide.json"
 import { sampleIds } from "./sample-ids"
 import { SeedControls as Controls } from "./seed-controls"
+
+function sampleOutputs(fixture: { json: string; text: string }) {
+  const data: unknown = JSON.parse(fixture.json)
+  const normalJson = JSON.stringify(
+    data,
+    (key, value: unknown) => (/_String\d*$|^(Count|StreamCount|StreamKind.*|Inform)$/.test(key) ? undefined : value),
+    2
+  )
+  const fields = new Map<string, string>()
+  const normalText = fixture.text
+    .split(/\n\n+/)
+    .map((section) => {
+      fields.clear()
+      for (const line of section.split("\n")) {
+        const [label, value] = line.split(" : ")
+        const previous = fields.get(label)
+        if (!previous || (previous.match(/ : \d+$/) && value && /\d [a-z]/i.test(value))) fields.set(label, line)
+      }
+      return [...fields.values()].join("\n")
+    })
+    .join("\n\n")
+  return { ...fixture, normalJson, normalText }
+}
+const master = sampleOutputs(masterFixture)
+const alternate = sampleOutputs(alternateFixture)
+const archive = sampleOutputs(archiveFixture)
+const studio = sampleOutputs(studioFixture)
+const wide = sampleOutputs(wideFixture)
+const streaming = sampleOutputs(streamingFixture)
 
 const source = (name: string) => "https://media.example/" + name
 const warnings = ["source_range_unsupported", "archive_entry_truncated"] as const
@@ -48,15 +77,31 @@ const reports = [
   report("master", "Feature.Master.UHD.mkv", master, 1),
   report("alternate", "Feature.Alternate.UHD.mkv", alternate, 2),
   { ...report("archive", "Feature.Surround.mkv", archive, 24), sourceUrl: source("Collection.tar"), warnings },
-  report("studio", "Studio.Session.flac", { ...studio, text: "" }, 48),
+  report("studio", "Studio.Session.flac", { ...studio, text: "", normalText: "" }, 48),
 ]
+function upgrade(entry: StoredReport) {
+  const sample = reports.find((row) => row.id === entry.id)
+  if (!sample) return entry
+  const outputs = { ...entry.outputs }
+  if (outputs.json === sample.outputs.json) outputs.normalJson ??= sample.outputs.normalJson
+  if (outputs.text === sample.outputs.text) outputs.normalText ??= sample.outputs.normalText
+  if (
+    entry.timings &&
+    outputs.normalJson === entry.outputs.normalJson &&
+    outputs.normalText === entry.outputs.normalText
+  ) {
+    return entry
+  }
+  return { ...entry, outputs, timings: entry.timings ?? sample.timings }
+}
+
 async function populate(reset: boolean) {
   await reportStorageStore.list()
   const { error, reports: current } = reportStorageStore.getSnapshot()
   if (error) throw Error(error)
   const legacy = current.filter((entry) => entry.id.startsWith("seed-"))
-  const untimed = current.filter((entry) => !entry.timings && reports.some((sample) => sample.id === entry.id))
-  if (!reset && current.length && !legacy.length && !untimed.length) return
+  const updates = current.map(upgrade).filter((entry, index) => entry !== current[index])
+  if (!reset && current.length && !legacy.length && !updates.length) return
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("mediapeek-dev-seed")
     request.onerror = () => reject(request.error)
@@ -68,14 +113,12 @@ async function populate(reset: boolean) {
       if (reset || !current.length) {
         for (const entry of reports) store.put(entry)
       } else {
-        for (const entry of untimed) {
-          store.put({ ...entry, timings: reports.find((sample) => sample.id === entry.id)?.timings })
-        }
+        for (const entry of updates) store.put(entry)
         for (const entry of legacy) {
           const id = Object.entries(sampleIds).find(([name]) => "seed-" + name === entry.id)?.[1]
           if (id && !current.some((row) => row.id === id)) {
             store.delete(entry.id)
-            store.put({ ...entry, id })
+            store.put(upgrade({ ...entry, id }))
           }
         }
       }

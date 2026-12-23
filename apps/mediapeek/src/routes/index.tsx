@@ -1,298 +1,267 @@
-import { FileZipIcon, FlashIcon, KeyframesMultipleIcon, SecurityLockIcon } from "@hugeicons/core-free-icons"
-import { MEDIA_CONSTANTS } from "@mediapeek/shared/media"
+import { ArrowRight02Icon } from "@hugeicons/core-free-icons"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react"
+import type { ReactNode } from "react"
 
-import { Footer } from "~/components/footer"
+import { DemoArchive } from "~/components/demo-archive"
+import { DemoMediaReads } from "~/components/demo-media-reads"
+import DemoReport from "~/components/demo-report"
+import { DemoSharing } from "~/components/demo-sharing"
+import { HomeASCII } from "~/components/home-ascii"
+import { MediaIcon } from "~/components/media-view/media-icon"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
-import { Badge } from "~/components/ui/badge"
-import { buttonVariants } from "~/components/ui/button"
-import { Card } from "~/components/ui/card"
 import { Icon } from "~/components/ui/icon"
 
-const capabilities = [
+const currentYear = new Date().getFullYear()
+const badgeGroups = [
+  { title: "Picture", marks: ["sd", "hd", "4k", "3d", "hdr", "hdr10-plus", "dolby-vision", "av1"] },
+  { title: "Cinema", marks: ["imax", "imax-enhanced", "immersive", "dolby"] },
   {
-    id: "partial-fetching",
-    icon: FlashIcon,
-    title: "Partial Fetching",
-    description: "Reads only the bytes needed from a URL\u2009—\u2009no full download required, even for large files.",
-    specs: ["Byte-range HTTP requests", "Edge-processed near the user", "HTTP/HTTPS URLs", "Public Google Drive files"],
+    title: "Audio",
+    marks: [
+      "aac",
+      "dolby-audio",
+      "dolby-atmos",
+      "dts",
+      "dts-x",
+      "dts-hd-ma",
+      "lossless",
+      "hi-res-lossless",
+      "apple-digital-master",
+      "spatial",
+    ],
   },
-  {
-    id: "archive-support",
-    icon: FileZipIcon,
-    title: "Archive Support",
-    description:
-      "Looks inside ZIP and TAR archives without extracting the full file. Keeps the archive name visible for context.",
-    specs: ["ZIP (Stored, DEFLATE)", "TAR (standard + @LongLink)", "Preserves archive \u2192 filename context"],
-  },
-  {
-    id: "multiple-exports",
-    icon: KeyframesMultipleIcon,
-    title: "Multiple Exports",
-    description:
-      "Export metadata in the format that fits your workflow\u2009—\u2009whether you need something readable or machine-parseable.",
-    specs: ["JSON", "Text", "PNG"],
-  },
-  {
-    id: "encrypted-sharing",
-    icon: SecurityLockIcon,
-    title: "Encrypted Sharing",
-    description:
-      "Share results through encrypted links. MediaPeek does not store the content, and the key stays in the URL.",
-    specs: ["End-to-end encryption via PrivateBin"],
-  },
-] as const
-const badges = [
-  "dolby-vision",
-  "dolby-atmos",
-  "hdr",
-  "hdr10-plus",
-  "4k",
-  "sd",
-  "hd",
-  "imax",
-  "dts",
-  "dts-x",
-  "hi-res-lossless",
-  "apple-digital-master",
-  "aac",
-  "cc",
-  "sdh",
-] as const
-const trademarkBadges = [
-  MEDIA_CONSTANTS.BADGES.DOLBY_VISION,
-  MEDIA_CONSTANTS.BADGES.DOLBY_ATMOS,
-  MEDIA_CONSTANTS.BADGES.DOLBY_AUDIO,
-  MEDIA_CONSTANTS.BADGES.IMAX,
-  MEDIA_CONSTANTS.BADGES.DTS,
-  MEDIA_CONSTANTS.BADGES.DTS_X,
-  MEDIA_CONSTANTS.BADGES.HDR10_PLUS,
-  MEDIA_CONSTANTS.BADGES.AV1,
+  { title: "Accessibility", marks: ["ad", "cc", "sdh"] },
 ]
+const formatBadges = badgeGroups.flatMap((group) => group.marks)
 const METADATA_ENGINE = {
   mediainfoJs: { version: "0.3.9", url: "https://mediainfo.js.org/" },
   mediaInfoLib: { version: "26.10", url: "https://github.com/MediaArea/MediaInfoLib" },
 } as const
 
-const DemoReport = lazy(() => import("~/components/demo-report"))
+const GradientASCII = lazy(() => import("~/components/gradient-ascii/GradientASCII"))
+const colors = ["#1e3fd8", "#f6f8ff", "#a5d8ff", "#38bdf8"]
+
+const DemoComparison = lazy(() => import("~/components/demo-comparison"))
+
+function CompareSection() {
+  const section = useRef<HTMLElement>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    if (!section.current || typeof IntersectionObserver === "undefined") {
+      setVisible(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: "640px" }
+    )
+    observer.observe(section.current)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <section ref={section} aria-labelledby="comparison-heading" className="px-3 sm:px-10">
+      <div className="mx-auto mb-10 max-w-7xl px-2 sm:mb-16">
+        <div className="quiet-background w-fit">
+          <h2 id="comparison-heading" className="text-4xl font-medium tracking-tighter sm:text-6xl lg:text-7xl">
+            Compare two encodes.
+          </h2>
+          <p className="text-muted-foreground mt-4 max-w-xl text-lg text-pretty">
+            Try the sample files below. Switch between text and JSON to see what changed, line by line.
+          </p>
+        </div>
+      </div>
+      <div className="report-frame mx-auto max-w-screen-2xl rounded-3xl p-1.5 sm:p-2">
+        <div className="bg-background min-h-282 rounded-2xl border p-4 sm:p-8 md:min-h-158">
+          {visible && (
+            <Suspense fallback={<p role="status">Loading comparison…</p>}>
+              <DemoComparison />
+            </Suspense>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Question({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div className="faq-item" data-open={open}>
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          {title}
+        </button>
+      </h3>
+      <div id={id} className="faq-answer" inert={!open}>
+        <div className="overflow-hidden">{children}</div>
+      </div>
+    </div>
+  )
+}
 
 function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col font-sans">
-      <main className="flex-1">
-        <section>
-          <div className="flex page-width flex-col items-center py-16 text-center md:py-24">
-            <div className="relative h-28 w-28 sm:h-32 sm:w-32">
-              <img
-                src="/badges/icon-light.webp"
-                alt="MediaPeek Logo"
-                className="hidden h-full w-full object-contain dark:block"
-              />
-              <img
-                src="/badges/icon-dark.webp"
-                alt="MediaPeek Logo"
-                className="h-full w-full object-contain dark:hidden"
-              />
-            </div>
-            <h1 className="mt-6 text-5xl font-normal text-balance md:text-7xl lg:text-8xl lg:leading-none">
-              MediaPeek
-            </h1>
-            <p className="text-muted-foreground mt-5 max-w-3xl text-lg leading-relaxed sm:text-xl">
-              Inspect media metadata from a URL in a clear, reliable interface.
-            </p>
-            <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-              <Link to="/app" className={buttonVariants({ size: "lg" })}>
-                Open App
-              </Link>
-            </div>
-          </div>
+    <div className="home-page relative isolate">
+      <div aria-hidden="true" className="ascii-horizon">
+        <Suspense fallback={null}>
+          <GradientASCII
+            colors={colors}
+            shape="horizon"
+            characters=" 01"
+            cellSize={18}
+            density={0.8}
+            mouseInteraction={false}
+            maxFps={30}
+            maxDpr={1.5}
+          />
+        </Suspense>
+      </div>
+      <main className="home-main relative isolate overflow-clip">
+        <section className="flex flex-col items-center px-5 text-center">
+          <img src="/badges/icon-light.webp" alt="" className="hidden size-20 sm:size-28 dark:block" />
+          <img src="/badges/icon-dark.webp" alt="" className="size-20 sm:size-28 dark:hidden" />
+          <h1 className="mt-5 text-6xl font-medium tracking-tighter in-[.light]:text-white sm:text-8xl">MediaPeek</h1>
+          <p className="mt-5 max-w-lg text-lg leading-snug text-balance in-[.light]:text-white sm:text-xl">
+            Inspect video, audio and subtitle tracks from a public URL without downloading the whole file.
+          </p>
+          <Link
+            to="/app"
+            className="bg-foreground text-background mt-8 inline-flex h-12 items-center gap-3 rounded-full px-7 font-medium shadow-md hover:opacity-85 motion-safe:transition motion-safe:duration-150 active:scale-97"
+          >
+            Open App <Icon icon={ArrowRight02Icon} className="size-5" />
+          </Link>
         </section>
-        <section className="page-width pt-0 pb-16 md:pb-20">
-          <div className="isolate overflow-hidden rounded-3xl border p-2 sm:p-3">
-            <section
-              aria-label="MediaPeek Preview"
-              className="bg-background h-230 overflow-auto rounded-2xl border p-4 sm:px-8"
-            >
-              <Suspense fallback={null}>
-                <DemoReport />
-              </Suspense>
-            </section>
-          </div>
-        </section>
-        <section className="page-width pb-16 md:pb-20">
-          <div className="mb-8 sm:mb-10">
-            <h2 className="text-3xl font-medium sm:text-4xl">What it does</h2>
-            <p className="text-muted-foreground mt-3 max-w-xl text-base leading-relaxed sm:text-lg">
-              Four things MediaPeek handles, from fetch to share.
-            </p>
-          </div>
-          <div className="border-border/60 grid gap-0 border-t">
-            {capabilities.map((cap, idx) => (
-              <div
-                key={cap.id}
-                className="group delay-(--stagger) border-border/60 grid gap-6 border-b py-8 transition-all duration-500 ease-out sm:detail-columns sm:gap-10 sm:py-10 starting:opacity-0"
-                style={{ "--stagger": `${idx * 100}ms` }}
+        <div className="relative">
+          <HomeASCII />
+          <section aria-label="MediaPeek Preview" className="page-width">
+            <DemoReport />
+          </section>
+          <DemoMediaReads />
+          <DemoArchive />
+          <CompareSection />
+          <DemoSharing />
+          <section aria-labelledby="format-title" className="mx-auto max-w-6xl px-5 sm:px-10">
+            <div className="quiet-background">
+              <h2
+                id="format-title"
+                className="text-center text-4xl font-medium tracking-tighter text-balance sm:text-6xl"
               >
-                <div className="flex items-center gap-3">
-                  <div className="text-primary flex shrink-0 items-center justify-center">
-                    <Icon icon={cap.icon} className="size-7" />
-                  </div>
-                  <h3 className="text-xl font-medium sm:text-2xl">{cap.title}</h3>
-                </div>
-                <div className="space-y-4">
-                  <p className="text-muted-foreground leading-relaxed">{cap.description}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {cap.specs.map((spec) => (
-                      <Badge variant="outline" key={spec}>
-                        {spec}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="page-width pb-16 md:pb-20">
-          <article className="border-border/70 space-y-6 rounded-4xl border px-6 py-8 sm:px-10 sm:py-10">
-            <div className="space-y-3">
-              <h2 className="text-3xl font-medium sm:text-4xl">Format badges</h2>
-              <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
-                Badge assets are sourced from Apple TV and Apple Music for consistent media labeling.
+                Format badges.
+              </h2>
+              <p className="text-muted-foreground mx-auto mt-5 max-w-xl text-center text-lg text-balance">
+                Look for these marks in a report to spot video formats, audio features and accessibility options.
               </p>
-            </div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {badges.map((badge) => (
-                <Card key={badge}>
-                  <div className="flex items-center justify-center p-2 sm:p-4">
-                    <img
-                      src={`/badges/${badge}.svg`}
-                      alt={`${badge} badge`}
-                      className="h-6 w-auto min-w-0 object-contain grayscale dark:invert"
-                      loading="lazy"
-                    />
+              <div className="format-gallery">
+                {badgeGroups.map(({ title, marks }) => (
+                  <div key={title} className="format-row">
+                    <h3 className="text-muted-foreground text-sm font-medium">{title}</h3>
+                    <ul>
+                      {marks.map((name) => (
+                        <li key={name}>
+                          <MediaIcon name={name} />
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                </Card>
-              ))}
-            </div>
-            <div className="text-muted-foreground space-y-2 text-sm leading-relaxed">
-              <p>SD, HD, 4K, HDR, HDR10+, and related video badge assets are sourced from Apple TV.</p>
-              <p>
-                Lossless, Hi-Res Lossless, Apple Digital Master, Spatial Audio, and AAC badge assets are sourced from
-                Apple Music.
-              </p>
-            </div>
-          </article>
-        </section>
-        <section className="page-width pb-16 md:pb-20">
-          <div className="border-border/70 overflow-hidden rounded-4xl border">
-            <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                <div className="shrink-0">
-                  <img
-                    src="/badges/mediainfo.svg"
-                    alt="MediaInfo Logo"
-                    className="h-16 w-16 object-contain dark:hidden"
-                  />
-                  <img
-                    src="/badges/mediainfo-light.svg"
-                    alt="MediaInfo Logo"
-                    className="hidden h-16 w-16 object-contain dark:block"
-                  />
-                </div>
-                <div className="space-y-3">
-                  <h2 className="max-w-3xl text-3xl font-medium sm:text-4xl">Metadata engine</h2>
-                  <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
-                    MediaPeek uses mediainfo.js for metadata analysis. It runs in WebAssembly and is based on
-                    MediaInfoLib.
-                  </p>
-                </div>
+                ))}
               </div>
-              <div className="border-border/60 text-muted-foreground flex flex-col gap-2 border-y py-4 text-sm leading-relaxed sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
-                <a
-                  href={METADATA_ENGINE.mediainfoJs.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-foreground underline underline-offset-4 transition-colors"
-                >
-                  mediainfo.js v{METADATA_ENGINE.mediainfoJs.version}
-                </a>
-                <a
-                  href={METADATA_ENGINE.mediaInfoLib.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-foreground underline underline-offset-4 transition-colors"
-                >
-                  MediaInfoLib v{METADATA_ENGINE.mediaInfoLib.version}
-                </a>
-                <p>Metadata parsing runs in WebAssembly.</p>
-              </div>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                Analysis uses mediainfo.js, a WebAssembly port of MediaInfo library, Copyright (c) 2002-2026
-                MediaArea.net SARL.
-              </p>
-            </div>
-          </div>
-        </section>
-        <section className="page-width pb-16 md:pb-20">
-          <div className="border-border/70 overflow-hidden rounded-4xl border">
-            <div className="px-6 py-8 sm:px-10 sm:py-10">
-              <div className="space-y-6">
-                <div className="inline-flex" data-testid="github-brand-lockup">
-                  <img
-                    src="/brand/github/GitHub_Lockup_Black_Clearspace.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="h-8 w-auto object-contain dark:hidden"
-                  />
-                  <img
-                    src="/brand/github/GitHub_Lockup_White_Clearspace.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="hidden h-8 w-auto object-contain dark:block"
-                  />
-                </div>
-                <div className="space-y-3">
-                  <h2 className="max-w-3xl text-3xl font-medium sm:text-4xl">Built in public, maintained on GitHub.</h2>
-                  <p className="text-muted-foreground max-w-2xl text-base leading-relaxed sm:text-lg">
-                    MediaPeek is open source. Browse the repository on GitHub, review issues, track releases, and follow
-                    development.
-                  </p>
-                </div>
-                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-                  <a
-                    href="https://github.com/DG02002/mediapeek"
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({ size: "lg", variant: "outline" })}
-                  >
-                    View Source Code
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section className="page-width pb-16 md:pb-20">
-          <div className="border-border/70 overflow-hidden rounded-4xl border">
-            <div className="space-y-6 px-6 py-8 sm:px-10 sm:py-10">
-              <div className="space-y-3">
-                <h2 className="max-w-3xl text-3xl font-medium sm:text-4xl">Trademark and attribution notices</h2>
-                <p className="text-muted-foreground max-w-3xl text-base leading-relaxed sm:text-lg">
-                  Third-party marks remain the property of their respective owners. MediaPeek references them for
-                  identification only.
+              <div className="grid gap-6 lg:grid-cols-3 lg:gap-12">
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  Third-party marks belong to their respective owners. MediaPeek uses them for identification only.
+                  Video and audio badge assets come from Apple TV and Apple Music.
                 </p>
+                <div className="lg:col-span-2 [&>div]:mt-0">
+                  <TrademarkNotice badges={formatBadges} />
+                </div>
               </div>
-              <div className="border-border/60 text-muted-foreground border-y py-4 text-sm leading-relaxed">
-                <p>Trademark notices are shown for the formats displayed above.</p>
-              </div>
-              <TrademarkNotice badges={trademarkBadges} />
             </div>
-          </div>
-        </section>
+          </section>
+          <section aria-labelledby="faq-heading" className="mx-auto grid max-w-7xl gap-8 px-5 sm:px-10 lg:grid-cols-3">
+            <h2
+              id="faq-heading"
+              className="quiet-background w-fit self-start text-5xl font-medium tracking-tighter sm:text-6xl"
+            >
+              FAQ
+            </h2>
+            <div className="quiet-background home-faq lg:col-span-2">
+              <Question title="Which links can I use?">
+                <p className="text-muted-foreground pb-6 leading-relaxed">
+                  Use a public HTTP or HTTPS file link, including public Google Drive files. Links that require a
+                  sign-in won’t work.
+                </p>
+              </Question>
+              <Question title="Can I inspect a file inside an archive?">
+                <p className="text-muted-foreground pb-6 leading-relaxed">
+                  Yes. Paste a public ZIP or TAR link. MediaPeek can use HTTP range requests to skip unrelated data. The
+                  archive name appears above the filename in the report, as in the sample above.
+                </p>
+              </Question>
+              <Question title="How do I compare my own files?">
+                <p className="text-muted-foreground pb-6 leading-relaxed">
+                  Analyze both files. In Recent, open the menu for the first file, choose Compare and select the second
+                  file. Both reports need output in the same format.
+                </p>
+              </Question>
+              <Question title="Where are my reports saved?">
+                <p className="text-muted-foreground pb-6 leading-relaxed">
+                  Reports stay in this browser. No account is required. You can export JSON, text or PNG, or share an
+                  encrypted link through PrivateBin.
+                </p>
+              </Question>
+              <Question title="How does MediaPeek read metadata?">
+                <p className="text-muted-foreground pb-6 leading-relaxed">
+                  MediaPeek uses{" "}
+                  <a href={METADATA_ENGINE.mediainfoJs.url} className="underline underline-offset-4">
+                    mediainfo.js v{METADATA_ENGINE.mediainfoJs.version}
+                  </a>{" "}
+                  to run{" "}
+                  <a href={METADATA_ENGINE.mediaInfoLib.url} className="underline underline-offset-4">
+                    MediaInfoLib v{METADATA_ENGINE.mediaInfoLib.version}
+                  </a>{" "}
+                  in WebAssembly.
+                  <small className="mt-2 block">MediaInfo library © 2002–2026 MediaArea.net SARL.</small>
+                </p>
+              </Question>
+            </div>
+          </section>
+        </div>
       </main>
-      <Footer />
+      <footer className="home-footer overflow-hidden px-5 sm:px-10">
+        <div className="flex flex-wrap items-center justify-between gap-5 text-sm">
+          <span className="flex items-center gap-3">
+            <img src="/badges/icon-light.webp" alt="" className="hidden size-6 dark:block" />
+            <img src="/badges/icon-dark.webp" alt="" className="size-6 dark:hidden" />
+            MediaPeek © {currentYear}
+          </span>
+          <div className="-mr-1 flex items-center justify-between gap-6 max-sm:grow">
+            <Link className="hover:underline underline-offset-4" to="/privacy">
+              Privacy &amp; Terms
+            </Link>
+            <a className="hover:underline underline-offset-4" href="https://github.com/DG02002/mediapeek">
+              <img
+                src="/brand/github/GitHub_Lockup_Black_Clearspace.svg"
+                alt="GitHub"
+                className="h-8 w-auto dark:hidden"
+              />
+              <img
+                src="/brand/github/GitHub_Lockup_White_Clearspace.svg"
+                alt="GitHub"
+                className="hidden h-8 w-auto dark:block"
+              />
+            </a>
+          </div>
+        </div>
+        <div className="home-wordmark" aria-hidden="true">
+          MediaPeek
+        </div>
+      </footer>
     </div>
   )
 }
@@ -301,7 +270,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Home - MediaPeek" },
-      { name: "description", content: "Inspect media metadata from a URL in a clear, reliable interface." },
+      { name: "description", content: "Inspect video, audio and subtitle tracks from a public URL." },
     ],
   }),
   component: HomePage,

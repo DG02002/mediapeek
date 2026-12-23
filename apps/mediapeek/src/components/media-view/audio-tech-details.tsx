@@ -7,7 +7,7 @@ export function AudioTechDetails({ track }: { track: AudioTrackReport }) {
   const delay = [track.delay, track.sourceDelay].find((value) => value && value !== "0" && value !== "0.000")
   return (
     <Details
-      className="grid grid-cols-2 gap-x-2 gap-y-3 md:grid-cols-4 md:gap-4"
+      className="grid grid-cols-2 gap-x-2 gap-y-3 report-md:grid-cols-4 report-md:gap-4"
       rows={[
         ["Format", track.formatText ?? track.formatCommercial ?? track.formatName],
         ["Format Settings", [track.formatEndianness, track.formatSign].filter(Boolean).join(" / ")],

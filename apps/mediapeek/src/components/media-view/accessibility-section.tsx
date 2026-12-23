@@ -9,10 +9,10 @@ export function AccessibilitySection({ accessibility }: { accessibility: MediaRe
   return (
     <section aria-label="Accessibility">
       <SectionHeading title="Accessibility" />
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-3 report-sm:gap-6 report-md:grid-cols-2">
         {hasSDH && (
-          <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
-            <div className="flex w-20 shrink-0 items-center justify-center">
+          <div className="flex flex-col items-start gap-2 report-sm:flex-row report-sm:gap-4">
+            <div className="flex w-20 shrink-0 items-center report-md:justify-center">
               <MediaIcon name="sdh" className="h-8" />
             </div>
             <div className="space-y-1">
@@ -25,8 +25,8 @@ export function AccessibilitySection({ accessibility }: { accessibility: MediaRe
           </div>
         )}
         {hasCC && (
-          <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
-            <div className="flex w-20 shrink-0 items-center justify-center">
+          <div className="flex flex-col items-start gap-2 report-sm:flex-row report-sm:gap-4">
+            <div className="flex w-20 shrink-0 items-center report-md:justify-center">
               <MediaIcon name="cc" className="h-8" />
             </div>
             <div className="space-y-1">
@@ -39,8 +39,8 @@ export function AccessibilitySection({ accessibility }: { accessibility: MediaRe
           </div>
         )}
         {hasAD && (
-          <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
-            <div className="flex w-20 shrink-0 items-center justify-center">
+          <div className="flex flex-col items-start gap-2 report-sm:flex-row report-sm:gap-4">
+            <div className="flex w-20 shrink-0 items-center report-md:justify-center">
               <MediaIcon name="ad" className="h-8" />
             </div>
             <div className="space-y-1">

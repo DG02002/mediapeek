@@ -10,7 +10,7 @@ const BADGE_ASPECT_RATIOS = new Map<string, number>(
     ad: 26 / 15,
     "apple-digital-master": 75 / 18,
     av1: 278 / 155,
-    cc: 32 / 15,
+    cc: 26 / 15,
     "dolby-atmos": 52 / 22,
     "dolby-audio": 52 / 22,
     "dolby-vision": 52 / 22,

@@ -43,8 +43,8 @@ it.each([
   )
   await act(() => vi.dynamicImportSettled())
   expect(screen.getByLabelText("Compared text").textContent).toBe(JSON.stringify([before, after]))
-  expect(screen.getByRole("radio", { name: "Text" })).toBeChecked()
-  expect(screen.getByRole("radio", { name: "JSON" })).toHaveAttribute("aria-disabled", "true")
+  expect(screen.getByRole("tab", { name: "Text", selected: true })).toBeVisible()
+  expect(screen.getByRole("tab", { name: "JSON" })).toHaveAttribute("aria-disabled", "true")
   const selected = screen.getByRole("heading", { name: "a" })
   const picker = screen.getByRole("combobox", { name: "Compare with" })
   expect(selected).toAppearBefore(picker)
@@ -85,7 +85,7 @@ it("offers only saved formats and renders an empty text result without fetching"
     expect(screen.getByRole("menuitem", { name: "Copy Text" })).toBeEnabled()
     fireEvent.click(screen.getByText("View as"))
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Text" }))
-    expect(screen.getByText("Text output is empty")).toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("This report has no text to display.")
     expect(fetchSpy).not.toHaveBeenCalled()
     unmount()
   } finally {
@@ -146,11 +146,14 @@ it("previews a branded PNG locally and keeps the selected theme and size after a
   fireEvent.click(screen.getByLabelText("Options"))
   fireEvent.click(screen.getByText("Export as PNG"))
   expect(screen.getByText("MediaPeek")).toBeInTheDocument()
-  expect(screen.getByRole("radio", { name: "2×" })).toBeChecked()
+  expect(screen.getByRole("radio", { name: "1×" })).toBeChecked()
+  expect(screen.queryByRole("radio", { name: "4×" })).toBeNull()
+  expect(screen.getByText("1920 px")).toBeVisible()
   fireEvent.click(screen.getByRole("radio", { name: "Dark" }))
-  fireEvent.click(screen.getByRole("radio", { name: "4×" }))
+  fireEvent.click(screen.getByRole("radio", { name: "2×" }))
+  expect(screen.getByText("3840 px")).toBeVisible()
   expect(capture).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByText("Download PNG"))
+  fireEvent.click(screen.getByRole("button", { name: "Download" }))
   expect(capture).toHaveBeenCalledWith(expect.objectContaining({ theme: "dark", scale: 4 }))
   const [{ element }] = capture.mock.calls[0]
   expect(element).toBeInTheDocument()
@@ -226,7 +229,7 @@ it("combines partial archive notices and explains size and bitrate separately", 
   expect(screen.getByText(/average bitrate may be/)).toBeInTheDocument()
 })
 
-function openRecentMenu() {
+function openRecentMenu(canCompare = true) {
   render(
     <ul>
       <ReportRow
@@ -240,7 +243,7 @@ function openRecentMenu() {
           analyzedAt: "2026",
           outputs: { json: master.json, text: "" },
         }}
-        onCompare={vi.fn()}
+        onCompare={canCompare ? vi.fn() : undefined}
         onDelete={vi.fn()}
         onRerun={vi.fn()}
       />
@@ -249,6 +252,14 @@ function openRecentMenu() {
   expect(screen.queryByText("https://example.org/movie.mp4?quality=hd#clip")).toBeNull()
   fireEvent.click(screen.getByLabelText("Actions for movie.mp4"))
 }
+
+it("explains why Compare is disabled with one completed report", () => {
+  openRecentMenu(false)
+  expect(screen.getByRole("menuitem", { name: /Compare.*Needs two completed reports/ })).toHaveAttribute(
+    "aria-disabled",
+    "true"
+  )
+})
 
 it.each(["Copy", "Share"])("offers saved formats including empty text for %s from Recent", (action) => {
   openRecentMenu()
@@ -266,7 +277,7 @@ it("opens a branded preview directly from Recent", () => {
   fireEvent.click(screen.getByText("Export as PNG"))
   expect(screen.getByRole("dialog", { name: "Export PNG" })).toBeInTheDocument()
   expect(screen.getByText("MediaPeek")).toBeInTheDocument()
-  expect(screen.getByText("Download PNG")).toBeEnabled()
+  expect(screen.getByRole("button", { name: "Download" })).toBeEnabled()
   expect(screen.getByAltText("Scan to open the MediaPeek homepage")).toHaveAttribute("src", "/mediapeek-qr.png")
   for (const name of ["4k", "hdr", "dolby-vision", "dolby-atmos", "lossless", "ad"]) {
     expect(screen.getAllByAltText(name.replaceAll("-", " ") + " badge")[0]).toHaveAttribute(
@@ -406,7 +417,7 @@ it("switches saved Text detail without losing empty normal output or older full 
     })
     expect(region.textContent).toBe("Normal tags")
     rerender(savedTextView(""))
-    expect(screen.getByText("Text output is empty")).toBeVisible()
+    expect(screen.getByRole("status")).toHaveTextContent("This report has no text to display.")
     rerender(savedTextView())
     expect(region).not.toHaveTextContent("Full tags")
     expect(screen.getByText(/Loading normal text/)).toBeVisible()
@@ -505,8 +516,11 @@ it.each(detailCases)("compares both files using %s %s output", async (detail, la
       </ThemeProvider>
     )
     await act(async () => vi.dynamicImportSettled())
+    const panels = screen.getAllByRole("tabpanel", { hidden: true })
+    expect(panels).toHaveLength(2)
+    expect(screen.getByRole("tab", { name: label })).toHaveAttribute("aria-controls", screen.getByRole("tabpanel").id)
     const other = label === "JSON" ? JSON.stringify({ full: detail === "full" }, null, 2) : detail
-    expect(screen.getByLabelText("Compared text").textContent).toBe(JSON.stringify([expected, other]))
+    expect(screen.getByRole("status", { name: "Compared text" }).textContent).toBe(JSON.stringify([expected, other]))
     if (detail === "normal") {
       rerender(
         <ThemeProvider>
@@ -517,7 +531,7 @@ it.each(detailCases)("compares both files using %s %s output", async (detail, la
           />
         </ThemeProvider>
       )
-      expect(screen.queryByLabelText("Compared text")).toBeNull()
+      expect(screen.queryByRole("status", { name: "Compared text" })).toBeNull()
       expect(screen.getByText(/has no saved normal/)).toBeVisible()
     }
   } finally {

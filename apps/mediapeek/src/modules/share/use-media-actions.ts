@@ -65,23 +65,12 @@ export function useMediaActions({ reportId, data, url, session, requestTurnstile
         }
         return content
       })
-      void safeClipboardWrite(
-        contentPromise,
-        () => {
-          triggerSuccess()
-          toast.success("Copied to Clipboard", { description: `${label} data was copied.`, duration: 2000 })
-        },
-        (err) => {
-          clientLog.error({
-            event: "media_copy_failed",
-            format,
-            error: err instanceof Error ? err.message : String(err),
-          })
-          if (err !== noContentError) {
-            toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
-          }
+      void safeClipboardWrite(contentPromise, triggerSuccess, (err) => {
+        clientLog.error({ event: "media_copy_failed", format, error: err instanceof Error ? err.message : String(err) })
+        if (err !== noContentError) {
+          toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
         }
-      )
+      })
     },
     [fetchContent]
   )

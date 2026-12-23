@@ -11,12 +11,12 @@ function isLarge(text: string) {
   if (text.length >= 64 * 1024) return true
   let lines = 1
   for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) {
-    if (++lines >= 1000) return true
+    if (++lines >= 500) return true
   }
   return false
 }
 
-type Result = ReportFiles & { diff: FileDiffMetadata | null }
+type Result = ReportFiles & { diff?: FileDiffMetadata | null }
 
 export default function ReportDiff({ oldFile, newFile, settings }: ReportFiles & { settings?: DiffSettings }) {
   const { theme } = useTheme()
@@ -33,6 +33,9 @@ export default function ReportDiff({ oldFile, newFile, settings }: ReportFiles &
   )
   const large = useMemo(() => isLarge(oldFile.contents) || isLarge(newFile.contents), [oldFile, newFile])
   const [result, setResult] = useState<Result>()
+  if (!large && (result?.oldFile !== oldFile || result.newFile !== newFile)) {
+    setResult({ oldFile, newFile })
+  }
   useEffect(() => {
     if (!large) return
     let worker: Worker | undefined
@@ -54,18 +57,16 @@ export default function ReportDiff({ oldFile, newFile, settings }: ReportFiles &
     }
   }, [oldFile, newFile, large])
 
-  if (!large) {
-    return <MultiFileDiff oldFile={oldFile} newFile={newFile} options={options} />
-  }
-  if (result?.oldFile !== oldFile || result.newFile !== newFile) {
-    return null
+  if (!result) return null
+  if (result.diff === undefined) {
+    return <MultiFileDiff oldFile={result.oldFile} newFile={result.newFile} options={options} />
   }
   return (
     <Virtualizer className="comparison-viewport overflow-auto">
       {result.diff ? (
         <FileDiff fileDiff={result.diff} options={options} />
       ) : (
-        <MultiFileDiff oldFile={oldFile} newFile={newFile} options={options} />
+        <MultiFileDiff oldFile={result.oldFile} newFile={result.newFile} options={options} />
       )}
     </Virtualizer>
   )

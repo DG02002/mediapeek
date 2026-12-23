@@ -235,6 +235,7 @@ const getAudioQualityBadge = (audioTracks: ReadonlyArray<MediaTrackMetadata>): s
     const sampleRate = getSampleRate(track.SamplingRate)
     const bitDepth = getBitDepth(track.BitDepth, track.Title)
     const compressionMode = isString(track.Compression_Mode) ? track.Compression_Mode.toLowerCase() : ""
+    if (compressionMode === "lossy") continue
     const knownLosslessFormat = KNOWN_LOSSLESS_AUDIO_FORMATS.has(track.Format?.toLowerCase() ?? "")
     const isLossless = compressionMode === "lossless" || bitDepth >= LOSSLESS_MIN_BIT_DEPTH_BITS || knownLosslessFormat
     if (!isLossless) continue

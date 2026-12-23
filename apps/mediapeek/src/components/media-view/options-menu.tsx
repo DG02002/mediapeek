@@ -1,11 +1,4 @@
-import {
-  MoreHorizontalIcon,
-  Refresh01Icon,
-  Copy01Icon,
-  Share08Icon,
-  ImageDownIcon,
-  LinkIcon,
-} from "@hugeicons/core-free-icons"
+import { MoreHorizontalIcon, Copy01Icon } from "@hugeicons/core-free-icons"
 import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import { useRef, useState } from "react"
@@ -55,6 +48,7 @@ interface OptionsMenuProps {
   filename: string
   session?: Pick<AnalysisSession, "output">
   requestTurnstileToken?: () => Promise<string | null>
+  renderRow?: (trigger: ReactNode, actions: ReactNode) => ReactNode
   children?: ReactNode
   view?: {
     report: MediaReport
@@ -68,22 +62,17 @@ interface OptionsMenuProps {
 }
 
 const formats = analysisOutputFormats.choices()
-const copyLinkToClipboard = async (url: string) => {
+const copyLinkToClipboard = async (url: string, shared = false) => {
   try {
     await navigator.clipboard.writeText(url)
-    toast.success("Link copied")
+    if (shared) toast.success("Link copied")
   } catch {
     toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
   }
 }
 
 export function CopySourceLinkItem({ url }: { url: string }) {
-  return (
-    <MenuItem onClick={() => void copyLinkToClipboard(url)}>
-      <Icon icon={LinkIcon} />
-      Copy link
-    </MenuItem>
-  )
+  return <MenuItem onClick={() => void copyLinkToClipboard(url)}>Copy link</MenuItem>
 }
 
 export function OptionsMenu({
@@ -95,6 +84,7 @@ export function OptionsMenu({
   session,
   requestTurnstileToken,
   view,
+  renderRow,
   children,
 }: OptionsMenuProps) {
   const { handleCopy, getShareUrl } = useMediaActions({ reportId, data, url, session, requestTurnstileToken })
@@ -125,94 +115,98 @@ export function OptionsMenu({
     if (parsed.ok) setPreview(parsed.report)
     else toast.error("Couldn’t read the metadata.")
   }
+  const actions = (
+    <>
+      {" "}
+      {view && (
+        <>
+          <MenuSub>
+            <MenuSubTrigger>View as</MenuSubTrigger>
+            <MenuSubPopup aria-label="View as">
+              <MenuRadioGroup aria-label="MediaInfo view" value={view.mode} onValueChange={view.setMode}>
+                {mediaViews.map(({ value, label }) => (
+                  <MenuRadioItem key={value} value={value}>
+                    {label}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuSubPopup>
+          </MenuSub>
+          <MenuCheckboxItem
+            variant="switch"
+            checked={view.showOriginalTitles}
+            onCheckedChange={view.setShowOriginalTitles}
+          >
+            Show original titles
+          </MenuCheckboxItem>
+          <MenuCheckboxItem
+            variant="switch"
+            checked={detail === "full"}
+            onCheckedChange={(checked) => setOutputDetail(checked ? "full" : "normal")}
+          >
+            Full Details
+          </MenuCheckboxItem>
+          <MenuSeparator />
+          {view.onReanalyze && (
+            <MenuItem disabled={view.refreshing} onClick={view.onReanalyze}>
+              {view.refreshing ? "Analyzing…" : "Analyze again"}
+            </MenuItem>
+          )}
+        </>
+      )}
+      <CopySourceLinkItem url={url} />
+      {(["Copy", "Share"] as const).map((action) => (
+        <MenuSub key={action}>
+          <MenuSubTrigger disabled={!available.length || (action === "Share" && sharing)}>{action}</MenuSubTrigger>
+          <MenuSubPopup aria-label={action + " format"}>
+            {available.map(({ id, label }) => (
+              <MenuItem
+                key={id}
+                aria-label={action + " " + label}
+                onClick={() => {
+                  if (action === "Copy") handleCopy(id, label)
+                  else void share(id, label)
+                }}
+              >
+                {label}
+              </MenuItem>
+            ))}
+          </MenuSubPopup>
+        </MenuSub>
+      ))}
+      <MenuItem disabled={!view && !data.json} onClick={openPreview}>
+        Export as PNG
+      </MenuItem>
+      {children && (
+        <>
+          <MenuSeparator />
+          {children}
+        </>
+      )}
+    </>
+  )
+  const menu = (
+    <Menu>
+      <MenuTrigger
+        ref={trigger}
+        data-action-trigger=""
+        className={
+          view
+            ? "grid h-11 w-11 cursor-pointer place-items-center md:h-8"
+            : "grid size-11 cursor-pointer place-items-center"
+        }
+        aria-label={view ? "Options" : "Actions for " + filename}
+      >
+        <ActionIcon icon={MoreHorizontalIcon} className="size-6" />
+      </MenuTrigger>
+      <MenuPopup align="end" aria-label="File options">
+        {actions}
+      </MenuPopup>
+    </Menu>
+  )
   return (
     <>
-      <Menu>
-        <MenuTrigger
-          ref={trigger}
-          data-action-trigger=""
-          className={
-            view
-              ? "grid h-11 w-11 cursor-pointer place-items-center md:h-8"
-              : "grid size-11 cursor-pointer place-items-center"
-          }
-          aria-label={view ? "Options" : "Actions for " + filename}
-        >
-          <ActionIcon icon={MoreHorizontalIcon} className="size-6" />
-        </MenuTrigger>
-        <MenuPopup align="end" aria-label="File options">
-          {view && (
-            <>
-              <MenuSub>
-                <MenuSubTrigger>View as</MenuSubTrigger>
-                <MenuSubPopup aria-label="View as">
-                  <MenuRadioGroup aria-label="MediaInfo view" value={view.mode} onValueChange={view.setMode}>
-                    {mediaViews.map(({ value, label }) => (
-                      <MenuRadioItem key={value} value={value}>
-                        {label}
-                      </MenuRadioItem>
-                    ))}
-                  </MenuRadioGroup>
-                </MenuSubPopup>
-              </MenuSub>
-              <MenuCheckboxItem
-                variant="switch"
-                checked={view.showOriginalTitles}
-                onCheckedChange={view.setShowOriginalTitles}
-              >
-                Show original titles
-              </MenuCheckboxItem>
-              <MenuCheckboxItem
-                variant="switch"
-                checked={detail === "full"}
-                onCheckedChange={(checked) => setOutputDetail(checked ? "full" : "normal")}
-              >
-                Full Details
-              </MenuCheckboxItem>
-              <MenuSeparator />
-              {view.onReanalyze && (
-                <MenuItem disabled={view.refreshing} onClick={view.onReanalyze}>
-                  <Icon icon={Refresh01Icon} />
-                  {view.refreshing ? "Analyzing…" : "Analyze again"}
-                </MenuItem>
-              )}
-            </>
-          )}
-          <CopySourceLinkItem url={url} />
-          {(["Copy", "Share"] as const).map((action) => (
-            <MenuSub key={action}>
-              <MenuSubTrigger disabled={!available.length || (action === "Share" && sharing)}>
-                <ActionIcon icon={action === "Copy" ? Copy01Icon : Share08Icon} inset />
-                {action}
-              </MenuSubTrigger>
-              <MenuSubPopup aria-label={action + " format"}>
-                {available.map(({ id, label }) => (
-                  <MenuItem
-                    key={id}
-                    aria-label={action + " " + label}
-                    onClick={() => {
-                      if (action === "Copy") handleCopy(id, label)
-                      else void share(id, label)
-                    }}
-                  >
-                    {label}
-                  </MenuItem>
-                ))}
-              </MenuSubPopup>
-            </MenuSub>
-          ))}
-          <MenuItem disabled={!view && !data.json} onClick={openPreview}>
-            <Icon icon={ImageDownIcon} />
-            Export as PNG
-          </MenuItem>
-          {children && (
-            <>
-              <MenuSeparator />
-              {children}
-            </>
-          )}
-        </MenuPopup>
-      </Menu>
+      {renderRow ? renderRow(menu, actions) : menu}
       {preview && (
         <ExportDialog
           report={preview}
@@ -246,7 +240,7 @@ export function OptionsMenu({
                       size="icon-lg"
                       aria-label="Copy link"
                       title="Copy link"
-                      onClick={() => void copyLinkToClipboard(link.url)}
+                      onClick={() => void copyLinkToClipboard(link.url, true)}
                     >
                       <Icon icon={Copy01Icon} className="size-5" />
                     </Button>

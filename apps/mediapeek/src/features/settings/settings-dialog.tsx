@@ -96,7 +96,11 @@ export function SettingsDialog() {
   }
   return (
     <Dialog>
-      <DialogTrigger render={<Button type="button" variant="ghost" size="icon-xl" aria-label="Settings" />}>
+      <DialogTrigger
+        data-action-trigger=""
+        className="grid size-11 cursor-pointer place-items-center sm:size-10"
+        aria-label="Settings"
+      >
         <Icon icon={Settings01Icon} className="size-6" />
       </DialogTrigger>
       <DialogPopup className="sm:max-w-md">

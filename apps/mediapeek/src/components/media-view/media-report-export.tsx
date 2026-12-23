@@ -20,6 +20,7 @@ export function MediaReportExport({ report, showOriginalTitles, theme, ref }: Me
   return (
     <div
       ref={ref}
+      data-png-export=""
       aria-hidden="true"
       inert
       className={

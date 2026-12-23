@@ -14,7 +14,12 @@ export function ArchiveEstimateTooltip({ metric }: { metric: "size" | "bitrate" 
       <TooltipTrigger
         id={id}
         render={
-          <Button type="button" size="icon-xs" variant="ghost" className={size ? undefined : "-my-1 sm:-my-0.5"} />
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            className={size ? undefined : "-my-1 report-sm:-my-0.5"}
+          />
         }
         delay={100}
         closeOnClick={false}

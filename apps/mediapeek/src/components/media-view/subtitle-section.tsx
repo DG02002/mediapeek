@@ -18,7 +18,7 @@ export function SubtitleSection({
       <div
         style={{ "--track-number-width": `${digits}ch` }}
         data-defer={textTracks.length > 24 || undefined}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-1 gap-3 report-sm:grid-cols-2 report-lg:grid-cols-3"
       >
         {textTracks.map((text) => (
           <SubtitleTrackRow key={text.key} track={text} showOriginalTitles={showOriginalTitles} />

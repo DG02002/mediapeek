@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useLocation } from "@tanstack/react-router"
+import { useEffect } from "react"
 
 import { MediaForm } from "~/modules/analysis/media-form"
 import { ReportsSection } from "~/modules/reports/reports-section"
@@ -6,6 +7,10 @@ import { useStoredReports } from "~/modules/reports/use-stored-reports"
 
 function AppPage() {
   const history = useStoredReports({ recover: true })
+  const hash = useLocation({ select: (location) => location.hash })
+  useEffect(() => {
+    if (hash === "media-url") document.getElementById("media-url")?.focus()
+  }, [hash])
   return (
     <>
       <MediaForm history={history} />

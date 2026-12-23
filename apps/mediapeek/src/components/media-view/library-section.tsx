@@ -13,8 +13,8 @@ export function LibrarySection({ library, badges }: LibrarySectionProps) {
   return (
     <section aria-label="Metadata Engine">
       <SectionHeading title="Metadata Engine" />
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
+      <div className="grid gap-6 report-md:grid-cols-2">
+        <div className="flex flex-col items-start gap-2 report-sm:flex-row report-sm:gap-4">
           <div className="flex w-20 shrink-0 items-center justify-center">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -78,7 +78,7 @@ export function LibrarySection({ library, badges }: LibrarySectionProps) {
               </g>
             </svg>
           </div>
-          <div className="mt-1 space-y-1 sm:mt-0">
+          <div className="mt-1 space-y-1 report-sm:mt-0">
             <h4 className="text-foreground/85 text-sm font-medium">
               <a
                 href={library.url}

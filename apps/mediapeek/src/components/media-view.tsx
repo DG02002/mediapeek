@@ -8,10 +8,16 @@ import { ReportHeader } from "~/components/media-view/report-header"
 import { SectionHeading } from "~/components/section-heading"
 import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
+import { Card } from "~/components/ui/card"
 import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
-import { Skeleton } from "~/components/ui/skeleton"
-import { useDefaultMediaView, useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs"
+import {
+  mediaViews,
+  useDefaultMediaView,
+  useOutputDetail,
+  selectOutput,
+} from "~/features/settings/media-view-preference"
 import type { MediaViewMode } from "~/features/settings/media-view-preference"
 import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSessionForOutputs } from "~/modules/analysis/analysis-session"
@@ -61,6 +67,7 @@ function TextReport({ output }: { output: string }) {
 }
 
 function RawOutput({
+  demo,
   format,
   session,
   requestTurnstileToken,
@@ -118,6 +125,7 @@ function RawOutput({
             <Button
               variant="outline"
               size="sm"
+              disabled={demo}
               onClick={() => startTransition(() => setFull(!full))}
               title={full ? "Minimize (Esc)" : "Maximize"}
             >
@@ -126,7 +134,10 @@ function RawOutput({
             </Button>
           </div>
         )}
-        <section aria-label={format === "json" ? "JSON output" : "Text output"}>
+        <section
+          className={demo && !full ? "max-h-144 overflow-auto" : undefined}
+          aria-label={format === "json" ? "JSON output" : "Text output"}
+        >
           {format === "json" && <SectionHeading title="JSON" className="min-h-11" />}
           {missingNormal ? (
             <Alert variant="info" role="status">
@@ -140,23 +151,26 @@ function RawOutput({
             </Alert>
           ) : error !== undefined ? (
             <ErrorAlert title={`Could not load ${label} output`}>{error}</ErrorAlert>
-          ) : output === "" || unavailable ? (
+          ) : output === "" ? (
+            <Alert variant="info" role="status">
+              <Icon icon={InfoIcon} />
+              <AlertDescription>
+                This report has no text to display. Choose View as → Default from the file menu to see the metadata.
+              </AlertDescription>
+            </Alert>
+          ) : unavailable ? (
             <Empty>
               <ReportEmptyHeader>
-                <EmptyTitle>{output === "" ? "Text output is empty" : "Text output unavailable"}</EmptyTitle>
+                <EmptyTitle>Text output unavailable</EmptyTitle>
                 <EmptyDescription>
-                  {output === ""
-                    ? "MediaInfo returned empty text for this file. Choose Default from the file menu to see the metadata."
-                    : "No text was saved for this file. Analyze the original media URL again to request a new copy."}
+                  No text was saved for this file. Analyze the original media URL again to request a new copy.
                 </EmptyDescription>
               </ReportEmptyHeader>
             </Empty>
           ) : output === undefined ? (
-            <div role="status" aria-label="Loading text" className="space-y-3">
-              {[1, 2, 3, 4, 5].map((line) => (
-                <Skeleton key={line} className="h-4 w-3/4" />
-              ))}
-            </div>
+            <span role="status" className="sr-only">
+              Loading {label} output…
+            </span>
           ) : (
             <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
               {format === "text" ? <TextReport output={output} /> : output}
@@ -196,10 +210,10 @@ export function MediaView(props: MediaViewProps) {
   )
   useEffect(() => {
     const element = containerRef.current
-    if (element && element.getBoundingClientRect().top < 0) {
+    if (!props.demo && element && element.getBoundingClientRect().top < 0) {
       element.scrollIntoView({ behavior: "instant" })
     }
-  }, [mode])
+  }, [mode, props.demo])
   const parsedReport = useMemo(
     () => props.parsed ?? parseMediaReport({ json: data.json ?? "", sourceUrl: url }),
     [props.parsed, data.json, url]
@@ -207,7 +221,7 @@ export function MediaView(props: MediaViewProps) {
   if (!parsedReport.ok) {
     return (
       <div className="space-y-6">
-        <ReportHeader showBack={Boolean(props.reportId)} title={url} />
+        <ReportHeader sticky={!props.demo} showBack={Boolean(props.reportId)} title={url} />
         <ErrorAlert title="Couldn’t read the metadata">
           The saved data is invalid. Go back and paste the original URL again.
         </ErrorAlert>
@@ -215,9 +229,15 @@ export function MediaView(props: MediaViewProps) {
     )
   }
   const { report } = parsedReport
-  return (
-    <div ref={containerRef} className="w-full min-w-0 space-y-4 pb-20 sm:space-y-6">
+  const content = (
+    <div
+      ref={containerRef}
+      className={
+        props.demo ? "w-full min-w-0 space-y-5 px-4 pt-3 pb-8 sm:px-8" : "w-full min-w-0 space-y-4 pb-20 sm:space-y-6"
+      }
+    >
       <MediaHeader
+        demo={props.demo}
         reportId={props.reportId}
         url={url}
         view={{
@@ -250,5 +270,32 @@ export function MediaView(props: MediaViewProps) {
         />
       </Activity>
     </div>
+  )
+  if (!props.demo) return content
+  return (
+    <Tabs
+      value={mode}
+      onValueChange={(next) => {
+        const selected = mediaViews.find(({ value }) => value === next)
+        if (selected) startTransition(() => setMode(selected.value))
+      }}
+    >
+      <TabsList aria-label="Sample view" className="mx-auto" activateOnFocus>
+        {mediaViews.map(({ value, label }) => (
+          <TabsTab key={value} value={value}>
+            {label}
+          </TabsTab>
+        ))}
+      </TabsList>
+      <div className="report-frame sample-frame mt-3 rounded-3xl p-1.5 sm:p-2">
+        <Card>
+          {mediaViews.map(({ value }) => (
+            <TabsPanel key={value} value={value}>
+              {mode === value && content}
+            </TabsPanel>
+          ))}
+        </Card>
+      </div>
+    </Tabs>
   )
 }

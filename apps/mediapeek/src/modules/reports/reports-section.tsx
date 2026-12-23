@@ -29,6 +29,7 @@ import { ReportStorageError } from "./report-storage-error"
 export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredReportsSnapshot }) {
   const navigate = useNavigate()
   const { snapshot, analysisStore, requestTurnstileToken, cancel, remoteProgress } = useAnalysis()
+  const canCompare = reportsSnapshot.reports.filter((report) => report.status === "done").length >= 2
   const history = new Map(reportsSnapshot.reports.map((row) => [row.id, row]))
   const recentItems = snapshot.items.filter((item) => !seed?.isPreviewItem(item.id))
   const activeIds = new Set(recentItems.map((item) => item.id))
@@ -100,7 +101,7 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
           {Array.from(groups, ([label, rows]) => (
             <section key={label} aria-label={label}>
               <SectionHeading title={label} className="pb-2" />
-              <ul className="-ms-2 divide-y divide-border/50 md:-ms-3">
+              <ul className="-ms-2 divide-y divide-foreground/15 md:-ms-3">
                 {rows.map((row) => {
                   if ("report" in row) {
                     const { report } = row
@@ -121,9 +122,13 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
                             void navigate({ to: "/app/item/$itemId", params: { itemId: report.id } })
                           }
                         }}
-                        onCompare={() => {
-                          void navigate({ to: "/app/compare", search: { item: [report.id] } })
-                        }}
+                        onCompare={
+                          canCompare
+                            ? () => {
+                                void navigate({ to: "/app/compare", search: { item: [report.id] } })
+                              }
+                            : undefined
+                        }
                         onDelete={() => setDeleteTarget(report)}
                       />
                     )

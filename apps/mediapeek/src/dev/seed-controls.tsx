@@ -25,7 +25,7 @@ const cases = [
   ["Storage error", "/app?demo=storage"],
   ["Nothing found", `/app/item/${sampleIds.missing}`],
   ["Corrupt JSON", `/app/item/${sampleIds.corrupt}`],
-  ["Text request returned no content", `/app/item/${sampleIds.studio}?demo=empty-text`],
+  ["Empty saved text", `/app/item/${sampleIds.studio}?demo=empty-text`],
   ["Partial metadata · text loading", `/app/item/${sampleIds.stream}?demo=loading-text`],
   ["Partial metadata · text retry", `/app/item/${sampleIds.stream}?demo=text-error`],
   ["Compare", "/app/compare"],

@@ -1,4 +1,4 @@
-import { Delete02Icon, ArrowLeftRightIcon, MoreHorizontalIcon, Refresh01Icon } from "@hugeicons/core-free-icons"
+import { MoreHorizontalIcon } from "@hugeicons/core-free-icons"
 import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
@@ -6,7 +6,7 @@ import type { ReactNode } from "react"
 import { ActionIcon } from "~/components/action-icon"
 import { CopySourceLinkItem, OptionsMenu } from "~/components/media-view/options-menu"
 import { Badge } from "~/components/ui/badge"
-import { Icon } from "~/components/ui/icon"
+import { ContextMenu, ContextMenuPopup, ContextMenuTrigger } from "~/components/ui/context-menu"
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from "~/components/ui/menu"
 import { Spinner } from "~/components/ui/spinner"
 
@@ -15,7 +15,7 @@ import type { StoredReport } from "./report-storage"
 interface ReportRowProps {
   report: StoredReport
   onRerun: () => void
-  onCompare: () => void
+  onCompare: (() => void) | undefined
   onDelete: () => void
 }
 
@@ -38,49 +38,66 @@ export function RecentRow({
 }) {
   const name = filename || extractFilenameFromUrl(sourceUrl)
   const title = name === sourceUrl || !name ? "Untitled media" : name
-  return (
-    <li className="relative flex items-center rounded-lg transition-colors hover:bg-muted has-[a:focus-visible]:bg-muted">
-      <div className="min-w-0 flex-1 px-2 py-4 md:px-3 md:py-2">
-        <Link
-          to="/app/item/$itemId"
-          params={{ itemId: id }}
-          title={title}
-          className="block wrap-anywhere text-sm md:truncate after:absolute after:inset-0 focus-visible:outline-ring md:text-base"
-        >
-          {title}
-        </Link>
-        {progress && <div className="mt-1 truncate text-xs text-muted-foreground">{progress}</div>}
-      </div>
-      {status === "error" && <Badge variant="error">Failed</Badge>}
-      {status === "analyzing" && (
-        <Badge variant="info">
-          <Spinner />
-          Analyzing
-        </Badge>
-      )}
-      {(status === "queued" || status === "interrupted") && <Badge variant="warning">Interrupted</Badge>}
-      <div className="relative grid w-12 shrink-0 place-items-center py-1 max-md:self-start md:w-16">
-        {outputs ? (
-          <OptionsMenu reportId={id} stored data={outputs} filename={title} url={sourceUrl}>
-            {children}
-          </OptionsMenu>
-        ) : (
-          <Menu>
-            <MenuTrigger
-              data-action-trigger=""
-              className="grid size-11 cursor-pointer place-items-center"
-              aria-label={"Actions for " + title}
-            >
-              <ActionIcon icon={MoreHorizontalIcon} className="size-6" />
-            </MenuTrigger>
-            <MenuPopup align="end">
-              <CopySourceLinkItem url={sourceUrl} />
-              {children}
-            </MenuPopup>
-          </Menu>
-        )}
-      </div>
-    </li>
+  function renderRow(trigger: ReactNode, actions: ReactNode) {
+    return (
+      <li>
+        <ContextMenu>
+          <ContextMenuTrigger>
+            <div className="relative flex items-center transition-colors hover:bg-muted has-[a:focus-visible]:bg-muted">
+              <div className="min-w-0 flex-1 px-2 py-4 md:px-3 md:py-2">
+                <Link
+                  to="/app/item/$itemId"
+                  params={{ itemId: id }}
+                  title={title}
+                  className="active:bg-none block wrap-anywhere text-sm md:truncate after:absolute after:inset-0 focus-visible:outline-ring md:text-base"
+                >
+                  {title}
+                </Link>
+                {progress && <div className="mt-1 truncate text-xs text-muted-foreground">{progress}</div>}
+              </div>
+              {status === "error" && <Badge variant="error">Failed</Badge>}
+              {status === "analyzing" && (
+                <Badge variant="info">
+                  <Spinner />
+                  Analyzing
+                </Badge>
+              )}
+              {(status === "queued" || status === "interrupted") && <Badge variant="warning">Interrupted</Badge>}
+              <div className="relative grid w-12 shrink-0 place-items-center py-1 max-md:self-start md:w-16">
+                {trigger}
+              </div>
+            </div>
+          </ContextMenuTrigger>
+          <ContextMenuPopup aria-label="File actions">{actions}</ContextMenuPopup>
+        </ContextMenu>
+      </li>
+    )
+  }
+  if (outputs) {
+    return (
+      <OptionsMenu renderRow={renderRow} reportId={id} stored data={outputs} filename={title} url={sourceUrl}>
+        {children}
+      </OptionsMenu>
+    )
+  }
+  const actions = (
+    <>
+      <CopySourceLinkItem url={sourceUrl} />
+      {children}
+    </>
+  )
+  return renderRow(
+    <Menu>
+      <MenuTrigger
+        data-action-trigger=""
+        className="grid size-11 cursor-pointer place-items-center"
+        aria-label={"Actions for " + title}
+      >
+        <ActionIcon icon={MoreHorizontalIcon} className="size-6" />
+      </MenuTrigger>
+      <MenuPopup align="end">{actions}</MenuPopup>
+    </Menu>,
+    actions
   )
 }
 
@@ -94,17 +111,14 @@ export function ReportRow({ report, onCompare, onDelete, onRerun }: ReportRowPro
       status={report.status}
     >
       <MenuItem onClick={onRerun}>
-        <Icon icon={Refresh01Icon} />
         {report.status === "done" ? "Refresh" : report.status === "error" ? "Retry" : "Resume"}
       </MenuItem>
       {report.status === "done" && (
-        <MenuItem onClick={onCompare}>
-          <Icon icon={ArrowLeftRightIcon} />
-          Compare
+        <MenuItem disabled={!onCompare} onClick={onCompare}>
+          <span>Compare{!onCompare && <span className="block text-xs">Needs two completed reports</span>}</span>
         </MenuItem>
       )}
       <MenuItem variant="destructive" onClick={onDelete}>
-        <Icon icon={Delete02Icon} />
         Delete
       </MenuItem>
     </RecentRow>

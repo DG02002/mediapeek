@@ -1,21 +1,22 @@
+import { useMediaQuery } from "@base-ui/react/unstable-use-media-query"
 import { ArrowDown01Icon, InfoIcon, ArrowLeftRightIcon, ArrowLeft01Icon } from "@hugeicons/core-free-icons"
-import { useNavigate, useSearch } from "@tanstack/react-router"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { lazy, Suspense, useId, useMemo, useState } from "react"
 
 import { ActionIcon } from "~/components/action-icon"
 import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
 import { ReportHeading } from "~/components/media-view/report-header"
 import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
-import { Button } from "~/components/ui/button"
-import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
+import { Button, buttonVariants } from "~/components/ui/button"
+import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
-import { RadioGroupPrimitive, RadioPrimitive } from "~/components/ui/radio-group"
-import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control"
 import { Select, SelectPrimitive, SelectTrigger, SelectPopup, SelectItem, SelectValue } from "~/components/ui/select"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs"
 import { useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
 import { defaults, DiffControls } from "./diff-controls"
+import type { DiffPreferences, DiffSettings } from "./diff-controls"
 
 export type CompareOutputFormat = "json" | "text"
 export interface CompareSearch {
@@ -43,8 +44,15 @@ const COMPARE_FORMATS: ReadonlyArray<{ readonly id: CompareOutputFormat; readonl
   { id: "json", label: "JSON" },
   { id: "text", label: "Text" },
 ]
-function CompareHeading({ report, editable = false }: { report: StoredReport; editable?: boolean }) {
+type CompareFile = Pick<StoredReport, "id" | "filename" | "outputs" | "sourceUrl">
+
+function CompareHeading({ report, editable = false }: { report: CompareFile; editable?: boolean }) {
   const name = report.filename
+  const filename = (
+    <span title={name} className="line-clamp-2 min-w-0 wrap-anywhere">
+      {name}
+    </span>
+  )
   return (
     <ReportHeading
       as="h3"
@@ -52,14 +60,15 @@ function CompareHeading({ report, editable = false }: { report: StoredReport; ed
         editable ? (
           <SelectPrimitive.Trigger
             aria-label="Compare with"
+            aria-description={name}
             data-action-trigger=""
-            className="flex max-w-full cursor-pointer items-start gap-2 text-start text-inherit md:group-last/picker:text-end"
+            className="-my-1 -ms-2 flex max-w-full cursor-pointer items-start gap-2 px-2 py-1 text-start text-inherit md:group-last/picker:-me-2 md:group-last/picker:ms-auto md:group-last/picker:text-end"
           >
-            <span className="wrap-anywhere">{name}</span>
+            {filename}
             <ActionIcon icon={ArrowDown01Icon} className="mt-1 size-5 shrink-0 lg:mt-1.5" />
           </SelectPrimitive.Trigger>
         ) : (
-          name
+          filename
         )
       }
     />
@@ -78,8 +87,8 @@ const normalizeJsonOutput = (content: string) => {
 }
 
 const buildCompareDiff = (
-  before: StoredReport | undefined,
-  after: StoredReport | undefined,
+  before: CompareFile | undefined,
+  after: CompareFile | undefined,
   format: CompareOutputFormat | null,
   detail: "normal" | "full"
 ) => {
@@ -88,7 +97,7 @@ const buildCompareDiff = (
   const beforeContent = before.outputs[selected]
   const afterContent = after.outputs[selected]
   if (beforeContent === undefined || afterContent === undefined) return undefined
-  const file = (report: StoredReport, content: string) => ({
+  const file = (report: CompareFile, content: string) => ({
     name: report.filename + (format === "json" ? ".json" : ".txt"),
     contents: format === "json" ? normalizeJsonOutput(content) : content,
   })
@@ -96,8 +105,8 @@ const buildCompareDiff = (
 }
 
 function useReportDiff(
-  beforeReport: StoredReport | undefined,
-  afterReport: StoredReport | undefined,
+  beforeReport: CompareFile | undefined,
+  afterReport: CompareFile | undefined,
   resolvedFormat: CompareOutputFormat | null,
   detail: "normal" | "full"
 ) {
@@ -107,33 +116,16 @@ function useReportDiff(
   )
 }
 interface ReportCompareProps {
-  readonly baseReport: StoredReport
-  readonly reports: ReadonlyArray<StoredReport>
+  readonly baseReport: CompareFile
+  readonly reports: ReadonlyArray<CompareFile>
   readonly onClose: () => void
 }
 
-export function ReportCompare({ baseReport, reports, onClose }: ReportCompareProps) {
-  const compareLabelId = useId()
+export function ReportCompare(props: ReportCompareProps) {
   const search = useSearch({ from: "/app/compare" })
   const navigate = useNavigate({ from: "/app/compare" })
-  const [settings, setSettings] = useState<typeof defaults>(() =>
-    typeof window !== "undefined" && window.matchMedia("(width < 48rem)").matches
-      ? { ...defaults, diffStyle: "unified", overflow: "wrap" }
-      : defaults
-  )
-  const [isSwapped, setIsSwapped] = useState(false)
-  const otherReports = reports.filter((report) => report.id !== baseReport.id)
-  const itemIds = search.item
-  const targetId = itemIds[1] ?? ""
-  const formatParam = toCompareFormat(search.format ?? "")
-  const targetReport = otherReports.find((report) => report.id === targetId)
-  const beforeReport = isSwapped ? targetReport : baseReport
-  const afterReport = isSwapped ? baseReport : targetReport
   const detail = useOutputDetail()
-  const hasOutput = (report: StoredReport | undefined, format: CompareOutputFormat) =>
-    report?.outputs[selectOutput(format, detail)] !== undefined
-  const common = (format: CompareOutputFormat) => hasOutput(baseReport, format) && hasOutput(targetReport, format)
-  const resolvedFormat = formatParam ?? COMPARE_FORMATS.find(({ id }) => common(id))?.id ?? null
+  const { baseReport } = props
   const changeTarget = (id: string) => {
     void navigate({
       search: (current) => ({ ...current, item: id ? [baseReport.id, id] : [baseReport.id] }),
@@ -143,11 +135,63 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
   const changeFormat = (format: CompareOutputFormat | null) => {
     void navigate({ search: (current) => ({ ...current, format: format ?? undefined }), resetScroll: false })
   }
-  const missingReports = resolvedFormat
-    ? [baseReport, ...(targetReport ? [targetReport] : [])].filter((report) => !hasOutput(report, resolvedFormat))
-    : []
-  const formatLabel = resolvedFormat === "json" ? "JSON" : "text"
-  const diff = useReportDiff(beforeReport, afterReport, resolvedFormat, detail)
+  return (
+    <ComparisonView
+      {...props}
+      search={search}
+      detail={detail}
+      changeTarget={changeTarget}
+      changeFormat={changeFormat}
+    />
+  )
+}
+
+interface ComparisonViewProps extends Omit<ReportCompareProps, "onClose"> {
+  onClose?: () => void
+  search: CompareSearch
+  detail: "full" | "normal"
+  changeTarget: (id: string) => void
+  changeFormat: (format: CompareOutputFormat | null) => void
+}
+
+export function ComparisonView({
+  baseReport,
+  reports,
+  onClose,
+  search,
+  detail,
+  changeTarget,
+  changeFormat,
+}: ComparisonViewProps) {
+  const compareLabelId = useId()
+  const compact = useMediaQuery("(width < 48rem)", {})
+  const [preferences, setPreferences] = useState<DiffPreferences>({})
+  const settings = useMemo<DiffSettings>(
+    () => ({
+      ...defaults,
+      diffStyle: compact ? "unified" : "split",
+      overflow: compact ? "wrap" : "scroll",
+      ...preferences,
+    }),
+    [compact, preferences]
+  )
+  const [isSwapped, setIsSwapped] = useState(false)
+  const otherReports = reports.filter((report) => report.id !== baseReport.id)
+  const itemIds = search.item
+  const targetId = itemIds[1] ?? ""
+  const formatParam = toCompareFormat(search.format ?? "")
+  const targetReport = otherReports.find((report) => report.id === targetId)
+  const beforeReport = isSwapped ? targetReport : baseReport
+  const afterReport = isSwapped ? baseReport : targetReport
+  const hasOutput = (report: CompareFile | undefined, format: CompareOutputFormat) =>
+    report?.outputs[selectOutput(format, detail)] !== undefined
+  const common = (format: CompareOutputFormat) => hasOutput(baseReport, format) && hasOutput(targetReport, format)
+  const resolvedFormat = formatParam ?? COMPARE_FORMATS.find(({ id }) => common(id))?.id ?? null
+  const comparisons = {
+    json: useReportDiff(beforeReport, afterReport, "json", detail),
+    text: useReportDiff(beforeReport, afterReport, "text", detail),
+  }
+  const activeDiff = resolvedFormat && comparisons[resolvedFormat]
   const selected = (
     <div className="grid min-w-0 content-start gap-1">
       <span className="text-sm text-muted-foreground">Selected file</span>
@@ -156,7 +200,7 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
   )
   const choices = otherReports.map((report) => ({ value: report.id, label: report.filename }))
   const picker = (
-    <div className="group/picker grid min-w-0 content-start gap-1">
+    <div className="group/picker grid min-w-0 grid-cols-1 content-start gap-1 md:[&>div]:w-full">
       <span className="text-sm text-muted-foreground">Compare with</span>
       <Select
         items={choices}
@@ -172,10 +216,13 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
             <SelectValue placeholder="Choose another file" />
           </SelectTrigger>
         )}
-        <SelectPopup alignItemWithTrigger={false}>
+        <SelectPopup
+          alignItemWithTrigger={false}
+          className="w-(--anchor-width) min-w-60 max-w-(--available-width) sm:min-w-sm"
+        >
           {choices.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              <span className="block max-w-60 wrap-anywhere sm:max-w-sm">{item.label}</span>
+            <SelectItem key={item.value} value={item.value} title={item.label}>
+              <span className="line-clamp-2 wrap-anywhere">{item.label}</span>
             </SelectItem>
           ))}
         </SelectPopup>
@@ -189,16 +236,24 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
         <h2 id={compareLabelId} className="sr-only">
           Compare
         </h2>
-        <Button type="button" variant="ghost" className="-ms-3" onClick={onClose}>
-          <Icon icon={ArrowLeft01Icon} />
-          Back
-        </Button>
+        {onClose && (
+          <Button type="button" variant="ghost" className="-ms-3" onClick={onClose}>
+            <Icon icon={ArrowLeft01Icon} />
+            Back
+          </Button>
+        )}
       </div>
-      <div className="grid gap-2 md:selection-columns md:gap-4 md:max-lg:[&_h3]:text-xl md:[&>div:last-child:not(:first-child)]:justify-items-end md:[&>div:last-child:not(:first-child)]:text-right">
+      <div className="grid gap-3 grid-cols-1 max-md:[&_h3]:text-base md:selection-columns md:gap-4 md:max-lg:[&_h3]:text-xl md:[&>div:last-child:not(:first-child)]:justify-items-end md:[&>div:last-child:not(:first-child)]:text-right">
         {swapped ? picker : selected}
         {otherReports.length > 0 && (
           <>
-            <div className={targetReport ? "flex justify-center md:pt-5" : "hidden md:block"}>
+            <div
+              className={
+                targetReport
+                  ? "flex justify-center max-md:col-start-2 max-md:row-span-2 max-md:items-center md:pt-5"
+                  : "hidden md:block"
+              }
+            >
               {targetReport && (
                 <Button
                   type="button"
@@ -221,9 +276,14 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
           <ReportEmptyHeader>
             <EmptyTitle>Add another file to compare</EmptyTitle>
             <EmptyDescription>
-              Go back and paste another media URL, then return here to compare the two files.
+              Compare needs two completed reports. Paste another media URL to analyze a second file.
             </EmptyDescription>
           </ReportEmptyHeader>
+          <EmptyContent>
+            <Link to="/app" hash="media-url" className={buttonVariants()}>
+              Add file
+            </Link>
+          </EmptyContent>
         </Empty>
       )}
       {targetReport && !resolvedFormat && (
@@ -238,57 +298,67 @@ export function ReportCompare({ baseReport, reports, onClose }: ReportComparePro
         </Alert>
       )}
       {targetReport && resolvedFormat && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <SegmentedControl
-            render={
-              <RadioGroupPrimitive
-                aria-label="Comparison format"
-                value={resolvedFormat}
-                onValueChange={(value) => changeFormat(toCompareFormat(String(value)))}
+        <Tabs value={resolvedFormat} onValueChange={(value) => changeFormat(toCompareFormat(String(value)))}>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <TabsList className="max-sm:w-full" aria-label="Comparison format" activateOnFocus>
+              {COMPARE_FORMATS.map(({ id, label }) => (
+                <TabsTab key={id} value={id} disabled={!common(id)}>
+                  {label}
+                </TabsTab>
+              ))}
+            </TabsList>
+            {activeDiff && activeDiff.oldFile.contents !== activeDiff.newFile.contents && (
+              <DiffControls
+                settings={settings}
+                onChange={(patch) => setPreferences((current) => ({ ...current, ...patch }))}
               />
-            }
-          >
-            {COMPARE_FORMATS.map(({ id, label }) => (
-              <SegmentedControlItem key={id} render={<RadioPrimitive.Root value={id} disabled={!common(id)} />}>
-                {label}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          {diff && diff.oldFile.contents !== diff.newFile.contents && (
-            <DiffControls settings={settings} onChange={setSettings} />
-          )}
-        </div>
-      )}
-      {targetReport && missingReports.length > 0 && (
-        <Alert variant="info">
-          <Icon icon={InfoIcon} />
-          <AlertTitle>Missing {formatLabel} output</AlertTitle>
-          <AlertDescription>
-            {missingReports.map((report) => (
-              <p key={report.id} className="wrap-anywhere">
-                {report.filename} has no saved {detail === "normal" ? "normal " : ""}
-                {formatLabel} output for {report.sourceUrl}.
-              </p>
-            ))}
-            <p>
-              {detail === "normal"
-                ? "Analyze the file again or turn on full details in Settings."
-                : "Choose a format available for both files, or analyze the original media URL again."}
-            </p>
-          </AlertDescription>
-        </Alert>
-      )}
-      {diff && diff.oldFile.contents === diff.newFile.contents && (
-        <Alert variant="info">
-          <Icon icon={InfoIcon} />
-          <AlertTitle>No differences</AlertTitle>
-          <AlertDescription>The {formatLabel} output is identical for both files.</AlertDescription>
-        </Alert>
-      )}
-      {diff && diff.oldFile.contents !== diff.newFile.contents && (
-        <Suspense fallback={null}>
-          <ReportDiff {...diff} settings={settings} />
-        </Suspense>
+            )}
+          </div>
+          {COMPARE_FORMATS.map(({ id }) => {
+            const diff = comparisons[id]
+            const formatLabel = id === "json" ? "JSON" : "text"
+            const missingReports = [baseReport, targetReport].filter((report) => !hasOutput(report, id))
+            return (
+              <TabsPanel key={id} value={id} keepMounted>
+                {id === resolvedFormat && missingReports.length > 0 && (
+                  <Alert variant="info">
+                    <Icon icon={InfoIcon} />
+                    <AlertTitle>Missing {formatLabel} output</AlertTitle>
+                    <AlertDescription>
+                      {missingReports.map((report) => (
+                        <p key={report.id} className="wrap-anywhere">
+                          {report.filename} has no saved {detail === "normal" ? "normal " : ""}
+                          {formatLabel} output for {report.sourceUrl}.
+                        </p>
+                      ))}
+                      <p>
+                        {detail === "normal"
+                          ? "Analyze the file again or turn on full details in Settings."
+                          : "Choose a format available for both files, or analyze the original media URL again."}
+                      </p>
+                    </AlertDescription>
+                  </Alert>
+                )}
+                {diff && diff.oldFile.contents === diff.newFile.contents && (
+                  <Alert variant="info">
+                    <Icon icon={InfoIcon} />
+                    <AlertTitle>No differences</AlertTitle>
+                    <AlertDescription>The {formatLabel} output is identical for both files.</AlertDescription>
+                  </Alert>
+                )}
+                {diff && diff.oldFile.contents !== diff.newFile.contents && (
+                  <Suspense fallback={null}>
+                    <ReportDiff
+                      key={JSON.stringify([beforeReport?.id, afterReport?.id, detail])}
+                      {...diff}
+                      settings={settings}
+                    />
+                  </Suspense>
+                )}
+              </TabsPanel>
+            )
+          })}
+        </Tabs>
       )}
     </section>
   )
