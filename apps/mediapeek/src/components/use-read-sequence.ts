@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react"
 
-const reached = 0.7
 const thresholds = Array.from({ length: 21 }, (_, index) => index / 20)
 
 export function usePlayback() {
@@ -14,20 +13,28 @@ export function usePlayback() {
     function update() {
       setPlayback(motion.matches ? "still" : visible && !document.hidden ? "running" : "idle")
     }
-    const observer = new IntersectionObserver(
+    // A tall picture may never fit half of itself above the line, so filling that area also counts.
+    const arrival = new IntersectionObserver(
       ([entry]) => {
-        const arrived =
-          entry.intersectionRatio >= reached || entry.intersectionRect.height >= window.innerHeight * reached
-        visible = entry.isIntersecting && (visible || arrived)
+        const area = entry.rootBounds?.height ?? window.innerHeight
+        if (entry.intersectionRatio < 0.5 && entry.intersectionRect.height < area * 0.9) return
+        visible = true
         update()
       },
-      { threshold: thresholds }
+      { rootMargin: "0px 0px -40% 0px", threshold: thresholds }
     )
-    observer.observe(element)
+    const departure = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return
+      visible = false
+      update()
+    })
+    arrival.observe(element)
+    departure.observe(element)
     motion.addEventListener("change", update)
     document.addEventListener("visibilitychange", update)
     return () => {
-      observer.disconnect()
+      arrival.disconnect()
+      departure.disconnect()
       motion.removeEventListener("change", update)
       document.removeEventListener("visibilitychange", update)
     }

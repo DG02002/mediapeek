@@ -86,6 +86,7 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
         </Empty>
       </main>
       <Footer copyrightOnly />
+      <meta name="robots" content="noindex" />
       <title>{failed ? "Page error - MediaPeek" : "404 - MediaPeek"}</title>
     </div>
   )

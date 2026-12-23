@@ -60,8 +60,9 @@ it("waits until the picture is reached, then plays until it has left the screen"
   )
   const { container } = render(<DemoMediaReads />)
   const playbackAt = (ratio: number) => {
+    const entry = { isIntersecting: ratio > 0, intersectionRatio: ratio, intersectionRect: { height: ratio * 100 } }
     act(() => {
-      observers[0]([{ isIntersecting: ratio > 0, intersectionRatio: ratio, intersectionRect: { height: ratio * 100 } }])
+      for (const notify of observers) notify([entry])
     })
     return container.querySelector<HTMLElement>("[data-playback]")?.dataset.playback
   }

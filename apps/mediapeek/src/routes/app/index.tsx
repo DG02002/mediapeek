@@ -25,7 +25,7 @@ export const Route = createFileRoute("/app/")({
       { title: "App - MediaPeek" },
       {
         name: "description",
-        content: "Analyze media files directly in your browser using Cloudflare Workers and MediaInfo.js.",
+        content: "Paste a public media URL to see its container, video, audio and subtitle details.",
       },
     ],
   }),

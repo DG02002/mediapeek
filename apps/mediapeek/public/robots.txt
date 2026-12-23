@@ -1,3 +1,5 @@
 User-agent: *
 Disallow: /resource/
 Disallow: /app/
+
+Sitemap: https://mediapeek.dg02002.workers.dev/sitemap.xml

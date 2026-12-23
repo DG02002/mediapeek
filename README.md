@@ -1,6 +1,6 @@
 # MediaPeek
 
-![MediaPeek app icon](resources/app_icons/MediaPeek-Dark-Default-1024x1024@1x.png)
+![MediaPeek app icon](resources/app_icons/MediaPeek-Dark-IconComposer-iOS-Default-1024@1x.png)
 
 [Open MediaPeek](https://mediapeek.dg02002.workers.dev/)
 

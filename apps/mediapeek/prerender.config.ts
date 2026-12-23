@@ -6,6 +6,8 @@ import type { Plugin } from "vite"
 
 import type { getRouter } from "./src/router.tsx"
 
+const origin = "https://mediapeek.dg02002.workers.dev"
+
 function isRouterFactory(value: unknown): value is typeof getRouter {
   return typeof value === "function"
 }
@@ -45,8 +47,22 @@ export function prerender(): Plugin {
             if (!title || !description || start < 0 || !html.includes("<main") || html.includes("<script")) {
               throw new Error("Invalid static page for " + path)
             }
+            const heading = title.slice("<title>".length, -"</title>".length)
+            const summary = description.match(/content="([^"]*)"/)?.[1]
+            const url = origin + path
+            const tags = [
+              title,
+              description,
+              `<link rel="canonical" href="${url}" />`,
+              `<meta property="og:url" content="${url}" />`,
+              `<meta property="og:title" content="${heading}" />`,
+              `<meta property="og:description" content="${summary}" />`,
+            ].join("")
+            const generic = /<meta\s+property="og:(?:title|description)"[^>]*>\s*/g
+            if (!summary || shell.match(generic)?.length !== 2) throw new Error("Invalid link preview for " + path)
             const source = shell
-              .replace("<title>MediaPeek</title>", () => title + description)
+              .replaceAll(generic, "")
+              .replace("<title>MediaPeek</title>", () => tags)
               .replace('<div id="root"></div>', () => '<div id="root" data-static>' + html.slice(start) + "</div>")
             this.emitFile({ type: "asset", fileName: (path === "/" ? "home" : path.slice(1)) + ".html", source })
           }

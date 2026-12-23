@@ -291,8 +291,12 @@ function HomePage() {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Home - MediaPeek" },
-      { name: "description", content: "Inspect video, audio and subtitle tracks from a public URL." },
+      { title: "MediaPeek - View MediaInfo online from a URL" },
+      {
+        name: "description",
+        content:
+          "View MediaInfo details for a public media URL. Inspect video, audio and subtitle tracks without downloading the whole file. No account needed.",
+      },
     ],
   }),
   component: HomePage,

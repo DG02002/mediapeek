@@ -11,12 +11,14 @@ export function ReportHeader({
   sticky = true,
   showBack,
   children,
+  as,
 }: {
   title: string
   archiveName?: string
   sticky?: boolean
   showBack?: boolean
   children?: ReactNode
+  as?: "h1" | "h2"
 }) {
   return (
     <div
@@ -34,6 +36,7 @@ export function ReportHeader({
           </div>
         )}
         <ReportHeading
+          as={as}
           showBack={showBack}
           title={
             <span className="line-clamp-2 break-all" title={title}>
@@ -57,7 +60,7 @@ export function ReportHeading({
   title: ReactNode
   showBack?: boolean
   children?: ReactNode
-  as?: "h1" | "h3"
+  as?: "h1" | "h2" | "h3"
 }) {
   return (
     <div className="group relative flex flex-col items-start gap-2 max-sm:has-[[data-media-actions]]:gap-1 lg:has-[[data-media-actions]]:pe-12">

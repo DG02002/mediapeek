@@ -17,6 +17,7 @@ export function MediaHeader({ demo, ...options }: HeaderProps & { demo?: boolean
   const displayArchiveName = file.archive?.name
   return (
     <ReportHeader
+      as={demo ? "h2" : "h1"}
       sticky={!demo}
       showBack={Boolean(options.reportId)}
       title={displayFilename}
