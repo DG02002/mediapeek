@@ -48,7 +48,7 @@ interface OptionsMenuProps {
   filename: string
   session?: Pick<AnalysisSession, "output">
   requestTurnstileToken?: () => Promise<string | null>
-  renderRow?: (trigger: ReactNode, actions: ReactNode) => ReactNode
+  renderRow?: (trigger: ReactNode, actions: ReactNode, status?: string) => ReactNode
   children?: ReactNode
   view?: {
     report: MediaReport
@@ -87,7 +87,14 @@ export function OptionsMenu({
   renderRow,
   children,
 }: OptionsMenuProps) {
-  const { handleCopy, getShareUrl } = useMediaActions({ reportId, data, url, session, requestTurnstileToken })
+  const { handleCopy, getShareUrl, status } = useMediaActions({
+    reportId,
+    data,
+    url,
+    session,
+    requestTurnstileToken,
+    inlineStatus: renderRow !== undefined,
+  })
   const detail = useOutputDetail()
   const available = formats
     .map(({ id, label }) => ({ id: selectOutput(id, detail), label }) as const)
@@ -206,7 +213,7 @@ export function OptionsMenu({
   )
   return (
     <>
-      {renderRow ? renderRow(menu, actions) : menu}
+      {renderRow ? renderRow(menu, actions, status) : menu}
       {preview && (
         <ExportDialog
           report={preview}

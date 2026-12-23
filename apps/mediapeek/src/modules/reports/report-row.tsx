@@ -45,7 +45,7 @@ export function RecentRow({
 }) {
   const name = filename || extractFilenameFromUrl(sourceUrl)
   const title = name === sourceUrl || !name ? "Untitled media" : name
-  function renderRow(trigger: ReactNode, actions: ReactNode) {
+  function renderRow(trigger: ReactNode, actions: ReactNode, actionStatus?: string) {
     return (
       <li className="not-first:before:mx-2 not-first:before:block not-first:before:h-px not-first:before:bg-foreground/15 md:not-first:before:mx-3">
         <ContextMenu>
@@ -61,6 +61,14 @@ export function RecentRow({
                   {title}
                 </Link>
                 {progress && <div className="mt-1 truncate text-xs text-muted-foreground">{progress}</div>}
+              </div>
+              <div role="status">
+                {actionStatus && (
+                  <Badge variant="info">
+                    <Spinner />
+                    {actionStatus}
+                  </Badge>
+                )}
               </div>
               {status === "error" && <Badge variant="error">Failed</Badge>}
               {status === "analyzing" && (

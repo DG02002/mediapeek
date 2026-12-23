@@ -1,5 +1,5 @@
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { toast } from "~/components/notifications"
 import { clientLog } from "~/lib/client-logger"
@@ -17,9 +17,27 @@ interface UseMediaActionsProps {
   url: string
   session?: Pick<AnalysisSession, "output">
   requestTurnstileToken?: () => Promise<string | null>
+  inlineStatus?: boolean
 }
 
-export function useMediaActions({ reportId, data, url, session, requestTurnstileToken }: UseMediaActionsProps) {
+export function useMediaActions({
+  reportId,
+  data,
+  url,
+  session,
+  requestTurnstileToken,
+  inlineStatus = false,
+}: UseMediaActionsProps) {
+  const [pending, setPending] = useState<ReadonlyArray<{ readonly status: string }>>([])
+  const track = useCallback(async <T>(status: string, task: Promise<T>) => {
+    const entry = { status }
+    setPending((current) => [...current, entry])
+    try {
+      return await task
+    } finally {
+      setPending((current) => current.filter((other) => other !== entry))
+    }
+  }, [])
   const sharedUrls = useMemo(
     () => ({ reportId, session, url, links: new Map<AnalysisOutputId, SharedLink>() }),
     [reportId, session, url]
@@ -30,10 +48,10 @@ export function useMediaActions({ reportId, data, url, session, requestTurnstile
       let content: string | null = initialContent ?? null
       if (content === null) {
         if (!session) return null
-        const toastId = toast.loading(`Generating ${label}...`)
+        const toastId = inlineStatus ? undefined : toast.loading(`Generating ${label}...`)
         try {
-          content = await session.output(format, requestTurnstileToken)
-          toast.dismiss(toastId)
+          content = await track(`Loading ${label}`, session.output(format, requestTurnstileToken))
+          if (toastId !== undefined) toast.dismiss(toastId)
         } catch (error) {
           clientLog.error({
             event: "media_format_generation_failed",
@@ -54,7 +72,7 @@ export function useMediaActions({ reportId, data, url, session, requestTurnstile
       }
       return content
     },
-    [data, requestTurnstileToken, session]
+    [data, inlineStatus, requestTurnstileToken, session, track]
   )
   const handleCopy = useCallback(
     (format: AnalysisOutputId, label: string) => {
@@ -80,11 +98,11 @@ export function useMediaActions({ reportId, data, url, session, requestTurnstile
       if (content === null) return null
       try {
         return await shareLink(reportId, url, format, content, sharedUrls, async () => {
-          const toastId = toast.loading(`Encrypting and uploading ${label}…`)
+          const toastId = inlineStatus ? undefined : toast.loading(`Encrypting and uploading ${label}…`)
           try {
-            return (await uploadToPrivateBin(content)).url
+            return (await track(`Uploading ${label}`, uploadToPrivateBin(content))).url
           } finally {
-            toast.dismiss(toastId)
+            if (toastId !== undefined) toast.dismiss(toastId)
           }
         })
       } catch (error) {
@@ -102,7 +120,7 @@ export function useMediaActions({ reportId, data, url, session, requestTurnstile
         return null
       }
     },
-    [fetchContent, sharedUrls, reportId, url]
+    [fetchContent, inlineStatus, sharedUrls, reportId, track, url]
   )
-  return { handleCopy, getShareUrl }
+  return { handleCopy, getShareUrl, status: pending.at(-1)?.status }
 }

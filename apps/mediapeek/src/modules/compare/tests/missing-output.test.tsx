@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { StrictMode, useSyncExternalStore } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
@@ -154,6 +154,33 @@ it("cancels the request for a format when its Recent row is removed", async () =
   unmount()
   expect(signal.aborted).toBe(true)
   expect(reportStorageStore.getSnapshot().reports[0].outputs).toEqual({ json: "{}" })
+})
+
+it("shows the loading status on the Recent row and clears it when the format is ready", async () => {
+  const report = await save("movie")
+  const response = Promise.withResolvers<Response>()
+  fetchMock.mockImplementation(() => response.promise)
+  const copied = Promise.withResolvers<string>()
+  vi.stubGlobal(
+    "navigator",
+    Object.create(navigator, { clipboard: { value: { writeText: async (text: string) => copied.resolve(text) } } })
+  )
+  render(
+    <ul>
+      <ReportRow report={report} onCompare={vi.fn()} onDelete={vi.fn()} onRerun={vi.fn()} />
+    </ul>
+  )
+  const row = within(screen.getByRole("listitem"))
+  expect(row.getByRole("status")).toBeEmptyDOMElement()
+  fireEvent.click(screen.getByLabelText("Actions for movie"))
+  fireEvent.click(screen.getByText("Copy"))
+  fireEvent.click(screen.getByLabelText("Copy Text"))
+  expect(row.getByText("Loading Text")).toAppearBefore(row.getByLabelText("Actions for movie"))
+  await act(async () => {
+    response.resolve(success("ready"))
+    expect(await copied.promise).toBe("ready")
+  })
+  expect(row.queryByText("Loading Text")).toBeNull()
 })
 
 it("offers formats that are not saved yet from Recent", async () => {
