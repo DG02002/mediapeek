@@ -66,8 +66,12 @@ function readZipEntry(buffer: Uint8Array, offset: number, central: boolean) {
   const extraEnd = extraStart + view.getUint16(base + 28, true)
   const headerEnd = extraEnd + (central ? view.getUint16(offset + 32, true) : 0)
   if (headerEnd > buffer.length) return null
-  const sizes = zipSizes(view, base, extraStart, extraEnd)
   const descriptor = !central && (view.getUint16(base + 6, true) & 8) !== 0
+  const { compressedSize, uncompressedSize } = zipSizes(view, base, extraStart, extraEnd)
+  // Streaming ZIP writers store zero here and put the real sizes after the data.
+  const sizes = descriptor
+    ? { compressedSize: compressedSize || undefined, uncompressedSize: uncompressedSize || undefined }
+    : { compressedSize, uncompressedSize }
   const verified = !descriptor && sizes.uncompressedSize !== undefined
   const source = central ? "zip-central-directory" : "zip-local-header"
   const method = view.getUint16(base + 8, true)
@@ -149,12 +153,32 @@ const verifyZipEntrySize = (
   }
 }
 
+function readDataDescriptor(buffer: Uint8Array, entry: ArchiveEntryInspection): ArchiveEntryInspection {
+  const { dataOffset, compressedSize } = entry
+  if (entry.sizeStatus !== "estimated" || dataOffset === undefined || compressedSize !== undefined) return entry
+  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+  for (
+    let position = buffer.indexOf(0x50, dataOffset);
+    position >= 0 && position + 16 <= buffer.length;
+    position = buffer.indexOf(0x50, position + 1)
+  ) {
+    const size = position - dataOffset
+    if (view.getUint32(position, true) !== 0x08_07_4b_50 || view.getUint32(position + 8, true) !== size) continue
+    const uncompressedSize = view.getUint32(position + 12, true)
+    if (!uncompressedSize) return { ...entry, compressedSize: size }
+    return { ...entry, compressedSize: size, uncompressedSize, sizeStatus: "verified", sizeSource: "zip-local-header" }
+  }
+  return entry
+}
+
 const inspectZipArchiveEntry = (buffer: Uint8Array, tailBuffer?: Uint8Array): ArchiveEntryInspection | null => {
   let offset = 0
   while (offset + 30 <= buffer.byteLength) {
     const parsed = readZipEntry(buffer, offset, false)
     if (!parsed) return null
-    if (!endsWithSlash(parsed.entry.name)) return verifyZipEntrySize(parsed.entry, tailBuffer)
+    if (!endsWithSlash(parsed.entry.name)) {
+      return readDataDescriptor(buffer, verifyZipEntrySize(parsed.entry, tailBuffer))
+    }
     offset = parsed.nextOffset
   }
   return null

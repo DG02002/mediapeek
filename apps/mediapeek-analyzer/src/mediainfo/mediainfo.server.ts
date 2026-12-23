@@ -25,7 +25,7 @@ export interface MediaInfoAnalysis {
   resolvedFilenameSource: FilenameSource
 }
 
-type ReadChunk = (size: number, offset: number) => Promise<Uint8Array>
+type ReadChunk = (size: number, offset: number, signal?: AbortSignal) => Promise<Uint8Array>
 export interface AnalyzeMediaBufferOptions {
   fileBuffer: Uint8Array
   fileSize?: number
@@ -125,8 +125,11 @@ const processObjectResult = (options: {
   }
 }
 
-type Parsers = Partial<Record<"full" | "normal", MediaInfoInstance>>
-let idle: Parsers = {}
+interface Parser {
+  instance: MediaInfoInstance
+  full: boolean
+}
+let idle: Parser | undefined
 const waiting = new Set<() => void>()
 let busy = false
 async function acquire(signal: AbortSignal) {
@@ -147,14 +150,14 @@ async function acquire(signal: AbortSignal) {
     signal.removeEventListener("abort", cancel)
   }
 }
-function release(parsers: Parsers, reusable: boolean) {
+function release(parser: Parser | undefined, reusable: boolean) {
   const next = waiting.values().next().value
   if (next) {
     waiting.delete(next)
     next()
   } else busy = false
-  if (reusable) idle = parsers
-  else for (const parser of Object.values(parsers)) parser.close()
+  if (reusable) idle = parser
+  else parser?.instance.close()
 }
 export async function analyzeMediaBuffer({
   fileBuffer,
@@ -182,27 +185,34 @@ export async function analyzeMediaBuffer({
   }
   const read: ReadChunk = async (size, offset) => {
     signal.throwIfAborted()
-    const chunk = remoteReadChunk ? await remoteReadChunk(size, offset) : fileBuffer.subarray(offset, offset + size)
+    const chunk = remoteReadChunk
+      ? await remoteReadChunk(size, offset, signal)
+      : fileBuffer.subarray(offset, offset + size)
     signal.throwIfAborted()
     return chunk
   }
-  let parsers: Parsers = {}
+  let parser: Parser | undefined
   let acquired = false
   let reusable = false
   try {
     await acquire(signal)
     acquired = true
     signal.throwIfAborted()
-    parsers = idle
-    idle = {}
+    parser = idle
+    idle = undefined
     for (const key of analysisOutputFormats.parse(requestedFormats)) {
       // MediaInfo retains Complete mode across resets within a WASM instance.
-      const mode = analysisOutputFormats.isFull(key) ? "full" : "normal"
-      const parser = parsers[mode] ?? (await createMediaInfo())
-      parsers[mode] = parser
+      const full = analysisOutputFormats.isFull(key)
+      if (parser?.full && !full) {
+        parser.instance.close()
+        parser = undefined
+      }
+      parser ??= { instance: await createMediaInfo(), full }
+      parser.full = full
+      const { instance } = parser
       signal.throwIfAborted()
-      parser.options.chunkSize = 256 * 1024
-      parser.options.coverData = false
+      instance.options.chunkSize = 256 * 1024
+      instance.options.coverData = false
       if (!Object.keys(state.results).length) {
         await reportProgress?.(
           "analysis_started",
@@ -211,9 +221,9 @@ export async function analyzeMediaBuffer({
         )
       }
       signal.throwIfAborted()
-      const label = analysisOutputFormats.configure(key, parser)
+      analysisOutputFormats.configure(key, instance)
       try {
-        const resultData = await parser.analyzeData(() => fileSize, read)
+        const resultData = await instance.analyzeData(() => fileSize, read)
         signal.throwIfAborted()
         if (key === "json" || key === "normalJson") {
           state.results[key] = processObjectResult({
@@ -225,18 +235,17 @@ export async function analyzeMediaBuffer({
             state,
           })
         } else {
-          const value = parser.inform()
+          const value = instance.inform()
           state.results[key] = insertTextFilename(value, state.displayFilename)
         }
       } catch (error) {
         signal.throwIfAborted()
-        if (isAnalyzerFailure(error)) {
+        if (isAnalyzerFailure(error) && !Object.keys(state.results).length) {
           throw error
         }
-        state.results[key] = "Error generating " + label + " view."
         diagnostics.formatErrors[key] = error instanceof Error ? error.message : String(error)
-        parser.close()
-        delete parsers[mode]
+        instance.close()
+        parser = undefined
       }
     }
     await reportProgress?.(
@@ -259,6 +268,6 @@ export async function analyzeMediaBuffer({
     signal.throwIfAborted()
     throw error
   } finally {
-    if (acquired) release(parsers, reusable)
+    if (acquired) release(parser, reusable)
   }
 }

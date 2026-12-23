@@ -13,7 +13,7 @@ const MAX_TOTAL_FETCH_BYTES = 12 * 1024 * 1024
 const REMOTE_RANGE_CACHE_LIMIT = 8 * 1024 * 1024
 export interface MediaByteSource {
   initialBuffer: Uint8Array
-  readChunk: (size: number, offset: number) => Promise<Uint8Array>
+  readChunk: (size: number, offset: number, signal?: AbortSignal) => Promise<Uint8Array>
 }
 
 interface RemoteByteSourceDiagnostics {
@@ -104,7 +104,7 @@ export function updateRangeCache(
   if (!value) return cache
   const remaining = cache.remaining - (incoming?.length ?? 0)
   if (remaining < 0) {
-    throw new UpstreamFetchError("Remote read budget exceeded.")
+    throw new ValidationFailureError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
   }
   const chunks = new Map(cache.chunks)
   chunks.delete(key)
@@ -164,7 +164,7 @@ export const createRemoteByteSource = (
   options: RemoteByteSourceOptions,
   dependencies: RemoteByteSourceDependencies = { safeMediaFetch }
 ): MediaByteSource => {
-  const { url, initialBuffer, fileSize, diagnostics, reportProgress, signal } = options
+  const { url, initialBuffer, fileSize, diagnostics, reportProgress, signal: sourceSignal } = options
   let cache: RangeCache = { chunks: new Map(), bytes: 0, remaining: MAX_TOTAL_FETCH_BYTES - initialBuffer.length }
   const remoteBaseOffset = initialBuffer.byteLength
   let didReportRemoteSeekFetch = false
@@ -180,13 +180,13 @@ export const createRemoteByteSource = (
   const setChunk = (key: number, bytes: Uint8Array) => {
     cache = updateRangeCache(cache, key, bytes)
   }
-  const fetchRemoteSpan = async (offset: number, requestedEnd: number) => {
+  const fetchRemoteSpan = async (offset: number, requestedEnd: number, signal?: AbortSignal) => {
     signal?.throwIfAborted()
     const spanStart = getRemoteChunkStart(offset)
     const spanEnd = getRemoteSpanEnd(spanStart, requestedEnd)
     if (spanEnd <= spanStart) return
     if (spanEnd - spanStart > cache.remaining) {
-      throw new UpstreamFetchError("Remote read budget exceeded.")
+      throw new ValidationFailureError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
     }
     if (!didReportRemoteSeekFetch) {
       didReportRemoteSeekFetch = true
@@ -199,7 +199,6 @@ export const createRemoteByteSource = (
     const readSignal = createExternalReadSignal(signal)
     const response = await dependencies.safeMediaFetch(url, {
       headers: getEmulationHeaders("bytes=" + String(spanStart) + "-" + String(spanEnd - 1)),
-      redirect: "follow",
       signal: readSignal,
     })
     if (response.status !== 206) {
@@ -214,7 +213,7 @@ export const createRemoteByteSource = (
   }
   return {
     initialBuffer,
-    async readChunk(size: number, offset: number) {
+    async readChunk(size: number, offset: number, signal = sourceSignal) {
       signal?.throwIfAborted()
       if (size <= 0 || offset < 0) return new Uint8Array(0)
       const requestedEnd = fileSize === undefined ? offset + size : Math.min(fileSize, offset + size)
@@ -231,7 +230,7 @@ export const createRemoteByteSource = (
         const key = prefix ? 0 : getRemoteChunkStart(cursor)
         if (!prefix) {
           if (!cache.chunks.has(key)) {
-            await fetchRemoteSpan(cursor, requestedEnd)
+            await fetchRemoteSpan(cursor, requestedEnd, signal)
           } else {
             cache = updateRangeCache(cache, key)
           }

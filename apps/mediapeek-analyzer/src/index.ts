@@ -18,7 +18,7 @@ function failure(error: unknown): AnalyzeError {
     return { code: "VALIDATION_FAILED", message: error.message, retryable: false }
   }
   if (error instanceof RateLimitedError) {
-    return { code: "RATE_LIMITED", message: "The source is rate limiting requests.", retryable: true }
+    return { code: "RATE_LIMITED", message: error.message, retryable: false }
   }
   if (error instanceof CpuBudgetExceededError) {
     return { code: "CPU_BUDGET_EXCEEDED", message: "Analysis timed out.", retryable: true }
@@ -61,6 +61,14 @@ export default class AnalyzerService extends WorkerEntrypoint {
           reportProgress: (stage, title, message) => emit({ type: "progress", stage, title, message, requestId }),
         }).then(
           ({ results, diagnostics }) => {
+            if (!Object.keys(results).length) {
+              emit({
+                type: "error",
+                requestId,
+                error: { code: "INTERNAL_ERROR", message: "MediaInfo couldn’t read this file.", retryable: false },
+              })
+              return
+            }
             const warnings: Array<AnalyzeWarningCode> = []
             if (diagnostics.fetch.rangeUnsupported) warnings.push("source_range_unsupported")
             if (diagnostics.fetch.fileSizeUnknown) {

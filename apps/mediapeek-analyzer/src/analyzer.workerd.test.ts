@@ -2,6 +2,8 @@ import { createExecutionContext } from "cloudflare:test"
 import fc from "fast-check"
 import { describe, expect, it, vi } from "vitest"
 
+import { UpstreamFetchError } from "./fetch/error-utils"
+import { fetchMediaChunk } from "./fetch/media-fetch.server"
 import { validateUrl } from "./fetch/server-utils"
 import AnalyzerService from "./index"
 import { analyzeMediaBuffer } from "./mediainfo/mediainfo.server"
@@ -188,4 +190,139 @@ it("serializes parses in FIFO order and skips cancelled waiters", async () => {
     }),
     { numRuns: 6, seed: 1137 }
   )
+})
+
+it("switches one parser between normal and full details in any order", async () => {
+  const fileBuffer = wav()
+  for (const requestedFormats of [
+    ["normalJson"],
+    ["json"],
+    ["normalText"],
+    ["text"],
+    ["normalJson", "json"],
+  ] as const) {
+    const { results } = await analyzeMediaBuffer({ filename: "order.wav", fileBuffer, requestedFormats })
+    for (const format of requestedFormats) {
+      const marker = format === "json" || format === "normalJson" ? "StreamKind" : "Kind of stream"
+      expect(results[format]).toContain("Wave")
+      if (format === "json" || format === "text") expect(results[format]).toContain(marker)
+      else expect(results[format]).not.toContain(marker)
+    }
+  }
+})
+
+it("aborts a stalled remote read at the analysis deadline and frees the parser", async () => {
+  const fileBuffer = wav()
+  let reason: unknown
+  await expect(
+    analyzeMediaBuffer({
+      filename: "stalled.wav",
+      fileBuffer,
+      requestedFormats: ["json"],
+      timeoutMs: 20,
+      remoteReadChunk: (_size, _offset, signal) =>
+        new Promise((_resolve, reject) => {
+          signal?.addEventListener(
+            "abort",
+            () => {
+              reason = signal.reason
+              reject(signal.reason)
+            },
+            { once: true }
+          )
+        }),
+    })
+  ).rejects.toMatchObject({ name: "CpuBudgetExceededError" })
+  expect(reason).toMatchObject({ name: "TimeoutError" })
+  const next = await analyzeMediaBuffer({ filename: "next.wav", fileBuffer, requestedFormats: ["json"] })
+  expect(next.results.json).toContain("next.wav")
+})
+
+it("keeps finished output when a later format cannot read the source", async () => {
+  const fileBuffer = wav()
+  let finished = false
+  const { results, diagnostics } = await analyzeMediaBuffer({
+    filename: "partial.wav",
+    fileBuffer,
+    requestedFormats: ["json", "text"],
+    remoteReadChunk: async (size, offset) => {
+      if (offset === 0 && finished) throw new UpstreamFetchError("Remote read budget exceeded.")
+      finished = true
+      return fileBuffer.subarray(offset, offset + size)
+    },
+  })
+  expect(results.json).toContain("partial.wav")
+  expect(results).not.toHaveProperty("text")
+  expect(diagnostics.formatErrors).toEqual({ text: "Remote read budget exceeded." })
+})
+
+async function streamedZip(data: Uint8Array<ArrayBuffer>, trailing = 0) {
+  const stream = new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"))
+  const compressed = new Uint8Array(await new Response(stream).arrayBuffer())
+  const name = new TextEncoder().encode("movie.wav")
+  const local = new Uint8Array(30 + name.length)
+  const localView = new DataView(local.buffer)
+  localView.setUint32(0, 0x04_03_4b_50, true)
+  localView.setUint16(6, 8, true)
+  localView.setUint16(8, 8, true)
+  localView.setUint16(26, name.length, true)
+  local.set(name, 30)
+  const descriptor = new Uint8Array(16)
+  const descriptorView = new DataView(descriptor.buffer)
+  descriptorView.setUint32(0, 0x08_07_4b_50, true)
+  descriptorView.setUint32(8, compressed.length, true)
+  descriptorView.setUint32(12, data.length, true)
+  const central = new Uint8Array(46 + name.length)
+  const centralView = new DataView(central.buffer)
+  centralView.setUint32(0, 0x02_01_4b_50, true)
+  centralView.setUint16(8, 8, true)
+  centralView.setUint16(10, 8, true)
+  centralView.setUint32(20, compressed.length, true)
+  centralView.setUint32(24, data.length, true)
+  centralView.setUint16(28, name.length, true)
+  central.set(name, 46)
+  const end = new Uint8Array(22)
+  const endView = new DataView(end.buffer)
+  endView.setUint32(0, 0x06_05_4b_50, true)
+  endView.setUint16(8, 1, true)
+  endView.setUint16(10, 1, true)
+  endView.setUint32(12, central.length, true)
+  endView.setUint32(16, local.length + compressed.length + descriptor.length + trailing, true)
+  return new Blob([local, compressed, descriptor, new Uint8Array(trailing), central, end])
+}
+
+it.each([
+  ["the whole archive", 0],
+  ["only the start of a larger archive", 5 * 1024 * 1024],
+])("unpacks a streamed ZIP when the source ignores ranges and sends %s", async (_, trailing) => {
+  const zip = await streamedZip(wav(), trailing)
+  const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(zip))
+  try {
+    const { buffer, archiveEntry } = await fetchMediaChunk({ initialUrl: "https://example.com/movie.zip" })
+    expect(buffer).toEqual(wav())
+    expect(archiveEntry).toMatchObject({ name: "movie.wav", sizeStatus: "verified" })
+  } finally {
+    mock.mockRestore()
+  }
+})
+
+it("explains the Google Drive limit without asking the browser to retry", async () => {
+  const mock = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response("<html></html>", { headers: { "content-type": "text/html" } }))
+  try {
+    const service = new AnalyzerService(createExecutionContext(), {})
+    const body = await new Response(
+      service.analyzeStream({
+        requestId: "drive",
+        timeoutMs: 25_000,
+        url: "https://drive.google.com/file/d/abc/view",
+        formats: ["json"],
+      })
+    ).text()
+    expect(body).toContain("Try again in 24 hours")
+    expect(body).toContain('"retryable":false')
+  } finally {
+    mock.mockRestore()
+  }
 })

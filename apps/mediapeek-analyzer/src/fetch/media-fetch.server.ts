@@ -85,9 +85,14 @@ async function readEntry(raw: Uint8Array, entry: ArchiveEntryInspection) {
   }
   return bytes.subarray(0, size)
 }
-async function inspect(raw: Uint8Array, url: string, size: number | undefined, signal?: AbortSignal) {
-  const entry = inspectArchiveEntry(raw) ?? undefined
-  if (!size || entry?.archiveKind !== "zip" || entry.sizeStatus !== "estimated") return entry
+async function inspect(
+  raw: Uint8Array,
+  url: string,
+  { size, complete }: { size: number | undefined; complete: boolean },
+  signal?: AbortSignal
+) {
+  const entry = inspectArchiveEntry(raw, complete ? { tailBuffer: raw } : undefined) ?? undefined
+  if (complete || !size || entry?.archiveKind !== "zip" || entry.sizeStatus !== "estimated") return entry
   const start = Math.max(0, size - 128 * 1024)
   const deadline = createExternalReadSignal(signal)
   const response = await safeMediaFetch(url, {
@@ -251,7 +256,15 @@ export async function fetchMediaChunk(options: FetchOptions): Promise<MediaFetch
       byteSource && !chunkSize && raw.length === INITIAL_RANGE_BYTES
         ? await byteSource.readChunk(ARCHIVE_INITIAL_READ_BYTES, 0)
         : raw
-    const archiveEntry = await inspect(archive, url, seek ? fileSize : undefined, signal)
+    const archiveEntry = await inspect(
+      archive,
+      url,
+      {
+        size: seek ? fileSize : undefined,
+        complete: archive.length === fileSize || (!seek && archive.length < NO_RANGE_FALLBACK_MAX_BYTES),
+      },
+      signal
+    )
     if (archiveEntry) {
       const prefix = await readEntry(archive, archiveEntry)
       signal?.throwIfAborted()
