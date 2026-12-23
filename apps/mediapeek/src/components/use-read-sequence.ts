@@ -1,26 +1,27 @@
 import { useEffect, useRef, useState } from "react"
 
-export function useReadSequence(last: number, delay: (step: number) => number) {
+const reached = 0.7
+const thresholds = Array.from({ length: 21 }, (_, index) => index / 20)
+
+export function usePlayback() {
   const ref = useRef<HTMLDivElement>(null)
-  const [step, setStep] = useState(last)
-  const [running, setRunning] = useState(false)
+  const [playback, setPlayback] = useState<"idle" | "running" | "still">("idle")
   useEffect(() => {
     const element = ref.current
     if (!element || typeof IntersectionObserver === "undefined") return
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
     let visible = false
     function update() {
-      const play = visible && !document.hidden && !motion.matches
-      setRunning(play)
-      if (play) setStep(0)
-      else if (motion.matches) setStep(last)
+      setPlayback(motion.matches ? "still" : visible && !document.hidden ? "running" : "idle")
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        visible = entry.isIntersecting && entry.intersectionRatio >= 0.3
+        const arrived =
+          entry.intersectionRatio >= reached || entry.intersectionRect.height >= window.innerHeight * reached
+        visible = entry.isIntersecting && (visible || arrived)
         update()
       },
-      { threshold: 0.3 }
+      { threshold: thresholds }
     )
     observer.observe(element)
     motion.addEventListener("change", update)
@@ -30,11 +31,23 @@ export function useReadSequence(last: number, delay: (step: number) => number) {
       motion.removeEventListener("change", update)
       document.removeEventListener("visibilitychange", update)
     }
-  }, [last])
+  }, [])
+  return { ref, playback }
+}
+
+export function useReadSequence(last: number, delay: (step: number) => number, restart = 0) {
+  const { ref, playback } = usePlayback()
+  const [previous, setPrevious] = useState(playback)
+  const [position, setPosition] = useState(0)
+  if (playback !== previous) {
+    setPrevious(playback)
+    if (playback === "running") setPosition(0)
+  }
+  const step = playback === "still" ? last : position
   useEffect(() => {
-    if (!running) return
-    const id = window.setTimeout(() => setStep(step === last ? 0 : step + 1), delay(step))
+    if (playback !== "running") return
+    const id = window.setTimeout(() => setPosition(step === last ? restart : step + 1), delay(step))
     return () => window.clearTimeout(id)
-  }, [step, running, last, delay])
-  return { ref, step, running }
+  }, [step, playback, last, delay, restart])
+  return { ref, step, playback }
 }

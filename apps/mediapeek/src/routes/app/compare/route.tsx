@@ -16,10 +16,10 @@ function AppComparePage() {
   const reports = reportsSnapshot.reports.filter((report) => report.status === "done")
   const baseReport = reports.find((report) => report.id === itemIds[0])
   if (reportsSnapshot.isLoading) return null
-  if (reportsSnapshot.error) return <ReportStorageError message={reportsSnapshot.error} />
+  if (reportsSnapshot.error) return <ReportStorageError fullScreen message={reportsSnapshot.error} />
   if (!baseReport) {
     return (
-      <Empty data-not-found={itemIds.length ? "" : undefined}>
+      <Empty data-full-screen={itemIds.length ? "" : undefined}>
         <ReportEmptyHeader>
           <EmptyTitle>{itemIds.length ? "Nothing found" : "Choose a file to compare"}</EmptyTitle>
           <EmptyDescription>

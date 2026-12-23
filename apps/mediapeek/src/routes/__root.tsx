@@ -3,7 +3,7 @@ import { ArrowLeft01Icon, FileNotFoundIcon, AlertCircleIcon } from "@hugeicons/c
 import { createRootRoute, Link, HeadContent, Outlet, useLocation } from "@tanstack/react-router"
 
 import { Footer } from "~/components/footer"
-import { Brand } from "~/components/header"
+import { Header } from "~/components/header"
 import { RouteAnnouncer } from "~/components/route-announcer"
 import { ThemeProvider } from "~/components/theme-provider"
 import { Button, buttonVariants } from "~/components/ui/button"
@@ -38,12 +38,7 @@ function PageMessage({ failed = false, error }: { failed?: boolean; error?: unkn
           : "the requested page"
   return (
     <div className="flex min-h-dvh flex-col">
-      <a
-        href="/"
-        className="flex h-16 items-center gap-2 self-center rounded-lg no-underline hover:opacity-80 focus-visible:outline-2 focus-visible:outline-ring sm:gap-3"
-      >
-        <Brand />
-      </a>
+      <Header brandOnly reload />
       <main className="grid flex-1 place-items-center py-6" role={failed ? "alert" : undefined}>
         <Empty className="w-full">
           <EmptyHeader className="w-full max-w-md">

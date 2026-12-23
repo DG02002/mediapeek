@@ -5,6 +5,6 @@ export default {
     entrypoint: "./src/index.ts",
     workersDev: false,
     compatibilityDate: "2026-12-20",
-    observability: { enabled: true, traces: { enabled: true } },
+    observability: { enabled: true, traces: { enabled: false } },
   },
 } satisfies CloudflareConfig

@@ -2,13 +2,13 @@ import { ArrowExpandIcon, ArrowShrink02Icon, InfoIcon } from "@hugeicons/core-fr
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 import { Activity, startTransition, useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 
+import { BrowserWindow } from "~/components/browser-window"
 import { ErrorAlert } from "~/components/error-alert"
 import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
 import { ReportHeader } from "~/components/media-view/report-header"
 import { SectionHeading } from "~/components/section-heading"
 import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
-import { Card } from "~/components/ui/card"
 import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs"
@@ -134,10 +134,7 @@ function RawOutput({
             </Button>
           </div>
         )}
-        <section
-          className={demo && !full ? "max-h-144 overflow-auto" : undefined}
-          aria-label={format === "json" ? "JSON output" : "Text output"}
-        >
+        <section aria-label={format === "json" ? "JSON output" : "Text output"}>
           {format === "json" && <SectionHeading title="JSON" className="min-h-11" />}
           {missingNormal ? (
             <Alert variant="info" role="status">
@@ -229,6 +226,14 @@ export function MediaView(props: MediaViewProps) {
     )
   }
   const { report } = parsedReport
+  const raw = mode !== "default" && <RawOutput key={mode} format={mode} {...props} session={session} />
+  const sections = (
+    <MediaReportSections
+      report={report}
+      showOriginalTitles={showOriginalTitles}
+      className={props.demo ? "sample-report flex flex-col gap-6 interactive-tracks" : "space-y-6 interactive-tracks"}
+    />
+  )
   const content = (
     <div
       ref={containerRef}
@@ -261,14 +266,19 @@ export function MediaView(props: MediaViewProps) {
       )}
       <AnalysisWarningBanner warnings={warnings} />
       {props.verificationError && <ErrorAlert title="Verification failed">{props.verificationError}</ErrorAlert>}
-      {mode !== "default" && <RawOutput key={mode} format={mode} {...props} session={session} />}
-      <Activity mode={mode === "default" ? "visible" : "hidden"}>
-        <MediaReportSections
-          report={report}
-          showOriginalTitles={showOriginalTitles}
-          className="space-y-6 interactive-tracks"
-        />
-      </Activity>
+      {props.demo ? (
+        <div className="relative">
+          <div className={raw ? "invisible" : undefined} inert={Boolean(raw)} aria-hidden={Boolean(raw)}>
+            {sections}
+          </div>
+          {raw && <div className="absolute inset-x-0 top-0 -bottom-8 overflow-clip mask-b-from-90%">{raw}</div>}
+        </div>
+      ) : (
+        <>
+          {raw}
+          <Activity mode={raw ? "hidden" : "visible"}>{sections}</Activity>
+        </>
+      )}
     </div>
   )
   if (!props.demo) return content
@@ -287,15 +297,13 @@ export function MediaView(props: MediaViewProps) {
           </TabsTab>
         ))}
       </TabsList>
-      <div className="report-frame sample-frame mt-3 rounded-3xl p-1.5 sm:p-2">
-        <Card>
-          {mediaViews.map(({ value }) => (
-            <TabsPanel key={value} value={value}>
-              {mode === value && content}
-            </TabsPanel>
-          ))}
-        </Card>
-      </div>
+      <BrowserWindow address="mediapeek.dg02002.workers.dev/">
+        {mediaViews.map(({ value }) => (
+          <TabsPanel key={value} value={value}>
+            {mode === value && content}
+          </TabsPanel>
+        ))}
+      </BrowserWindow>
     </Tabs>
   )
 }

@@ -51,6 +51,7 @@ export default {
     const path = new URL(request.url).pathname
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90_000)])
     let settled = false
+    let link: string | undefined
     function settle(status: number) {
       if (settled) return
       settled = true
@@ -62,6 +63,7 @@ export default {
           version: env.SERVICE_VERSION,
           method: request.method,
           route: path === "/healthz" ? "health" : "analysis",
+          link,
         })
       )
     }
@@ -111,6 +113,7 @@ export default {
       if (!input) {
         return fail(400, "VALIDATION_FAILED", "Enter a public HTTP or HTTPS URL.")
       }
+      link = input.url
       if (env.TURNSTILE_ENABLED === "true") {
         if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) {
           return fail(503, "INTERNAL_ERROR", "Verification unavailable.")

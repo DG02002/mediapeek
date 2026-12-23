@@ -104,6 +104,25 @@ it("fails closed and keeps arbitrary upstream errors out of responses", async ()
   }
 })
 
+it("logs the full link that was entered", async () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {})
+  const analyzeStream = vi.fn(bindings.ANALYZER.analyzeStream)
+  const url = "https://example.org/films/video.mkv?token=example#part"
+  try {
+    const response = await worker.fetch(post("192.0.2.6", {}, JSON.stringify({ url })), {
+      ...bindings,
+      ANALYZER: { analyzeStream },
+    })
+    expect(response.status).toBe(200)
+    expect(analyzeStream).toHaveBeenCalledWith(expect.objectContaining({ url }))
+    expect(log).toHaveBeenCalledOnce()
+    const [entry] = log.mock.calls[0]
+    expect(JSON.parse(String(entry))).toMatchObject({ status: 200, link: url })
+  } finally {
+    log.mockRestore()
+  }
+})
+
 it("bounds development buckets on insertion and enforces each window", async () => {
   await fc.assert(
     fc.asyncProperty(fc.uniqueArray(fc.ipV4(), { minLength: 5, maxLength: 20 }), async (keys) => {

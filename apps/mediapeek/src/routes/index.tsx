@@ -7,12 +7,13 @@ import { DemoArchive } from "~/components/demo-archive"
 import { DemoMediaReads } from "~/components/demo-media-reads"
 import DemoReport from "~/components/demo-report"
 import { DemoSharing } from "~/components/demo-sharing"
+import { DemoStack } from "~/components/demo-stack"
 import { HomeASCII } from "~/components/home-ascii"
 import { MediaIcon } from "~/components/media-view/media-icon"
 import { TrademarkNotice } from "~/components/media-view/trademark-notice"
 import { Icon } from "~/components/ui/icon"
+import { copyright } from "~/lib/copyright"
 
-const currentYear = new Date().getFullYear()
 const badgeGroups = [
   { title: "Picture", marks: ["sd", "hd", "4k", "3d", "hdr", "hdr10-plus", "dolby-vision", "av1"] },
   { title: "Cinema", marks: ["imax", "imax-enhanced", "immersive", "dolby"] },
@@ -89,8 +90,16 @@ function CompareSection() {
   )
 }
 
-function Question({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
+function Question({
+  title,
+  initiallyOpen = false,
+  children,
+}: {
+  title: string
+  initiallyOpen?: boolean
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(initiallyOpen)
   const id = useId()
   return (
     <div className="faq-item" data-open={open}>
@@ -100,7 +109,9 @@ function Question({ title, children }: { title: string; children: ReactNode }) {
         </button>
       </h3>
       <div id={id} className="faq-answer" inert={!open}>
-        <div className="overflow-hidden">{children}</div>
+        <div className="overflow-hidden">
+          <p className="text-muted-foreground max-w-2xl pb-6 leading-relaxed text-pretty">{children}</p>
+        </div>
       </div>
     </div>
   )
@@ -127,15 +138,17 @@ function HomePage() {
         <section className="flex flex-col items-center px-5 text-center">
           <img src="/badges/icon-light.webp" alt="" className="hidden size-20 sm:size-28 dark:block" />
           <img src="/badges/icon-dark.webp" alt="" className="size-20 sm:size-28 dark:hidden" />
-          <h1 className="mt-5 text-6xl font-medium tracking-tighter in-[.light]:text-white sm:text-8xl">MediaPeek</h1>
-          <p className="mt-5 max-w-lg text-lg leading-snug text-balance in-[.light]:text-white sm:text-xl">
+          <h1 className="hero-title mt-5 text-6xl font-medium tracking-tighter in-[.light]:text-white sm:text-8xl">
+            MediaPeek
+          </h1>
+          <p className="hero-text mt-5 max-w-lg text-lg font-medium leading-snug text-balance in-[.light]:text-white sm:text-xl">
             Inspect video, audio and subtitle tracks from a public URL without downloading the whole file.
           </p>
           <Link
             to="/app"
-            className="bg-foreground text-background mt-8 inline-flex h-12 items-center gap-3 rounded-full px-7 font-medium shadow-md hover:opacity-85 motion-safe:transition motion-safe:duration-150 active:scale-97"
+            className="bg-foreground text-background mt-8 inline-flex h-12 items-center gap-2 rounded-full px-7 font-medium shadow-md hover:opacity-85 motion-safe:transition motion-safe:duration-150 active:scale-97"
           >
-            Open App <Icon icon={ArrowRight02Icon} className="size-5" />
+            Open App <Icon icon={ArrowRight02Icon} className="-me-1 size-7" />
           </Link>
         </section>
         <div className="relative">
@@ -143,6 +156,7 @@ function HomePage() {
           <section aria-label="MediaPeek Preview" className="page-width">
             <DemoReport />
           </section>
+          <DemoStack />
           <DemoMediaReads />
           <DemoArchive />
           <CompareSection />
@@ -183,68 +197,75 @@ function HomePage() {
               </div>
             </div>
           </section>
-          <section aria-labelledby="faq-heading" className="mx-auto grid max-w-7xl gap-8 px-5 sm:px-10 lg:grid-cols-3">
-            <h2
-              id="faq-heading"
-              className="quiet-background w-fit self-start text-5xl font-medium tracking-tighter sm:text-6xl"
-            >
-              FAQ
-            </h2>
-            <div className="quiet-background home-faq lg:col-span-2">
-              <Question title="Which links can I use?">
-                <p className="text-muted-foreground pb-6 leading-relaxed">
-                  Use a public HTTP or HTTPS file link, including public Google Drive files. Links that require a
-                  sign-in won’t work.
-                </p>
-              </Question>
-              <Question title="Can I inspect a file inside an archive?">
-                <p className="text-muted-foreground pb-6 leading-relaxed">
-                  Yes. Paste a public ZIP or TAR link. MediaPeek can use HTTP range requests to skip unrelated data. The
-                  archive name appears above the filename in the report, as in the sample above.
-                </p>
-              </Question>
-              <Question title="How do I compare my own files?">
-                <p className="text-muted-foreground pb-6 leading-relaxed">
-                  Analyze both files. In Recent, open the menu for the first file, choose Compare and select the second
-                  file. Both reports need output in the same format.
-                </p>
-              </Question>
-              <Question title="Where are my reports saved?">
-                <p className="text-muted-foreground pb-6 leading-relaxed">
-                  Reports stay in this browser. No account is required. You can export JSON, text or PNG, or share an
-                  encrypted link through PrivateBin.
-                </p>
-              </Question>
-              <Question title="How does MediaPeek read metadata?">
-                <p className="text-muted-foreground pb-6 leading-relaxed">
-                  MediaPeek uses{" "}
-                  <a href={METADATA_ENGINE.mediainfoJs.url} className="underline underline-offset-4">
-                    mediainfo.js v{METADATA_ENGINE.mediainfoJs.version}
-                  </a>{" "}
-                  to run{" "}
-                  <a href={METADATA_ENGINE.mediaInfoLib.url} className="underline underline-offset-4">
-                    MediaInfoLib v{METADATA_ENGINE.mediaInfoLib.version}
-                  </a>{" "}
-                  in WebAssembly.
-                  <small className="mt-2 block">MediaInfo library © 2002–2026 MediaArea.net SARL.</small>
-                </p>
-              </Question>
-            </div>
-          </section>
         </div>
+        <section aria-labelledby="faq-heading" className="home-faq mx-auto max-w-6xl px-5 sm:px-10">
+          <h2 id="faq-heading" className="text-4xl font-medium tracking-tighter sm:text-6xl">
+            FAQ
+          </h2>
+          <div className="faq-list">
+            <Question title="Which links can I use?" initiallyOpen>
+              Paste an HTTP or HTTPS link that points straight to a file. Public Google Drive files work too. Links that
+              need a sign-in won’t work.
+            </Question>
+            <Question title="Does it download the whole file?">
+              No. MediaPeek asks the server for small pieces of the file, never more than 12 MiB in total. If the server
+              can’t send pieces, MediaPeek reads the first 4 MiB and stops, so some details may be missing.
+            </Question>
+            <Question title="Can I open a file from my computer?">
+              No, it only reads links. For files on your own computer, use the{" "}
+              <a href="https://mediaarea.net/en/MediaInfo" className="text-foreground underline underline-offset-4">
+                MediaInfo app
+              </a>
+              . It comes from the team behind the library MediaPeek uses.
+            </Question>
+            <Question title="Can it look inside an archive?">
+              Yes. Paste a public ZIP or TAR link and you get a report on the first file inside. The archive name
+              appears above the filename in the report.
+            </Question>
+            <Question title="Where are my reports saved?">
+              In this browser, with no account. A report only leaves your browser when you export it as JSON, text or
+              PNG, or share an encrypted link through PrivateBin. Clearing site data deletes your reports.
+            </Question>
+            <Question title="Can I compare two files?">
+              Yes. Analyze both files. In Recent, open the menu for the first file, choose Compare and select the second
+              file. Both reports need output in the same format.
+            </Question>
+            <Question title="What reads the metadata?">
+              MediaPeek uses{" "}
+              <a href={METADATA_ENGINE.mediainfoJs.url} className="text-foreground underline underline-offset-4">
+                mediainfo.js v{METADATA_ENGINE.mediainfoJs.version}
+              </a>{" "}
+              to run{" "}
+              <a href={METADATA_ENGINE.mediaInfoLib.url} className="text-foreground underline underline-offset-4">
+                MediaInfoLib v{METADATA_ENGINE.mediaInfoLib.version}
+              </a>{" "}
+              in WebAssembly.
+              <small className="mt-2 block">MediaInfo library © 2002–2026 MediaArea.net SARL.</small>
+            </Question>
+          </div>
+          <p className="faq-more">
+            Something else?{" "}
+            <a
+              href="https://github.com/DG02002/mediapeek/issues"
+              className="text-foreground underline underline-offset-4"
+            >
+              Ask on GitHub
+            </a>
+          </p>
+        </section>
       </main>
       <footer className="home-footer overflow-hidden px-5 sm:px-10">
         <div className="flex flex-wrap items-center justify-between gap-5 text-sm">
-          <span className="flex items-center gap-3">
+          <span className="flex items-center gap-3 max-sm:order-last">
             <img src="/badges/icon-light.webp" alt="" className="hidden size-6 dark:block" />
             <img src="/badges/icon-dark.webp" alt="" className="size-6 dark:hidden" />
-            MediaPeek © {currentYear}
+            {copyright}
           </span>
-          <div className="-mr-1 flex items-center justify-between gap-6 max-sm:grow">
+          <div className="flex items-center justify-between gap-6 max-sm:grow">
             <Link className="hover:underline underline-offset-4" to="/privacy">
               Privacy &amp; Terms
             </Link>
-            <a className="hover:underline underline-offset-4" href="https://github.com/DG02002/mediapeek">
+            <a className="flex items-center gap-2" href="https://github.com/DG02002/mediapeek">
               <img
                 src="/brand/github/GitHub_Lockup_Black_Clearspace.svg"
                 alt="GitHub"
@@ -255,6 +276,7 @@ function HomePage() {
                 alt="GitHub"
                 className="hidden h-8 w-auto dark:block"
               />
+              <span className="underline underline-offset-4">DG02002</span>
             </a>
           </div>
         </div>

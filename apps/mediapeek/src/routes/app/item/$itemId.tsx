@@ -157,7 +157,7 @@ const StoredReportPage = ({ report }: { readonly report: StoredReport }) => (
 )
 
 const MissingReportPage = () => (
-  <Empty data-not-found="">
+  <Empty data-full-screen="">
     <ReportEmptyHeader>
       <EmptyTitle>Nothing found</EmptyTitle>
       <EmptyDescription>
@@ -225,7 +225,7 @@ const AppItemRouteContent = ({
   }
   if (storedReport) return <StoredReportPage key={storedReport.id} report={storedReport} />
   if (storedReports.isLoading) return null
-  if (storedReports.error) return <ReportStorageError message={storedReports.error} />
+  if (storedReports.error) return <ReportStorageError fullScreen message={storedReports.error} />
   return <MissingReportPage />
 }
 

@@ -32,6 +32,8 @@ interface GradientASCIIProps extends Omit<HTMLAttributes<HTMLDivElement>, "style
   lightMode?: boolean
   fontFamily?: string
   maxFps?: number
+  /** Holds the current frame instead of animating. */
+  paused?: boolean
   maxDpr?: number
   style?: CSSProperties
 }
@@ -60,6 +62,7 @@ type Settings = {
   intro: boolean
   lightMode: boolean
   fontFamily: string
+  paused: boolean
   maxFps?: number
   maxDpr?: number
 }
@@ -520,6 +523,7 @@ const GradientASCII = ({
   lightMode = false,
   fontFamily = DEFAULT_FONT,
   maxFps,
+  paused = false,
   maxDpr,
   className = "",
   style,
@@ -555,6 +559,7 @@ const GradientASCII = ({
       lightMode,
       fontFamily: fontFamily || DEFAULT_FONT,
       maxFps,
+      paused,
       maxDpr,
     }
   }, [
@@ -582,6 +587,7 @@ const GradientASCII = ({
     lightMode,
     fontFamily,
     maxFps,
+    paused,
     maxDpr,
   ])
   const settingsRef = useRef(settings)
@@ -875,7 +881,7 @@ const GradientASCII = ({
       }
       updateInput(dt)
       draw()
-      const busy = !reduce || introClock < 1 || clicks.length > 0 || trail.length > 0
+      const busy = !(reduce || s.paused) || introClock < 1 || clicks.length > 0 || trail.length > 0
       if (busy) raf = requestAnimationFrame(frame)
       else last = 0
     }

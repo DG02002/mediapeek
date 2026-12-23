@@ -6,6 +6,7 @@ const tileHeight = 60 * 18
 
 export function HomeASCII() {
   const [count, setCount] = useState(0)
+  const [awake, setAwake] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const layer = ref.current
@@ -34,6 +35,7 @@ export function HomeASCII() {
       cancelAnimationFrame(frame)
       frame = 0
       layer.style.setProperty("--ascii-radius", "0px")
+      setAwake(false)
     }
     const reveal = () => {
       frame = 0
@@ -46,7 +48,7 @@ export function HomeASCII() {
         y < cutoff ||
         !target ||
         !main.contains(target) ||
-        target.closest(".report-frame, .zip-example, .byte-reader, button:not(.home-faq button), a")
+        target.closest(".report-frame, .byte-reader, .iso-picture, .zipper-panel, .home-faq, button, a")
       ) {
         hide()
         return
@@ -55,7 +57,8 @@ export function HomeASCII() {
       layer.style.setProperty("--pointer-x", x - bounds.left + "px")
       layer.style.setProperty("--reveal-top", cutoff - bounds.top + "px")
       layer.style.setProperty("--pointer-y", y - bounds.top + "px")
-      layer.style.setProperty("--ascii-radius", target.closest("[aria-labelledby=faq-heading]") ? "11rem" : "17rem")
+      layer.style.setProperty("--ascii-radius", "17rem")
+      setAwake(true)
     }
     const update = () => {
       if (cursor && !frame) frame = requestAnimationFrame(reveal)
@@ -83,13 +86,13 @@ export function HomeASCII() {
   return (
     <div ref={ref} aria-hidden="true" className="home-ascii">
       {Array.from({ length: count }, (_, index) => (
-        <AsciiTile key={index} />
+        <AsciiTile key={index} paused={!awake} />
       ))}
     </div>
   )
 }
 
-function AsciiTile() {
+function AsciiTile({ paused }: { paused: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [nearby, setNearby] = useState(false)
   useEffect(() => {
@@ -115,6 +118,7 @@ function AsciiTile() {
             speed={0.55}
             maxDpr={1}
             maxFps={20}
+            paused={paused}
             glow={0}
             mouseInteraction={false}
             gradientOpacity={0.24}

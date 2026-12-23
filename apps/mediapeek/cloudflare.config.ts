@@ -15,7 +15,7 @@ export default function config({ mode }: ConfigContext): CloudflareConfig {
         COMMIT_HASH: bindings.text(process.env.GITHUB_SHA ?? "local"),
         SERVICE_VERSION: bindings.text(process.env.GITHUB_REF_NAME ?? "dev"),
       },
-      observability: { enabled: true, traces: { enabled: true } },
+      observability: { enabled: true, traces: { enabled: false } },
     },
   }
 }

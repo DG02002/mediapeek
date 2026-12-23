@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router"
 
-const CURRENT_YEAR = new Date().getFullYear()
+import { copyright } from "~/lib/copyright"
 
 export function Footer({ copyrightOnly = false }: { copyrightOnly?: boolean }) {
   return (
-    <footer className="page-width flex flex-wrap items-center justify-between gap-3 py-6 text-sm text-muted-foreground sm:py-7">
-      <p className="only:mx-auto">MediaPeek © {CURRENT_YEAR}</p>
+    <footer
+      className={`page-width flex flex-wrap items-center justify-between gap-3 pt-6 text-sm text-muted-foreground sm:pt-7 ${copyrightOnly ? "pb-6.5 sm:pb-9" : "pb-3.5 sm:pb-4"}`}
+    >
+      <p className="only:mx-auto">{copyright}</p>
       {!copyrightOnly && (
         <Link
           to="/privacy"
