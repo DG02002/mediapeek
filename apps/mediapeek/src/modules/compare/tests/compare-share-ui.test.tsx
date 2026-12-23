@@ -4,6 +4,7 @@ import { it, expect, vi } from "vitest"
 
 import { MediaView } from "~/components/media-view"
 import { exportMediaReportAsPng } from "~/components/media-view/media-export"
+import { toast } from "~/components/notifications"
 import { ThemeProvider } from "~/components/theme-provider"
 import master from "~/dev/fixtures/master.json"
 import { ReportRow } from "~/modules/reports/report-row"
@@ -70,6 +71,16 @@ it("scopes a share link to one report even when URLs match", async () => {
   rerender({ session: { output: async () => "" } })
   expect(await share()).toBe("second")
   expect(upload).toHaveBeenCalledTimes(2)
+})
+
+it("tells the visitor why a format could not be generated", async () => {
+  const message = "Wait one minute, then try again."
+  const session = { output: () => Promise.reject(new Error(message)) }
+  const error = vi.spyOn(toast, "error")
+  const { result } = renderHook(() => useMediaActions({ session, url: "https://example.org/movie", data: {} }))
+  await result.current.getShareUrl("text", "Text").catch(() => undefined)
+  expect(error).toHaveBeenCalledWith("Couldn’t load Text", expect.objectContaining({ description: message }))
+  error.mockRestore()
 })
 
 it("offers only saved formats and renders an empty text result without fetching", () => {

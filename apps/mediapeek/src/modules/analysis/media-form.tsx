@@ -70,11 +70,11 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
   const submitUrl = (rawUrl: string, from: "input" | "suggestion") => {
     const url = rawUrl.trim()
     if (!url) {
-      setFormError("Enter a media URL.")
+      setFormError("Enter a link to a media file.")
       return
     }
     if (url.split(/\r?\n/u).filter(Boolean).length > 1) {
-      setFormError("Analyze one URL at a time.")
+      setFormError("MediaPeek analyzes one link at a time. Enter a single link.")
       return
     }
     startAnalysis(url, from)
@@ -87,7 +87,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
     const text = (await pasteFromClipboard())?.trim()
     if (!text) return
     if (text.includes("\n")) {
-      setFormError("Analyze one URL at a time.")
+      setFormError("MediaPeek analyzes one link at a time. Enter a single link.")
       return
     }
     setFormError(null)
@@ -97,7 +97,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
     const text = event.clipboardData.getData("text/plain")
     if (!text.includes("\n")) return
     event.preventDefault()
-    setFormError("Analyze one URL at a time.")
+    setFormError("MediaPeek analyzes one link at a time. Enter a single link.")
   }
   return (
     <form

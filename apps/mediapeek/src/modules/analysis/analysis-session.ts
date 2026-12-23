@@ -3,6 +3,7 @@ import { isAnalyzeResponse } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode, AnalyzeResponse } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeProgressStage } from "@mediapeek/shared/analyze-progress"
 import { ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "@mediapeek/shared/analyze-progress"
+import { MEDIAPEEK_PROBLEM_MESSAGE } from "@mediapeek/shared/constants"
 
 import { ANALYSIS_REQUEST_TIMEOUT_MS, ANALYSIS_RETRY_BACKOFF_MS, MAX_ANALYSIS_RETRIES } from "~/constants"
 import { isAnalyzeProgressStreamResponse, readAnalyzeStreamResponse } from "~/lib/analyze-stream"
@@ -19,9 +20,9 @@ class AnalysisRequestError extends Error {
   constructor(
     message: string,
     retryable = false,
-    options: { readonly status?: number; readonly code?: string; siteKey?: string } = {}
+    options: { readonly status?: number; readonly code?: string; siteKey?: string; cause?: unknown } = {}
   ) {
-    super(message)
+    super(message, { cause: options.cause })
     this.retryable = retryable
     this.status = options.status
     this.code = options.code
@@ -99,10 +100,10 @@ const readAnalyzeResponse = async (response: Response): Promise<AnalyzeResponse>
   try {
     payload = await response.json()
   } catch {
-    throw new AnalysisRequestError("Analyzer service returned malformed data.", true)
+    throw new AnalysisRequestError(MEDIAPEEK_PROBLEM_MESSAGE, true)
   }
   if (!isAnalyzeResponse(payload)) {
-    throw new AnalysisRequestError("Analyzer service returned malformed data.", true)
+    throw new AnalysisRequestError(MEDIAPEEK_PROBLEM_MESSAGE, true)
   }
   return payload
 }
@@ -147,7 +148,7 @@ async function request(
   if (response.ok && data.success) return data
   const error = data.success ? undefined : data.error
   throw new AnalysisRequestError(
-    error?.message ?? "Unable to analyze the URL. Verify the link and try again.",
+    error?.message ?? MEDIAPEEK_PROBLEM_MESSAGE,
     error?.retryable ?? RETRYABLE_HTTP_STATUSES.has(response.status),
     { status: response.status, code: error?.code, siteKey: data.success ? undefined : data.turnstileSiteKey }
   )
@@ -156,6 +157,15 @@ const isTurnstileChallenge = (error: unknown): error is AnalysisRequestError =>
   error instanceof AnalysisRequestError &&
   error.status === 403 &&
   (error.code === "AUTH_REQUIRED" || error.code === "AUTH_INVALID")
+// Browsers report a lost connection as a TypeError with their own wording, such as "Failed to fetch" or "Load failed".
+function visitorError(error: unknown) {
+  if (error instanceof AnalysisRequestError) return error
+  const message =
+    error instanceof TypeError
+      ? "Your browser lost its connection to MediaPeek. Check your internet connection, then try again."
+      : MEDIAPEEK_PROBLEM_MESSAGE
+  return new AnalysisRequestError(message, false, { cause: error })
+}
 function scheduleTimeout(expire: () => void) {
   const id = setTimeout(expire, ANALYSIS_REQUEST_TIMEOUT_MS)
   return () => clearTimeout(id)
@@ -190,7 +200,13 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
       const controller = new AbortController()
       activeControllers.add(controller)
       const { signal } = controller
-      const expire = () => controller.abort(new DOMException("Analysis request timed out.", "TimeoutError"))
+      const expire = () =>
+        controller.abort(
+          new DOMException(
+            "MediaPeek took too long to answer. The file’s server may be slow. Try again later.",
+            "TimeoutError"
+          )
+        )
       let clear = schedule(expire)
       try {
         const outcome = await request(
@@ -215,7 +231,9 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
           token = (await challenge(error.siteKey, signal)) ?? undefined
           signal.throwIfAborted()
           if (!token) {
-            throw new AnalysisRequestError("Verification was cancelled.")
+            throw new AnalysisRequestError(
+              "You closed the security check, so MediaPeek didn’t analyze this link. Try again to open it."
+            )
           }
           verified = true
           continue
@@ -224,12 +242,12 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
           attempt >= MAX_ANALYSIS_RETRIES ||
           !(error instanceof TypeError || (error instanceof AnalysisRequestError && error.retryable))
         ) {
-          throw error
+          throw visitorError(error)
         }
         attempt++
         progress?.({
-          title: "Retrying Request",
-          message: `The request ended before analysis finished. Retrying now (${String(attempt)}/${String(MAX_ANALYSIS_RETRIES)}).`,
+          title: "Trying again",
+          message: `The last try didn’t finish. Trying again (${String(attempt)} of ${String(MAX_ANALYSIS_RETRIES)}).`,
         })
         signal.throwIfAborted()
         await delay(ANALYSIS_RETRY_BACKOFF_MS * attempt, signal)
@@ -274,7 +292,7 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
         timings: measure(),
         failedStep,
         filename,
-        message: error instanceof Error ? error.message : "Analysis failed.",
+        message: error instanceof Error ? error.message : MEDIAPEEK_PROBLEM_MESSAGE,
       })
       throw error
     }

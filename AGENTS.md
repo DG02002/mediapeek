@@ -110,6 +110,7 @@ Read the matching doc before changing code in that area.
 ## Taste
 
 - Submitted URLs are logged in full on purpose, and the privacy page says so.
+- An error says whose problem it is (the link, the file's server, the visitor's browser, or MediaPeek), then what to do next. Give a real wait, such as one minute, never "in a moment".
 - A running analysis has no Cancel button. Actions are named Copy, Share, Download PNG, and Copy media URL.
 - Chrome suggests a link from the clipboard. Safari and Firefox get a plain paste button.
 - Compose UI in feature code and leave `components/ui` as generated. The one exception is icons: after adding or updating a coss primitive, swap Lucide for Hugeicons through `components/ui/icon.tsx`.

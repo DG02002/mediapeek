@@ -100,7 +100,12 @@ function RawOutput({
       return undefined
     }
   }, [raw, format])
-  const error = raw === undefined ? loadError : output === undefined ? "The saved JSON is invalid." : undefined
+  const error =
+    raw === undefined
+      ? loadError
+      : output === undefined
+        ? "The JSON saved in this browser is damaged. This isn’t a problem with your link. Analyze the link again to replace it."
+        : undefined
   const escape = useEffectEvent((event: KeyboardEvent) => {
     if (full && event.key === "Escape") startTransition(() => setFull(false))
   })
@@ -129,7 +134,7 @@ function RawOutput({
         <section aria-label={format === "json" ? "JSON output" : "Text output"}>
           {format === "json" && <SectionHeading title="JSON" className="min-h-11" />}
           {error !== undefined ? (
-            <ErrorAlert title={`Could not load ${label} output`}>{error}</ErrorAlert>
+            <ErrorAlert title={`Couldn’t load the ${label} output`}>{error}</ErrorAlert>
           ) : output === "" ? (
             <Alert variant="info" role="status">
               <Icon icon={InfoIcon} />
@@ -142,7 +147,7 @@ function RawOutput({
               <ReportEmptyHeader>
                 <EmptyTitle>Text output unavailable</EmptyTitle>
                 <EmptyDescription>
-                  No text was saved for this file. Analyze the original media URL again to request a new copy.
+                  No text was saved for this file. Analyze the original link again to get it.
                 </EmptyDescription>
               </ReportEmptyHeader>
             </Empty>
@@ -204,7 +209,8 @@ export function MediaView(props: MediaViewProps) {
       <div className="space-y-6">
         <ReportHeader sticky={!props.demo} showBack={Boolean(props.reportId)} title={url} />
         <ErrorAlert title="Couldn’t read the metadata">
-          The saved data is invalid. Go back and paste the original URL again.
+          The report saved in this browser is damaged. This isn’t a problem with your link. Go back and enter the link
+          again.
         </ErrorAlert>
       </div>
     )
@@ -253,7 +259,7 @@ export function MediaView(props: MediaViewProps) {
         props.timings && <AnalysisProgressPanel timings={props.timings} warnings={warnings} />
       )}
       <AnalysisWarningBanner warnings={warnings} />
-      {props.verificationError && <ErrorAlert title="Verification failed">{props.verificationError}</ErrorAlert>}
+      {props.verificationError && <ErrorAlert title="Security check failed">{props.verificationError}</ErrorAlert>}
       {props.demo ? (
         <div className="relative">
           <div className={raw ? "invisible" : undefined} inert={Boolean(raw)} aria-hidden={Boolean(raw)}>

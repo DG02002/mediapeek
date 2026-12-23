@@ -26,7 +26,7 @@ function AppComparePage() {
           <EmptyTitle>{itemIds.length ? "Nothing found" : "Choose a file to compare"}</EmptyTitle>
           <EmptyDescription>
             {itemIds.length
-              ? "This item isn’t in your history. Paste the original URL again, then choose Compare from its menu in Recent."
+              ? "This report isn’t in this browser’s history. Analyze the original link again, then choose Compare from its menu in Recent."
               : "In Recent, open the menu next to a file and choose Compare."}
           </EmptyDescription>
         </ReportEmptyHeader>

@@ -1,4 +1,5 @@
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
+import { MEDIAPEEK_PROBLEM_MESSAGE } from "@mediapeek/shared/constants"
 import { useCallback, useMemo, useState } from "react"
 
 import { toast } from "~/components/notifications"
@@ -53,12 +54,9 @@ export function useMediaActions({
           content = await track(`Loading ${label}`, session.output(format, requestTurnstileToken))
           if (toastId !== undefined) toast.dismiss(toastId)
         } catch (error) {
-          clientLog.error({
-            event: "media_format_generation_failed",
-            format,
-            error: error instanceof Error ? error.message : String(error),
-          })
-          toast.error(`Unable to Generate ${label}`, { id: toastId, description: "Try again in a moment." })
+          const message = error instanceof Error ? error.message : MEDIAPEEK_PROBLEM_MESSAGE
+          clientLog.error({ event: "media_format_generation_failed", format, error: message })
+          toast.error(`Couldn’t load ${label}`, { id: toastId, description: message })
           return null
         }
       }
@@ -86,7 +84,7 @@ export function useMediaActions({
       void safeClipboardWrite(contentPromise, triggerSuccess, (err) => {
         clientLog.error({ event: "media_copy_failed", format, error: err instanceof Error ? err.message : String(err) })
         if (err !== noContentError) {
-          toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
+          toast.error("Couldn’t copy", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
         }
       })
     },
@@ -111,11 +109,11 @@ export function useMediaActions({
           format,
           error: error instanceof Error ? error.name : "Unknown error",
         })
-        toast.error("Unable to Upload", {
+        toast.error("Couldn’t create the share link", {
           description:
             error instanceof Error && error.name === "PrivateBinRejection"
-              ? error.message
-              : "Could not upload to PrivateBin. Try again in a moment.",
+              ? `PrivateBin, the service that stores shared reports, refused the upload: ${error.message}`
+              : "PrivateBin, the service that stores shared reports, didn’t accept the upload. Your report is still saved here. Wait a few minutes, then try again.",
         })
         return null
       }

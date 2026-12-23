@@ -6,7 +6,14 @@ import type { ArchiveEntryInspection } from "@mediapeek/shared/archive"
 import { getMediaInfoMetadataFilename } from "@mediapeek/shared/filename"
 import type { FilenameSource } from "@mediapeek/shared/filename"
 
-import { CpuBudgetExceededError, isAnalyzerFailure, ReadBudgetExceededError } from "../fetch/error-utils"
+import {
+  CpuBudgetExceededError,
+  isAnalyzerFailure,
+  NOT_MEDIA,
+  OUT_OF_TIME,
+  ReadBudgetExceededError,
+  ValidationFailureError,
+} from "../fetch/error-utils"
 import { isArchiveExtension } from "../fetch/server-utils"
 import { createMediaInfo } from "./index"
 import type { MediaInfoInstance } from "./index"
@@ -128,9 +135,12 @@ const processObjectResult = (options: {
 }
 
 const assertReadable = (result: JsonMediaInfo, stopped: Error | undefined) => {
-  if (!stopped) return
-  const sections = typeof result === "string" ? result.trim().split(/\r?\n\r?\n/) : (result.media?.track ?? [])
-  if (sections.length < 2) throw stopped
+  const text = typeof result === "string"
+  const sections = text ? result.trim().split(/\r?\n\r?\n/) : (result.media?.track ?? [])
+  if (sections.length >= 2) return
+  if (stopped) throw stopped
+  const recognized = text ? /^Format\s*:/m.test(result) : result.media?.track?.some((track) => "Format" in track)
+  if (!recognized) throw new ValidationFailureError(NOT_MEDIA)
 }
 
 const isMatroska = (opening: Uint8Array) => [0x1a, 0x45, 0xdf, 0xa3].every((byte, index) => opening[index] === byte)
@@ -212,7 +222,7 @@ export async function analyzeMediaBuffer({
     } catch (error) {
       signal.throwIfAborted()
       if (walkDeadline?.aborted) {
-        stopped = new CpuBudgetExceededError("Media analysis timed out.", error)
+        stopped = new CpuBudgetExceededError(OUT_OF_TIME, error)
       } else if (error instanceof ReadBudgetExceededError) {
         stopped = error
       } else {
@@ -295,7 +305,7 @@ export async function analyzeMediaBuffer({
     }
   } catch (error) {
     if (timeout.aborted && signal.reason === timeout.reason) {
-      throw new CpuBudgetExceededError("Media analysis timed out.", error)
+      throw new CpuBudgetExceededError(OUT_OF_TIME, error)
     }
     signal.throwIfAborted()
     throw error

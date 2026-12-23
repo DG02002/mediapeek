@@ -110,6 +110,12 @@ it.each([
   await expect(session.output("text")).rejects.toThrow("Unreadable")
   expect(fetchMock).toHaveBeenCalledTimes(requests)
 })
+it("explains a lost connection instead of showing the browser's own error", async () => {
+  vi.spyOn(globalThis, "fetch").mockReset().mockRejectedValue(new TypeError("Failed to fetch"))
+  const session = createBrowserAnalysisSession({ delay: async () => {} })
+  await expect(session.analyze(url)).rejects.toThrow("Check your internet connection")
+  expect(session.getSnapshot()).toMatchObject({ phase: "failed", message: expect.stringContaining("Your browser") })
+})
 it.each(["dispose", "cancel", "deadline"])("aborts pending requests on %s", async (action) => {
   const started = Promise.withResolvers<void>()
   vi.spyOn(globalThis, "fetch").mockImplementation(

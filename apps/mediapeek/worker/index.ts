@@ -1,11 +1,15 @@
 import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
 import { isStreamEvent } from "@mediapeek/shared/analyze-progress"
 import type { AnalyzeStreamEvent } from "@mediapeek/shared/analyze-progress"
-import { ANALYZE_URL_MAX_LENGTH, ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "@mediapeek/shared/constants"
+import {
+  ANALYZE_URL_MAX_LENGTH,
+  ANALYZE_PROGRESS_STREAM_CONTENT_TYPE,
+  MEDIAPEEK_PROBLEM_MESSAGE,
+} from "@mediapeek/shared/constants"
 import type { AnalyzerBinding } from "@mediapeek/shared/contracts/rpc"
 import { readLines, readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 
-import { developmentLimiter } from "./rate-limit"
+import { clientKey, developmentLimiter } from "./rate-limit"
 import type { RateLimiter } from "./rate-limit"
 import { verify } from "./turnstile"
 import type { Gate } from "./turnstile"
@@ -91,10 +95,16 @@ export default {
       }
       if (path !== "/resource/analyze") return fail(404, "VALIDATION_FAILED", "Unknown route.")
       if (request.method !== "POST") return fail(405, "VALIDATION_FAILED", "Use POST.")
-      if (!limiter) return fail(503, "INTERNAL_ERROR", "Analysis unavailable.")
-      const limit = await limiter.limit({ key: request.headers.get("cf-connecting-ip") ?? "unknown" })
+      if (!limiter) {
+        return fail(
+          503,
+          "INTERNAL_ERROR",
+          "MediaPeek isn’t available right now. This isn’t a problem with your link. Try again later."
+        )
+      }
+      const limit = await limiter.limit({ key: clientKey(request.headers.get("cf-connecting-ip")) })
       if (!limit.success) {
-        return fail(429, "RATE_LIMITED", "Too many requests. Try again in a minute.")
+        return fail(429, "RATE_LIMITED", "You’ve sent too many requests to MediaPeek. Wait one minute, then try again.")
       }
       if (!request.body) return fail(400, "VALIDATION_FAILED", "Missing request body.")
       const reader = request.body.getReader()
@@ -102,26 +112,38 @@ export default {
         () => reader.releaseLock()
       )
       if (!bytes) {
-        return fail(413, "VALIDATION_FAILED", "Request exceeds 8 KiB.")
+        return fail(413, "VALIDATION_FAILED", "This link is too long for MediaPeek. Use a shorter link.")
       }
       let input
       try {
         input = parseRequest(bytes)
       } catch {
-        return fail(400, "VALIDATION_FAILED", "Invalid URL or output selection.")
+        return fail(
+          400,
+          "VALIDATION_FAILED",
+          "This link isn’t valid. Enter a full link that starts with http:// or https://."
+        )
       }
       if (!input) {
-        return fail(400, "VALIDATION_FAILED", "Enter a public HTTP or HTTPS URL.")
+        return fail(
+          400,
+          "VALIDATION_FAILED",
+          "MediaPeek can’t use this link. Enter a public link that starts with http:// or https:// and has no username or password in it."
+        )
       }
       link = input.url
       if (env.TURNSTILE_ENABLED === "true") {
         if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) {
-          return fail(503, "INTERNAL_ERROR", "Verification unavailable.")
+          return fail(
+            503,
+            "INTERNAL_ERROR",
+            "MediaPeek’s security check isn’t working right now. This isn’t a problem with your link. Try again later."
+          )
         }
         const token = request.headers.get("cf-turnstile-response")
-        if (!token) return fail(403, "AUTH_REQUIRED", "Verify to continue.")
+        if (!token) return fail(403, "AUTH_REQUIRED", "Complete the security check to analyze this link.")
         if (!(await verify(request, env.TURNSTILE_SECRET_KEY, token))) {
-          return fail(403, "AUTH_INVALID", "Verification failed.")
+          return fail(403, "AUTH_INVALID", "The security check didn’t pass. Try again.")
         }
       }
       signal.throwIfAborted()
@@ -199,7 +221,7 @@ export default {
       }
       const [event] = results
       if (results.length !== 1) {
-        return fail(502, "UPSTREAM_FETCH_FAILED", "Incomplete analysis response.")
+        return fail(502, "UPSTREAM_FETCH_FAILED", MEDIAPEEK_PROBLEM_MESSAGE)
       }
       if (event.type === "error") {
         const { code, message, retryable } = event.error
@@ -218,11 +240,15 @@ export default {
       }
       return json({ success: true, requestId, results: event.results, warnings: event.warnings })
     } catch {
-      if (request.signal.aborted) return fail(499, "CLIENT_ABORTED", "Analysis cancelled.")
+      if (request.signal.aborted) return fail(499, "CLIENT_ABORTED", "The analysis was cancelled.")
       if (signal.aborted) {
-        return fail(504, "UPSTREAM_FETCH_FAILED", "Analysis timed out.")
+        return fail(
+          504,
+          "UPSTREAM_FETCH_FAILED",
+          "MediaPeek ran out of time before it could finish. The file’s server may be slow. Try again later."
+        )
       }
-      return fail(500, "INTERNAL_ERROR", "Unable to complete analysis.")
+      return fail(500, "INTERNAL_ERROR", MEDIAPEEK_PROBLEM_MESSAGE)
     }
   },
 }

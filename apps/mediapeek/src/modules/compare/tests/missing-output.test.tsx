@@ -104,7 +104,7 @@ it("shows why a format could not load and retries only when asked", async () => 
   await act(async () => {
     await expect(createStoredSession(target).output("text")).rejects.toThrow("Access denied.")
   })
-  expect(screen.getByRole("alert")).toHaveTextContent("Could not load text for target")
+  expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load text for target")
   expect(screen.getByRole("alert")).toHaveTextContent("Access denied.")
   const calls = fetchMock.mock.calls.length
   fetchMock.mockImplementation(async () => success("after"))

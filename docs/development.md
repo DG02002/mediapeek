@@ -38,4 +38,4 @@ A commit hook formats and lints the files you staged. CI runs the last three com
 
 ## Turnstile
 
-Turnstile is off by default. To try it, copy [.dev.vars.example](../apps/mediapeek/.dev.vars.example) to `apps/mediapeek/.dev.vars`, set `TURNSTILE_ENABLED` to `true` and add matching keys. The file is ignored by Git.
+Turnstile is off by default. To try it, copy [.dev.vars.example](../apps/mediapeek/.dev.vars.example) to `apps/mediapeek/.dev.vars`, set `TURNSTILE_ENABLED` to `true` and add matching keys. Use a real widget that allows `localhost`: Cloudflare's published test keys always report `example.com`, and the Worker rejects a hostname that isn't its own. The file is ignored by Git.

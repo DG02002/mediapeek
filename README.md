@@ -27,7 +27,7 @@ Inspect video, audio and subtitle tracks from a public URL without downloading t
 Paste one of these links into MediaPeek:
 
 ```text
-https://media.w3.org/2010/05/sintel/trailer.mp4
+https://download.blender.org/durian/trailer/sintel_trailer-720p.mp4
 ```
 
 ```text

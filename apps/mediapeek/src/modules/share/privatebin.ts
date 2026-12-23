@@ -83,7 +83,7 @@ const parsePrivateBinResponse = async (response: Response, signal: AbortSignal) 
   }
   if (json.status !== 0) {
     const reason = "message" in json && typeof json.message === "string" ? json.message.trim().slice(0, 200) : ""
-    const rejection = new Error(reason || "PrivateBin rejected the upload (" + String(json.status) + ").")
+    const rejection = new Error(reason || "Error " + String(json.status) + ".")
     rejection.name = "PrivateBinRejection"
     throw rejection
   }

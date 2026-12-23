@@ -10,6 +10,8 @@ import type { Timings } from "~/modules/analysis/analysis-timing"
 const DATABASE_NAME = import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" ? "mediapeek-dev-seed" : "mediapeek"
 const DATABASE_VERSION = 1
 const REPORT_STORE_NAME = "reports"
+const STORAGE_BLOCKED =
+  "Your browser couldn’t open the saved reports. Reload the page. If that doesn’t help, check that your browser allows MediaPeek to store data."
 type ReportStatus = "queued" | "analyzing" | "done" | "error" | "interrupted"
 export interface SharedLink {
   url: string
@@ -55,7 +57,11 @@ function openDatabase() {
     let blocked = false
     request.onblocked = () => {
       blocked = true
-      reject(new Error("Close other MediaPeek tabs and reopen your history."))
+      reject(
+        new Error(
+          "MediaPeek is open in another tab that uses an older version. Close the other MediaPeek tabs, then reload this page."
+        )
+      )
     }
     request.onupgradeneeded = () => {
       const db = request.result
@@ -88,7 +94,7 @@ async function transact<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore
     const tx = db.transaction(REPORT_STORE_NAME, mode)
     const request = run(tx.objectStore(REPORT_STORE_NAME))
     tx.oncomplete = () => resolve(request.result)
-    tx.onabort = () => reject(tx.error ?? new Error("Report storage transaction aborted."))
+    tx.onabort = () => reject(tx.error ?? new Error(STORAGE_BLOCKED))
   })
 }
 function validReport(value: unknown): value is NewStoredReport & { id: string } {
@@ -127,7 +133,7 @@ function normalize(report: NewStoredReport & { id: string }): StoredReport {
 }
 const SERVER_SNAPSHOT: StoredReportsSnapshot = { reports: [], isLoading: true, error: null }
 const toStorageErrorMessage = (cause: unknown) =>
-  cause instanceof Error ? cause.message : "Couldn’t read your history."
+  cause instanceof Error && !(cause instanceof DOMException) ? cause.message : STORAGE_BLOCKED
 let snapshot = SERVER_SNAPSHOT
 let latestListRequest = 0
 const listeners = new Set<() => void>()

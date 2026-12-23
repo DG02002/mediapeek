@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 
+import { ReadBudgetExceededError } from "../error-utils"
 import { updateRangeCache } from "../remote-byte-source"
 import type { RangeCache } from "../remote-byte-source"
 
@@ -16,7 +17,7 @@ it("exhausts touches, replacements and insertions under cache and download limit
       for (const length of [0, 1, 2]) {
         const incoming = length ? new Uint8Array(length) : undefined
         if (length > state.remaining) {
-          expect(() => updateRangeCache(state, id, incoming, 3)).toThrow(/budget/)
+          expect(() => updateRangeCache(state, id, incoming, 3)).toThrow(ReadBudgetExceededError)
           continue
         }
         const next = updateRangeCache(state, id, incoming, 3)

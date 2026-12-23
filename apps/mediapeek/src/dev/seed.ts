@@ -209,7 +209,9 @@ export function createItemSession(initialAnalysis: AnalysisResult) {
       if (firstRead) {
         await Promise.resolve()
         firstRead = false
-        throw Error("The source stopped responding. Try again.")
+        throw Error(
+          "The file’s server took too long to answer. It may be offline or very slow. Try again later, or use a different link."
+        )
       }
       return streaming.text
     },
@@ -302,7 +304,8 @@ const items: Array<AnalysisItem> = [
     status: "error",
     timings: { connect: 182, read: 324 },
     failedStep: "read",
-    message: "502 · The media server disconnected while reading the file. Try again.",
+    message:
+      "The file’s server stopped sending the file before MediaPeek could read it. Try again, or use a different link.",
   },
   {
     id: sampleIds.limited,
@@ -310,7 +313,7 @@ const items: Array<AnalysisItem> = [
     status: "error",
     timings: { connect: 112 },
     failedStep: "connect",
-    message: "429 RATE_LIMITED · Too many requests. Retry to verify access.",
+    message: "You’ve sent too many requests to MediaPeek. Wait one minute, then try again.",
   },
   done(sampleIds.corrupt, source("Feature.Incomplete.mkv"), { ...wide, json: wide.json.slice(0, 96) }),
 ]

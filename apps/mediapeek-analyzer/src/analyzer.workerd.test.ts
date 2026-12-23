@@ -19,7 +19,7 @@ const blockedHosts = [
 describe("validateUrl in workerd", () => {
   it.each(blockedHosts)("rejects $host after workerd canonicalizes it to $canonicalHost", ({ host, canonicalHost }) => {
     expect(new URL(`http://${host}/`).hostname).toBe(canonicalHost)
-    expect(() => validateUrl(`http://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
+    expect(() => validateUrl(`http://${host}/media.mp4`)).toThrow(/private or local/)
   })
 
   it("accepts a public octal IPv4 address after canonicalization", () => {
@@ -397,6 +397,37 @@ it("explains the Google Drive limit without asking the browser to retry", async 
     ).text()
     expect(body).toContain("Try again in 24 hours")
     expect(body).toContain('"retryable":false')
+  } finally {
+    mock.mockRestore()
+  }
+})
+
+it.each([
+  ["a missing file", async () => new Response(null, { status: 404 }), "There is no file at this link", false],
+  ["a private file", async () => new Response(null, { status: 401 }), "This file is private", false],
+  ["a refused request", async () => new Response(null, { status: 403 }), "refused to share this file", false],
+  ["a busy server", async () => new Response(null, { status: 429 }), "server is getting too many requests", false],
+  ["a broken server", async () => new Response(null, { status: 503 }), "The file’s server has a problem", true],
+  ["a dead website", async () => new Response(null, { status: 530 }), "couldn’t connect to the website", false],
+  ["a bad certificate", async () => new Response(null, { status: 526 }), "security certificate", false],
+  ["a file that isn’t media", async () => new Response('{"error":"expired"}'), "This link works, but", false],
+  [
+    "a dropped connection",
+    async () => new Response(new ReadableStream({ pull: (stream) => stream.error(new TypeError("Network lost")) })),
+    "stopped sending the file",
+    true,
+  ],
+])("explains %s in words a visitor understands", async (_, answer, message, retryable) => {
+  const mock = vi.spyOn(globalThis, "fetch").mockImplementation(answer)
+  try {
+    const service = new AnalyzerService(createExecutionContext(), {})
+    const url = "https://example.com/video.mp4"
+    const stream = service.analyzeStream({ requestId: "error", timeoutMs: 25_000, url, formats: ["json"] })
+    const lines = (await new Response(stream).text()).trim().split("\n")
+    expect(JSON.parse(lines.at(-1) ?? "")).toMatchObject({
+      type: "error",
+      error: { message: expect.stringContaining(message), retryable },
+    })
   } finally {
     mock.mockRestore()
   }

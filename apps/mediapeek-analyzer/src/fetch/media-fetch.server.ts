@@ -5,7 +5,17 @@ import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 import { parseContentDispositionFilename } from "@mediapeek/shared/filename"
 import type { FilenameSource } from "@mediapeek/shared/filename"
 
-import { AnalyzerReadTimeoutError, RateLimitedError, UpstreamFetchError, ValidationFailureError } from "./error-utils"
+import {
+  AnalyzerReadTimeoutError,
+  RateLimitedError,
+  SOURCE_EMPTY,
+  SOURCE_STOPPED,
+  SOURCE_TOO_SLOW,
+  SOURCE_WRONG_BYTES,
+  SourceUnavailableError,
+  UpstreamFetchError,
+  ValidationFailureError,
+} from "./error-utils"
 import {
   assertByteFetchStatus,
   createExternalReadSignal,
@@ -147,7 +157,7 @@ async function initialSegment(
       await progress?.(
         "no_range_fallback_started",
         "Retrying Without Range",
-        "The ranged reads timed out. Retrying without a Range header."
+        "The file’s server is slow to answer. Trying another way."
       )
     } else {
       await progress?.(
@@ -163,12 +173,12 @@ async function initialSegment(
     const reader = body?.getReader()
     try {
       if (response.status === 416 && !fallback && !/\/[1-9]\d*$/.test(response.headers.get("content-range") ?? "")) {
-        throw new ValidationFailureError("The media source is empty.")
+        throw new ValidationFailureError(SOURCE_EMPTY)
       }
       assertByteFetchStatus(response)
-      if (fileLength(response) === 0) throw new ValidationFailureError("The media source is empty.")
+      if (fileLength(response) === 0) throw new ValidationFailureError(SOURCE_EMPTY)
       if (!reader) {
-        throw new UpstreamFetchError("Failed to retrieve response body stream.")
+        throw new UpstreamFetchError(SOURCE_STOPPED)
       }
       if (response.headers.get("content-type")?.toLowerCase().includes("text/html")) {
         throw drive ? new RateLimitedError(htmlMessage) : new ValidationFailureError(htmlMessage)
@@ -177,12 +187,12 @@ async function initialSegment(
       const contentRange = response.headers.get("content-range")
       const opening = seek && contentRange ? /^bytes 0-(\d+)\/(\d+|\*)$/i.exec(contentRange) : null
       if (seek && contentRange && (!opening || Number(opening[1]) > end || Number(opening[1]) >= Number(opening[2]))) {
-        throw new UpstreamFetchError("Unexpected range for the opening bytes.")
+        throw new UpstreamFetchError(SOURCE_WRONG_BYTES)
       }
       await progress?.(
         "waiting_for_first_byte",
         "Waiting for First Byte",
-        "Waiting for the source to send media bytes.",
+        "Waiting for the file’s server to answer.",
         disposition(response)
       )
       const firstChunk = await readFirstChunkWithTimeout(reader, fallback ? 25_000 : 15_000, deadline)
@@ -193,7 +203,7 @@ async function initialSegment(
         await progress?.(
           "source_range_unsupported",
           "Source Ignored Range Requests",
-          "Analysis will continue without remote seek reads."
+          "The file’s server doesn’t support partial downloads. Reading only the start of the file."
         )
       }
       await progress?.("initial_segment_reading", "Reading Initial Segment", "Reading the opening bytes of the file.")
@@ -204,9 +214,9 @@ async function initialSegment(
         signal: deadline,
         maxBytes: seek ? limit : NO_RANGE_FALLBACK_MAX_BYTES,
       })
-      if (!bytes?.length) throw new ValidationFailureError("The media source is empty.")
+      if (!bytes?.length) throw new ValidationFailureError(SOURCE_EMPTY)
       if (opening && bytes.length !== Number(opening[1]) + 1) {
-        throw new UpstreamFetchError("The opening bytes did not match the requested range.")
+        throw new UpstreamFetchError(SOURCE_WRONG_BYTES)
       }
       return { response, seek, raw: bytes }
     } catch (error) {
@@ -218,7 +228,7 @@ async function initialSegment(
         throw getExternalReadError(error, deadline)
       }
       if (fallback) {
-        throw new UpstreamFetchError("Fetch stream timed out after two ranged reads and a fallback.", error)
+        throw new SourceUnavailableError(SOURCE_TOO_SLOW, error)
       }
     } finally {
       reader?.releaseLock()

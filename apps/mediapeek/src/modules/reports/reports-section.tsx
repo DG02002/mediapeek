@@ -72,8 +72,8 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
       await reportStorageStore.delete(report.id)
       setDeleteTarget(null)
       setMessage(`Deleted ${report.filename}.`)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn’t delete this item.")
+    } catch {
+      toast.error("Couldn’t delete this item. Reload the page, then try again.")
     } finally {
       setIsDeleting(false)
     }

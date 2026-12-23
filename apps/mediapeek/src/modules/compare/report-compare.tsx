@@ -348,7 +348,7 @@ export function ComparisonView({
                 )}
                 {id === resolvedFormat && missingReport && loadError !== undefined && (
                   <div className="space-y-4">
-                    <ErrorAlert title={`Could not load ${formatLabel} for ${missingReport.filename}`}>
+                    <ErrorAlert title={`Couldn’t load ${formatLabel} for ${missingReport.filename}`}>
                       {loadError}
                     </ErrorAlert>
                     <Button type="button" onClick={onRetry}>

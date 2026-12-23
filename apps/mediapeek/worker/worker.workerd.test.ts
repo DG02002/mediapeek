@@ -62,6 +62,11 @@ it("keeps a rejected client from consuming another client's allowance", async ()
   expect(await request("192.0.2.3")).toBe(200)
   expect(await request("192.0.2.3")).toBe(429)
   expect(await request("192.0.2.4")).toBe(200)
+  expect(await request("2001:db8:1:2::1")).toBe(200)
+  expect(await request("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe(429)
+  expect(await request("2001:db8:1:3::1")).toBe(200)
+  expect(await request("2001:db8::1")).toBe(200)
+  expect(await request("2001:db8:0:0:5::1")).toBe(429)
 })
 
 const request = () =>
@@ -86,6 +91,7 @@ it("fails closed and keeps arbitrary upstream errors out of responses", async ()
           ANALYZE_RATE_LIMITER: { limit: async () => ({ success: false }) },
         })
         expect(denied.status).toBe(429)
+        expect(await denied.json()).toMatchObject({ error: { code: "RATE_LIMITED", retryable: false } })
         const failed = await worker.fetch(request(), {
           ANALYZER,
           ANALYZE_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -128,8 +134,8 @@ it("bounds development buckets on insertion and enforces each window", async () 
     fc.asyncProperty(fc.uniqueArray(fc.ipV4(), { minLength: 5, maxLength: 20 }), async (keys) => {
       const limiter = developmentLimiter(4)
       for (const key of keys) {
-        for (let count = 1; count <= 31; count++) {
-          expect((await limiter.limit({ key })).success).toBe(count <= 30)
+        for (let count = 1; count <= 11; count++) {
+          expect((await limiter.limit({ key })).success).toBe(count <= 10)
         }
         expect(limiter.size).toBeLessThanOrEqual(4)
       }

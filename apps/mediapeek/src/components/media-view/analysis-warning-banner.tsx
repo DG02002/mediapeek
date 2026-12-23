@@ -19,8 +19,8 @@ export function AnalysisWarningBanner({ warnings }: { warnings?: ReadonlyArray<A
   let summary = ""
   if (limited) {
     summary = archive
-      ? "MediaPeek read only the start of the archive (up to 4 MiB). Details stored later in the media file may be missing."
-      : "MediaPeek read only the start of the file (up to 4 MiB). Details stored later in the file may be missing."
+      ? "The file’s server doesn’t support partial downloads, so MediaPeek read only the start of the archive (up to 4 MiB). Details stored later in the media file may be missing."
+      : "The file’s server doesn’t support partial downloads, so MediaPeek read only the start of the file (up to 4 MiB). Details stored later in the file may be missing."
   } else if (archive) {
     summary =
       "MediaPeek could only read the beginning of the media file inside the archive. Details stored near the end may be missing."

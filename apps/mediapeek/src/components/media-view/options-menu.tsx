@@ -67,7 +67,7 @@ const copyLinkToClipboard = async (url: string, shared = false) => {
     await navigator.clipboard.writeText(url)
     if (shared) toast.success("Link copied")
   } catch {
-    toast.error("Copy Failed", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
+    toast.error("Couldn’t copy", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
   }
 }
 
@@ -120,7 +120,7 @@ export function OptionsMenu({
     if (view) return setPreview(view.report)
     const parsed = parseMediaReport({ json: data.json ?? "", sourceUrl: url })
     if (parsed.ok) setPreview(parsed.report)
-    else toast.error("Couldn’t read the metadata.")
+    else toast.error("Couldn’t read the metadata. Analyze the link again.")
   }
   const actions = (
     <>

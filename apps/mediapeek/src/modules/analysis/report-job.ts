@@ -1,3 +1,4 @@
+import { MEDIAPEEK_PROBLEM_MESSAGE } from "@mediapeek/shared/constants"
 import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 
 import { toast } from "~/components/notifications"
@@ -33,7 +34,8 @@ function claim(job: ReportJob, current: StoredReport | undefined, locked: boolea
           ...current,
           status: "interrupted",
           updatedAt: now,
-          failure: "The previous attempt stopped before it finished. Resume to analyze the URL again.",
+          failure:
+            "The analysis stopped before it finished, usually because the page was closed. This isn’t a problem with your link. Select Resume analysis to start again.",
         }
       }
     } else if (mode === "refresh") {
@@ -70,7 +72,7 @@ export async function runReportJob(job: ReportJob) {
       const analysis = await job.analyze()
       if (signal.aborted) return
       const parsed = parseMediaReport({ json: analysis.outputs.json ?? "", sourceUrl: url })
-      if (previous && !parsed.ok) throw new Error("Invalid metadata")
+      if (previous && !parsed.ok) throw new Error(MEDIAPEEK_PROBLEM_MESSAGE)
       result = {
         ...started,
         status: "done",
@@ -82,14 +84,16 @@ export async function runReportJob(job: ReportJob) {
     } catch (error) {
       if (signal.aborted) return
       if (previous) {
-        toast.error("Couldn’t refresh. Your saved metadata is unchanged.")
+        toast.error("Couldn’t refresh. Your saved report hasn’t changed.", {
+          description: error instanceof Error ? error.message : MEDIAPEEK_PROBLEM_MESSAGE,
+        })
         return
       }
       result = {
         ...started,
         ...job.failureTiming?.(),
         status: "error",
-        failure: error instanceof Error ? error.message : "Analysis failed.",
+        failure: error instanceof Error ? error.message : MEDIAPEEK_PROBLEM_MESSAGE,
       }
     }
     const saved = await changeReport(id, (current) => {

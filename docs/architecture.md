@@ -36,7 +36,7 @@ sequenceDiagram
 
 ```sh
 curl https://mediapeek.dg02002.workers.dev/resource/analyze \
-  --json '{"url":"https://media.w3.org/2010/05/sintel/trailer.mp4","format":["json","text"]}'
+  --json '{"url":"https://download.blender.org/durian/trailer/sintel_trailer-720p.mp4","format":["json","text"]}'
 ```
 
 </details>

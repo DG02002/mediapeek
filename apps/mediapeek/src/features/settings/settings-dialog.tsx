@@ -89,7 +89,7 @@ export function SettingsDialog() {
       setConfirm(false)
       toast.success("History cleared.")
     } catch {
-      toast.error("Could not clear history. Try again.")
+      toast.error("Couldn’t clear your history. Reload the page, then try again.")
     } finally {
       setBusy(false)
     }

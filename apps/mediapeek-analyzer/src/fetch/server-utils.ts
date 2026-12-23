@@ -22,17 +22,21 @@ const EMULATION_HEADERS_INIT = {
 export const validateUrl = (url: string) => {
   const parsedUrl = new URL(url)
   if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-    throw new ValidationFailureError("Invalid URL: Only HTTP and HTTPS sources are supported.")
+    throw new ValidationFailureError(
+      "This link can’t be used. MediaPeek reads only links that start with http:// or https://."
+    )
   }
   if (parsedUrl.username || parsedUrl.password) {
-    throw new ValidationFailureError("Invalid URL: Embedded credentials are not allowed.")
+    throw new ValidationFailureError("This link has a username or password in it. Use a public link without them.")
   }
   const host = parsedUrl.hostname
     .toLowerCase()
     .replaceAll(/^\[|\]$/g, "")
     .replace(/\.+$/, "")
   if (host.endsWith(".localhost") || BLOCKED_HOSTS.has(host) || isBlockedIpLiteral(host)) {
-    throw new ValidationFailureError("Invalid URL: Access to local, private, or reserved resources is denied.")
+    throw new ValidationFailureError(
+      "This link points to a private or local address, so MediaPeek can’t reach it. Use a link that works on the public internet."
+    )
   }
 }
 

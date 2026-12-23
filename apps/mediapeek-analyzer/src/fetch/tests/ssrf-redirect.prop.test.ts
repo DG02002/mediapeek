@@ -1,6 +1,7 @@
 import fc from "fast-check"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { ValidationFailureError } from "../error-utils"
 import { safeMediaFetch } from "../safe-media-fetch.server"
 import { validateUrl } from "../server-utils"
 import { resolveSource } from "../source-resolver"
@@ -25,7 +26,7 @@ describe("outbound media URL policy", () => {
     "http://[ff00::1]",
     "http://[2001:db8::1]",
     "http://[::ffff:127.0.0.1]",
-  ])("rejects %s", (url) => expect(() => validateUrl(url)).toThrow(/Invalid URL/))
+  ])("rejects %s", (url) => expect(() => validateUrl(url)).toThrow(ValidationFailureError))
 
   it.each(["https://example.com/media.mp4", "http://8.8.8.8/file"])("accepts %s", (url) => {
     expect(() => validateUrl(url)).not.toThrow()
@@ -64,17 +65,17 @@ describe("safeMediaFetch redirects", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(null, { status: 302, headers: { location: "http://127.0.0.1/admin" } })
     )
-    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/private, or reserved/)
+    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/private or local/)
     vi.restoreAllMocks()
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 302 }))
-    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/Missing Location/)
+    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/redirects to an address/)
   })
 
   it("limits redirect chains", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(null, { status: 302, headers: { location: "/again" } })
     )
-    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/Too many/)
+    await expect(safeMediaFetch("https://example.com/start")).rejects.toThrow(/keeps redirecting/)
   })
 })
 
@@ -86,7 +87,7 @@ it("rejects reserved IPv6 and localhost subdomains before issuing a request", as
         fc.constantFrom("test.localhost.", "[64:ff9b::a00:1]", "[::ffff:0:a00:1]", "[fec0::1]", "[100::1]"),
         fc.nat(),
         async (host, id) => {
-          await expect(safeMediaFetch("https://" + host + "/" + String(id))).rejects.toThrow(/reserved/)
+          await expect(safeMediaFetch("https://" + host + "/" + String(id))).rejects.toThrow(/private or local/)
         }
       ),
       { seed: 123 }
@@ -132,7 +133,7 @@ const blockedIpv4Hosts = [
 
 describe("validateUrl", () => {
   it.each(blockedIpv4Hosts)("rejects blocked IPv4 encoding %s", (host) => {
-    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
+    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/private or local/)
   })
 
   it.each(["8.8.8.8", "0x8.0x8.0x8.0x8", "010.010.010.010", "134744072", "0x08080808", "01002004010"])(
@@ -143,7 +144,7 @@ describe("validateUrl", () => {
   )
 
   it.each(["[::ffff:127.0.0.1]", "[fc00::1]", "[fe80::1]"])("rejects blocked IPv6 address %s", (host) => {
-    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
+    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/private or local/)
   })
 
   it("rejects IPv6 zone identifiers and malformed colon hosts", () => {
@@ -152,7 +153,7 @@ describe("validateUrl", () => {
   })
 
   it.each(["localhost", "localhost.localdomain", "ip6-localhost"])("rejects local hostname %s", (host) => {
-    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/local, private, or reserved/)
+    expect(() => validateUrl(`https://${host}/media.mp4`)).toThrow(/private or local/)
   })
 
   it.each(["example.com", "media.example.org"])("accepts normal hostname %s", (host) => {
@@ -231,7 +232,7 @@ it("bounds redirect chains and cancels each intermediate response", async () => 
       try {
         const response = safeMediaFetch("https://example.com/start", { method: "HEAD" })
         if (statuses.length > 5) {
-          await expect(response).rejects.toThrow(/Too many/)
+          await expect(response).rejects.toThrow(/keeps redirecting/)
         } else {
           expect((await response).status).toBe(200)
         }

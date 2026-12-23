@@ -66,7 +66,11 @@ const AnalysisResultPage = ({
       />
       <TurnstileTokenDialog
         verification={turnstile}
-        onError={() => setTurnstileError("Security check failed. Refresh the page and try again.")}
+        onError={() =>
+          setTurnstileError(
+            "The security check didn’t finish. This isn’t a problem with your link. Reload the page, then try again."
+          )
+        }
       />
     </section>
   )
@@ -126,7 +130,7 @@ const AnalysisFailurePage = ({
           failed={report?.failedStep ?? item.failedStep}
         />
       )}
-      <ErrorAlert title={interrupted ? "Analysis interrupted" : "Analysis failed"}>
+      <ErrorAlert title={interrupted ? "Analysis interrupted" : "Couldn’t analyze this link"}>
         {retryError ?? item.message}
       </ErrorAlert>
       <div className="flex flex-wrap gap-3">
@@ -142,7 +146,7 @@ const AnalysisFailurePage = ({
                 analysisStore.remove(item.id)
                 void navigate({ to: "/app" })
               },
-              () => toast.error("Could not delete this analysis.")
+              () => toast.error("Couldn’t delete this analysis. Reload the page, then try again.")
             )
           }}
         >
@@ -177,7 +181,7 @@ const MissingReportPage = () => (
     <ReportEmptyHeader>
       <EmptyTitle>Nothing found</EmptyTitle>
       <EmptyDescription>
-        We couldn’t find this item in your history. Paste the original URL again to see its metadata.
+        This report isn’t in this browser’s history. Enter the original link to analyze it again.
       </EmptyDescription>
     </ReportEmptyHeader>
     <EmptyContent>
@@ -243,7 +247,8 @@ const AppItemRouteContent = ({
           id: storedReport.id,
           url: storedReport.sourceUrl,
           status: "error",
-          message: storedReport.failure ?? "Select Resume analysis to check the media URL again.",
+          message:
+            storedReport.failure ?? "The analysis stopped before it finished. Select Resume analysis to start again.",
         }}
       />
     )

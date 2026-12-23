@@ -1,7 +1,19 @@
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
 import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 
-import { ReadBudgetExceededError, UpstreamFetchError, ValidationFailureError } from "./error-utils"
+import {
+  isAnalyzerFailure,
+  RateLimitedError,
+  READ_LIMIT,
+  ReadBudgetExceededError,
+  SOURCE_STOPPED,
+  SOURCE_TOO_SLOW,
+  SOURCE_UNREACHABLE,
+  SOURCE_WRONG_BYTES,
+  SourceUnavailableError,
+  UpstreamFetchError,
+  ValidationFailureError,
+} from "./error-utils"
 import { safeMediaFetch } from "./safe-media-fetch.server"
 import { getEmulationHeaders } from "./server-utils"
 
@@ -32,9 +44,9 @@ export const createExternalReadSignal = (signal?: AbortSignal) => {
 }
 
 export const getExternalReadError = (cause: unknown, signal?: AbortSignal) => {
-  if (!signal?.aborted) return cause
+  if (!signal?.aborted) return isAnalyzerFailure(cause) ? cause : new UpstreamFetchError(SOURCE_STOPPED, cause)
   if (signal.reason instanceof Error && signal.reason.name === "TimeoutError") {
-    return new UpstreamFetchError("Media source read timed out.", cause)
+    return new SourceUnavailableError(SOURCE_TOO_SLOW, cause)
   }
   const reason: unknown = signal.reason
   return reason ?? cause
@@ -58,25 +70,51 @@ export const readResponseBodyWithinLimit = async (
 }
 
 const readRemoteSpanBody = async (response: Response, signal: AbortSignal, limit: number): Promise<Uint8Array> => {
-  assertByteFetchStatus(response)
   const body = await readResponseBodyWithinLimit(response, limit, signal)
   if (body === null) {
-    throw new UpstreamFetchError("Remote media response exceeded the maximum read size.")
+    throw new UpstreamFetchError(SOURCE_WRONG_BYTES)
   }
   return body
 }
 
 export const assertByteFetchStatus = (res: Response) => {
-  if (res.status === 200 || res.status === 206) return
-  if (res.status === 404) {
-    throw new ValidationFailureError("Media file not found. Check the URL.")
-  }
-  if (res.status === 403) {
+  const { status } = res
+  if (status === 200 || status === 206) return
+  if (status === 404 || status === 410) {
     throw new ValidationFailureError(
-      "Access denied while fetching media bytes. The link may have expired or may block server-side requests."
+      `There is no file at this link. Its server says the file doesn’t exist (error ${String(status)}). Check the link, or get a new one.`
     )
   }
-  throw new UpstreamFetchError(`Unable to retrieve media bytes (HTTP ${String(res.status)}).`)
+  if (status === 401) {
+    throw new ValidationFailureError(
+      "This file is private. Its server asks for a login (error 401), and MediaPeek can’t log in. Use a public link."
+    )
+  }
+  if (status === 403) {
+    throw new ValidationFailureError(
+      "The file’s server refused to share this file (error 403). The link may have expired, or the server may block tools like MediaPeek. Get a new link, or use a different one."
+    )
+  }
+  if (status === 429) {
+    throw new RateLimitedError(
+      "The file’s server is getting too many requests (error 429). Wait a few minutes, then try again."
+    )
+  }
+  // Cloudflare answers with these itself when it can't reach the source or trust its certificate.
+  if ([521, 522, 523, 530].includes(status)) throw new SourceUnavailableError(SOURCE_UNREACHABLE)
+  if (status === 525 || status === 526) {
+    throw new SourceUnavailableError(
+      "The security certificate of the website in this link isn’t valid, so MediaPeek can’t open it. Only the website’s owner can fix this. Use a different link."
+    )
+  }
+  if (status >= 500) {
+    throw new UpstreamFetchError(
+      `The file’s server has a problem (error ${String(status)}), so MediaPeek can’t read the file. Try again later, or use a different link.`
+    )
+  }
+  throw new ValidationFailureError(
+    `The file’s server didn’t accept this link (error ${String(status)}). Check the link, or get a new one.`
+  )
 }
 
 type RemoteByteSourceOptions = {
@@ -105,7 +143,7 @@ export function updateRangeCache(
   if (!value) return cache
   const remaining = cache.remaining - (incoming?.length ?? 0)
   if (remaining < 0) {
-    throw new ReadBudgetExceededError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
+    throw new ReadBudgetExceededError(READ_LIMIT)
   }
   const chunks = new Map(cache.chunks)
   chunks.delete(key)
@@ -153,11 +191,11 @@ const assertRemoteSpanResponse = (options: {
       Number(match[2]) + 1 !== options.spanStart + options.body.length ||
       (options.fileSize !== undefined && match[3] !== "*" && Number(match[3]) !== options.fileSize)
     ) {
-      throw new UpstreamFetchError("Origin returned a shifted byte range.")
+      throw new UpstreamFetchError(SOURCE_WRONG_BYTES)
     }
   }
   if (options.fileSize !== undefined && options.body.byteLength < options.spanEnd - options.spanStart) {
-    throw new UpstreamFetchError("Origin returned fewer bytes than requested.")
+    throw new UpstreamFetchError(SOURCE_WRONG_BYTES)
   }
 }
 
@@ -192,7 +230,7 @@ export const createRemoteByteSource = (
     const spanEnd = getRemoteSpanEnd(spanStart, requestedEnd)
     if (spanEnd <= spanStart) return
     if (spanEnd - spanStart > cache.remaining) {
-      throw new ReadBudgetExceededError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
+      throw new ReadBudgetExceededError(READ_LIMIT)
     }
     if (!didReportRemoteSeekFetch) {
       didReportRemoteSeekFetch = true
@@ -209,7 +247,8 @@ export const createRemoteByteSource = (
     })
     if (response.status !== 206) {
       await response.body?.cancel()
-      throw new UpstreamFetchError("Origin ignored byte-range seek request.")
+      assertByteFetchStatus(response)
+      throw new UpstreamFetchError(SOURCE_WRONG_BYTES)
     }
     const body = await readRemoteSpanBody(response, readSignal, spanEnd - spanStart)
     assertRemoteSpanResponse({ body, fileSize, response, spanEnd, spanStart })
@@ -227,7 +266,7 @@ export const createRemoteByteSource = (
       if (requestedEnd <= offset) return new Uint8Array(0)
       if (requestedEnd <= initialBuffer.byteLength) return initialBuffer.subarray(offset, requestedEnd)
       if (!Number.isSafeInteger(requestedEnd) || requestedEnd - offset > MAX_TOTAL_FETCH_BYTES) {
-        throw new UpstreamFetchError("Invalid read size.")
+        throw new UpstreamFetchError(READ_LIMIT)
       }
       const result = new Uint8Array(requestedEnd - offset)
       let cursor = offset

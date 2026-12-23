@@ -10,3 +10,5 @@ export const PERCENTAGE_SCALE = 100
 export const HTTP_CLIENT_ERROR_STATUS = 400
 export const ANALYZE_PROGRESS_STREAM_CONTENT_TYPE = "application/x-ndjson"
 export const ANALYZE_URL_MAX_LENGTH = 4096
+export const MEDIAPEEK_PROBLEM_MESSAGE =
+  "This is a problem in MediaPeek, not in your link. Wait a few minutes, then try again."

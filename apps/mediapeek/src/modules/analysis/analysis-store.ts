@@ -1,3 +1,5 @@
+import { MEDIAPEEK_PROBLEM_MESSAGE } from "@mediapeek/shared/constants"
+
 import type { AnalysisProgress, AnalysisResult, AnalysisSession } from "./analysis-session"
 import type { Timings } from "./analysis-timing"
 import type { ReportJob } from "./report-job"
@@ -145,11 +147,19 @@ export function createAnalysisStore(
           state.phase === "failed" && state.url === url
             ? { timings: state.timings, failedStep: state.failedStep }
             : undefined
-        dispatch({ type: "failure", id, timing, message: error instanceof Error ? error.message : "Analysis failed." })
+        dispatch({
+          type: "failure",
+          id,
+          timing,
+          message: error instanceof Error ? error.message : MEDIAPEEK_PROBLEM_MESSAGE,
+        })
       }
     }
   }
-  const busy = { kind: "error", message: "An analysis is in progress. Wait for it to finish, then try again." } as const
+  const busy = {
+    kind: "error",
+    message: "MediaPeek is still analyzing another link. Wait for it to finish, then try again.",
+  } as const
   return {
     getSnapshot: () => snapshot,
     subscribe(listener) {
@@ -159,7 +169,9 @@ export function createAnalysisStore(
     add(raw, token, challenge) {
       const url = raw.trim()
       const canonical = normalizeUrl(url)
-      if (!canonical || /[\r\n]/u.test(url)) return { kind: "error", message: "Enter a valid media URL." }
+      if (!canonical || /[\r\n]/u.test(url)) {
+        return { kind: "error", message: "This isn’t a valid link. Enter a full link, starting with https://." }
+      }
       const duplicate = snapshot.items.find((item) => normalizeUrl(item.url) === canonical)
       if (duplicate) return { kind: "duplicate", url, itemId: duplicate.id }
       if (snapshot.activeItemId) return busy
@@ -178,7 +190,9 @@ export function createAnalysisStore(
         void run(id, storedUrl, token, mode)
         return { kind: "started", itemId: id, url: storedUrl }
       }
-      if (item?.status !== "error") return { kind: "error", message: "This analysis cannot be retried." }
+      if (item?.status !== "error") {
+        return { kind: "error", message: "This analysis can’t be retried. Enter the link again." }
+      }
       requestChallenge = challenge
       dispatch({ type: "retry", id })
       if (snapshot.activeItemId === id) void run(id, item.url, token, "retry")

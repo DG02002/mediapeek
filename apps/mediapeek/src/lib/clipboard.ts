@@ -1,4 +1,5 @@
-export const CLIPBOARD_ACCESS_BLOCKED_MESSAGE = "Clipboard access was blocked. Try again."
+export const CLIPBOARD_ACCESS_BLOCKED_MESSAGE =
+  "Your browser blocked the clipboard. Allow clipboard access for MediaPeek in your browser’s site settings, then try again."
 export async function safeClipboardWrite(
   content: string | Promise<string>,
   onSuccess: () => void,

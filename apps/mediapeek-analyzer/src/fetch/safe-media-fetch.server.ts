@@ -1,17 +1,18 @@
-import { UpstreamFetchError } from "./error-utils"
+import { SOURCE_TOO_SLOW, SOURCE_UNREACHABLE, SourceUnavailableError, UpstreamFetchError } from "./error-utils"
 import { validateUrl } from "./server-utils"
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const MAX_REDIRECTS = 5
+const BROKEN_REDIRECT = "This link redirects to an address that doesn’t work. Get a new link to the file."
 const getFetchError = (cause: unknown, signal?: AbortSignal) => {
   if (signal?.aborted) {
     if (signal.reason instanceof Error && signal.reason.name === "TimeoutError") {
-      return new UpstreamFetchError("Media source request timed out.", cause)
+      return new SourceUnavailableError(SOURCE_TOO_SLOW, cause)
     }
     const reason: unknown = signal.reason
     return reason ?? cause
   }
-  return new UpstreamFetchError("Unable to retrieve media source.", cause)
+  return new UpstreamFetchError(SOURCE_UNREACHABLE, cause)
 }
 
 export async function safeMediaFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
@@ -29,17 +30,19 @@ export async function safeMediaFetch(input: string | URL, init: RequestInit = {}
     if (!REDIRECT_STATUSES.has(response.status)) return response
     await response.body?.cancel()
     if (redirects >= MAX_REDIRECTS) {
-      throw new UpstreamFetchError("Too many media redirects.")
+      throw new SourceUnavailableError(
+        "This link keeps redirecting and never reaches a file. Open it in your browser, then copy the link to the file itself."
+      )
     }
     const location = response.headers.get("location")
     if (!location) {
-      throw new UpstreamFetchError("Invalid media redirect: Missing Location header.")
+      throw new SourceUnavailableError(BROKEN_REDIRECT)
     }
     let nextUrl: URL
     try {
       nextUrl = new URL(location, currentUrl)
     } catch {
-      throw new UpstreamFetchError("Invalid media redirect: Invalid Location header.")
+      throw new SourceUnavailableError(BROKEN_REDIRECT)
     }
     currentUrl = nextUrl
     if (response.status === 303) {

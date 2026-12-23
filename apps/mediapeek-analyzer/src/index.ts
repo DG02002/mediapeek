@@ -1,5 +1,6 @@
 import type { AnalyzeWarningCode, AnalyzeError } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeStreamEvent } from "@mediapeek/shared/analyze-progress"
+import { MEDIAPEEK_PROBLEM_MESSAGE } from "@mediapeek/shared/constants"
 import type { AnalysisRequest } from "@mediapeek/shared/contracts/rpc"
 import { advanceStream } from "@mediapeek/shared/contracts/stream"
 import type { StreamState } from "@mediapeek/shared/contracts/stream"
@@ -7,6 +8,8 @@ import { WorkerEntrypoint } from "cloudflare:workers"
 
 import { executeAnalysis } from "./analysis-execution.server"
 import {
+  NOT_MEDIA,
+  SourceUnavailableError,
   ValidationFailureError,
   UpstreamFetchError,
   RateLimitedError,
@@ -21,12 +24,16 @@ function failure(error: unknown): AnalyzeError {
     return { code: "RATE_LIMITED", message: error.message, retryable: false }
   }
   if (error instanceof CpuBudgetExceededError) {
-    return { code: "CPU_BUDGET_EXCEEDED", message: "Analysis timed out.", retryable: false }
+    return { code: "CPU_BUDGET_EXCEEDED", message: error.message, retryable: false }
   }
   if (error instanceof UpstreamFetchError) {
-    return { code: "UPSTREAM_FETCH_FAILED", message: error.message, retryable: true }
+    return {
+      code: "UPSTREAM_FETCH_FAILED",
+      message: error.message,
+      retryable: !(error instanceof SourceUnavailableError),
+    }
   }
-  return { code: "INTERNAL_ERROR", message: "Unable to analyze this file.", retryable: false }
+  return { code: "INTERNAL_ERROR", message: MEDIAPEEK_PROBLEM_MESSAGE, retryable: false }
 }
 
 export default class AnalyzerService extends WorkerEntrypoint {
@@ -71,7 +78,7 @@ export default class AnalyzerService extends WorkerEntrypoint {
               emit({
                 type: "error",
                 requestId,
-                error: { code: "INTERNAL_ERROR", message: "MediaInfo couldn’t read this file.", retryable: false },
+                error: { code: "INTERNAL_ERROR", message: NOT_MEDIA, retryable: false },
               })
               return
             }
