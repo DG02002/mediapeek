@@ -121,6 +121,36 @@
   @apply h-4.5 min-w-4.5 text-xs;
 }
 
+[data-png-export] {
+  color-scheme: var(--scheme);
+  border-radius: 40px;
+  background: color-mix(in srgb, var(--background), var(--foreground) 9%);
+}
+
+.export-sheet {
+  border-radius: 32px;
+}
+
+@supports (corner-shape: squircle) {
+  [data-png-export] {
+    border-radius: 72px;
+    corner-shape: squircle;
+  }
+
+  .export-sheet {
+    border-radius: 64px;
+    corner-shape: squircle;
+  }
+}
+
+/* Safari leaves out thin inset shadows when it scales an SVG image. */
+[data-png-export].inset-ring,
+[data-png-export] .inset-ring {
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
 .export-preview {
   height: 50dvh;
 }

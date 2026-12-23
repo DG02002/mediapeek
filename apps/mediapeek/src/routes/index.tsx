@@ -230,6 +230,11 @@ function HomePage() {
               leaves your browser only when you choose Share, which uploads an encrypted copy to PrivateBin. Clearing
               site data deletes your reports.
             </Question>
+            <Question title="Why can’t I see Download PNG?">
+              Your browser is out of date. Download PNG needs Chrome or Edge 152, Firefox 155, Safari 27 or newer, so
+              the image looks the same as your report. Update your browser and it appears in the report’s menu. On an
+              iPhone or iPad, update iOS or iPadOS.
+            </Question>
             <Question title="Can I compare two files?">
               Yes. Analyze both files. In Recent, open the menu for the first file, choose Compare and select the second
               file. If a format isn’t saved yet, MediaPeek reads the link again to get it.

@@ -165,10 +165,10 @@ it("previews a branded PNG locally and keeps the selected theme and size after a
   expect(screen.getByText("MediaPeek")).toBeInTheDocument()
   expect(screen.getByRole("radio", { name: "1×" })).toBeChecked()
   expect(screen.queryByRole("radio", { name: "4×" })).toBeNull()
-  expect(screen.getByText("1920 px")).toBeVisible()
+  expect(screen.getByText("2240 px")).toBeVisible()
   fireEvent.click(screen.getByRole("radio", { name: "Dark" }))
   fireEvent.click(screen.getByRole("radio", { name: "2×" }))
-  expect(screen.getByText("3840 px")).toBeVisible()
+  expect(screen.getByText("4480 px")).toBeVisible()
   expect(capture).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "Download" }))
   expect(capture).toHaveBeenCalledWith(expect.objectContaining({ theme: "dark", scale: 4 }))
@@ -287,6 +287,14 @@ it.each(["Copy", "Share"])("offers saved formats including empty text for %s fro
   expect(screen.getByLabelText(action + " JSON")).toBeEnabled()
   expect(screen.getByLabelText(action + " Text")).toBeEnabled()
   expect(screen.queryByLabelText(action + " XML")).toBeNull()
+})
+
+it("hides Download PNG in an outdated browser", () => {
+  const supports = vi.spyOn(CSS, "supports").mockReturnValue(false)
+  openRecentMenu()
+  expect(screen.getByText("Share")).toBeInTheDocument()
+  expect(screen.queryByText("Download PNG")).toBeNull()
+  supports.mockRestore()
 })
 
 it("opens a branded preview directly from Recent", () => {

@@ -62,6 +62,8 @@ interface OptionsMenuProps {
 }
 
 const formats = analysisOutputFormats.choices()
+// Chrome 152, Firefox 155 and Safari 27 added alpha(). Older browsers may draw the image wrong.
+const canDownloadPng = () => CSS.supports("color", "alpha(from red / 50%)")
 const copyLinkToClipboard = async (url: string) => {
   try {
     await navigator.clipboard.writeText(url)
@@ -178,9 +180,11 @@ export function OptionsMenu({
           </MenuSubPopup>
         </MenuSub>
       ))}
-      <MenuItem disabled={!view && !data.json} onClick={openPreview}>
-        Download PNG
-      </MenuItem>
+      {canDownloadPng() && (
+        <MenuItem disabled={!view && !data.json} onClick={openPreview}>
+          Download PNG
+        </MenuItem>
+      )}
       {children && (
         <>
           <MenuSeparator />

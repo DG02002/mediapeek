@@ -37,7 +37,7 @@ All three are in the **Options** menu:
 
 - **Copy** puts the JSON or text on your clipboard.
 - **Share** encrypts the output in your browser and uploads it to [PrivateBin](https://privatebin.net). The link works for one week, and anyone with the full link can read the report.
-- **Download PNG** saves the report as an image.
+- **Download PNG** saves the report as an image. It appears only in up-to-date browsers.
 
 ## Privacy
 

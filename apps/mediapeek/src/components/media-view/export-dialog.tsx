@@ -110,7 +110,7 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
           >
             <div
               ref={viewport}
-              className="h-(--preview-height) overflow-hidden rounded-lg shadow-sm"
+              className="h-(--preview-height) overflow-hidden"
               style={{ "--preview-height": `${layout.height * layout.fit}px` }}
             >
               <div className="origin-top-left scale-(--preview-fit)" style={{ "--preview-fit": layout.fit }}>

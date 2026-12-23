@@ -1,11 +1,7 @@
 import { render, fireEvent, screen, act } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import {
-  MEDIA_EXPORT_DARK_BACKGROUND_COLOR,
-  MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
-  MEDIA_EXPORT_SCALE,
-} from "~/constants"
+import { MEDIA_EXPORT_SCALE } from "~/constants"
 
 import { exportMediaReportAsPng } from "./media-view/media-export"
 import type { MediaPngExportDependencies } from "./media-view/media-export"
@@ -66,6 +62,35 @@ describe("exportMediaReportAsPng", () => {
     expect(capturePngMock).not.toHaveBeenCalled()
   })
 
+  it("draws the real page with its styles, fonts and pictures inside the image", async () => {
+    const style = document.createElement("style")
+    style.textContent = '@font-face { font-family: Sample; src: url("/sample.woff2") } .card > p { color: red }'
+    const element = document.createElement("div")
+    element.innerHTML = '<p>Sample \u0001name</p><img src="/badges/hd.svg" alt="">'
+    document.body.append(style, element)
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("file"))
+    let source = ""
+    HTMLImageElement.prototype.decode = vi.fn(async function decode(this: HTMLImageElement) {
+      if (this.src.startsWith("data:image/svg+xml")) source = decodeURIComponent(this.src)
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,export")
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+    try {
+      await exportMediaReportAsPng({ element, filename: "movie.mp4", theme: "dark" })
+    } finally {
+      Reflect.deleteProperty(HTMLImageElement.prototype, "decode")
+      style.remove()
+      element.remove()
+    }
+    const svg = new DOMParser().parseFromString(source.slice(source.indexOf(",") + 1), "image/svg+xml")
+    expect(svg.querySelector("parsererror")).toBeNull()
+    expect(svg.querySelector("p")?.textContent).toBe("Sample name")
+    expect(svg.querySelector("style")?.textContent).toContain(".card > p")
+    expect(svg.querySelector("style")?.textContent).toMatch(/url\("data:[^"]*;base64,/)
+    expect(svg.querySelector("img")?.getAttribute("src")).toMatch(/^data:[^"]*;base64,/)
+  })
+
   it("exports both themes and restores the page theme after each capture", async () => {
     const element = document.createElement("div")
     document.body.append(element)
@@ -96,14 +121,8 @@ describe("exportMediaReportAsPng", () => {
       { capturePng: capturePngMock }
     )
 
-    expect(capturePngMock).toHaveBeenNthCalledWith(1, element, {
-      backgroundColor: MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
-      scale: MEDIA_EXPORT_SCALE,
-    })
-    expect(capturePngMock).toHaveBeenNthCalledWith(2, element, {
-      backgroundColor: MEDIA_EXPORT_DARK_BACKGROUND_COLOR,
-      scale: MEDIA_EXPORT_SCALE,
-    })
+    expect(capturePngMock).toHaveBeenNthCalledWith(1, element, { scale: MEDIA_EXPORT_SCALE })
+    expect(capturePngMock).toHaveBeenNthCalledWith(2, element, { scale: MEDIA_EXPORT_SCALE })
     expect(capturedDarkTheme).toEqual([true, true])
     expect(downloadedFilenames).toEqual(["sample-report.mkv-light.png", "sample-report.mkv-dark.png"])
     expect(clickSpy).toHaveBeenCalledTimes(2)
