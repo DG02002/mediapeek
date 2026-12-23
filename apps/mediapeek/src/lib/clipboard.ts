@@ -9,7 +9,13 @@ export async function safeClipboardWrite(
     if (typeof content !== "string" && typeof ClipboardItem !== "undefined" && typeof clipboard?.write === "function") {
       // Safari requires write() during the click, before lazy output generation completes.
       const blob = content.then((text) => new Blob([text], { type: "text/plain" }))
-      await clipboard.write([new ClipboardItem({ "text/plain": blob })])
+      try {
+        await clipboard.write([new ClipboardItem({ "text/plain": blob })])
+      } catch (error) {
+        // Safari reports a failed output as blocked access, so the output's own error goes first.
+        await content
+        throw error
+      }
     } else {
       const text = await content
       if (typeof clipboard?.writeText !== "function") {

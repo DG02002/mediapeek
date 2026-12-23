@@ -69,9 +69,24 @@
   --shimmer-color: --alpha(--value(--color-*, [color]) / --modifier(integer)%);
 }
 
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .clipboard-icon path {
-    stroke: var(--clipboard-stroke, currentColor);
+.clipboard-icon {
+  display: grid;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  & > :last-child {
+    display: none;
+    color: var(--shimmer-color);
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    & > :last-child {
+      display: block;
+      mask: linear-gradient(90deg, transparent 35%, black 50%, transparent 65%) 0 0 / 300% 100%;
+      animation: shimmer-mask 3s linear infinite;
+    }
   }
 }
 
@@ -109,6 +124,15 @@
 
 .export-preview {
   height: 50dvh;
+}
+
+@keyframes shimmer-mask {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
 }
 
 @keyframes shimmer {

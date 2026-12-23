@@ -1,6 +1,6 @@
 import { AiContentGenerator01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons"
 import { useNavigate } from "@tanstack/react-router"
-import { useId, useState } from "react"
+import { useState } from "react"
 import type { ClipboardEvent, SyntheticEvent } from "react"
 
 import { ErrorAlert } from "~/components/error-alert"
@@ -19,26 +19,9 @@ const getFormString = (formData: FormData, name: string) => {
 }
 
 function ClipboardIcon() {
-  const gradientId = useId()
   return (
-    <span className="clipboard-icon shimmer-color-blue-500/60" style={{ "--clipboard-stroke": `url(#${gradientId})` }}>
-      <svg aria-hidden="true" className="absolute size-0">
-        <defs>
-          <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="-24" x2="48">
-            <stop offset="35%" stopColor="currentColor" />
-            <stop offset="50%" stopColor="var(--shimmer-color)" />
-            <stop offset="65%" stopColor="currentColor" />
-            <animateTransform
-              attributeName="gradientTransform"
-              type="translate"
-              from="-24 0"
-              to="24 0"
-              dur="3s"
-              repeatCount="indefinite"
-            />
-          </linearGradient>
-        </defs>
-      </svg>
+    <span className="clipboard-icon shimmer-color-blue-500/60">
+      <Icon icon={AiContentGenerator01Icon} className="size-6" />
       <Icon icon={AiContentGenerator01Icon} className="size-6" />
     </span>
   )
@@ -61,6 +44,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
     ignoreClipboard,
     checkClipboard,
     isClipboardApiSupported,
+    pasteFromClipboard,
     requestClipboardAccess,
   } = useClipboardUrl()
   const hasInput = Boolean(inputValue.trim())
@@ -95,6 +79,16 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
     submitUrl(getFormString(new FormData(event.currentTarget), "url") ?? "")
+  }
+  const handlePasteButton = async () => {
+    const text = (await pasteFromClipboard())?.trim()
+    if (!text) return
+    if (text.includes("\n")) {
+      setFormError("Analyze one URL at a time.")
+      return
+    }
+    setFormError(null)
+    setInputValue(text)
   }
   const handleInputPaste = (event: ClipboardEvent<HTMLInputElement>) => {
     const text = event.clipboardData.getData("text/plain")
@@ -162,6 +156,19 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
         />
         <InputGroupAddon align="inline-end">
           <div className="-me-1 flex">
+            {clipboardPermission === "every-time" && (
+              <Button
+                type="button"
+                onClick={() => void handlePasteButton()}
+                title="Paste from clipboard"
+                aria-label="Paste from clipboard"
+                variant="ghost"
+                size="icon-xl"
+                className="size-9 sm:size-9"
+              >
+                <ClipboardIcon />
+              </Button>
+            )}
             {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (
               <Button
                 type="button"

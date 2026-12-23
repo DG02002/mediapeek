@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 
-export type ClipboardPermission = "prompt" | "granted" | "denied" | "unsupported"
+export type ClipboardPermission = "prompt" | "granted" | "denied" | "every-time" | "unsupported"
 type ClipboardReadResult = { allowed: boolean; text: string | null }
 const subscribeToClipboardAvailability = () => () => undefined
 const getClipboardAvailability = () =>
@@ -59,7 +59,8 @@ export function useClipboardUrl() {
         status.addEventListener("change", sync)
       })
       .catch(() => {
-        /* Some browsers support paste but not clipboard permission queries. */
+        // Safari and Firefox never remember clipboard access. They only allow a read during a click.
+        if (active) setPermission("every-time")
       })
     return () => {
       active = false
@@ -92,6 +93,13 @@ export function useClipboardUrl() {
     const result = await readClipboard()
     return result.allowed
   }, [readClipboard])
+  const pasteFromClipboard = useCallback(async () => {
+    try {
+      return await navigator.clipboard.readText()
+    } catch {
+      return null
+    }
+  }, [])
   const ignoreClipboard = useCallback(() => {
     if (clipboardUrl) {
       setIgnoredUrl(clipboardUrl)
@@ -116,6 +124,7 @@ export function useClipboardUrl() {
     checkClipboard,
     ignoreClipboard,
     isClipboardApiSupported,
+    pasteFromClipboard,
     requestClipboardAccess,
   }
 }
