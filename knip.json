@@ -8,11 +8,7 @@
       "ignoreIssues": { "src/components/ui/**/*.tsx": ["exports", "types"] },
       "paths": { "~/*": ["./src/*"] }
     },
-    "apps/mediapeek-analyzer": {
-      "project": ["src/**/*.ts", "*.config.ts"],
-      "entry": ["cloudflare.config.ts!"],
-      "ignoreDependencies": ["cloudflare"]
-    },
+    "apps/mediapeek-analyzer": { "project": ["src/**/*.ts", "*.config.ts"], "entry": ["cloudflare.config.ts!"] },
     "packages/shared": { "entry": ["src/**/*.ts"], "project": ["src/**/*.ts"] },
     ".": { "project": ["*.config.{ts,mjs}", "scripts/*.ts"], "entry": ["scripts/*.ts"] }
   }
