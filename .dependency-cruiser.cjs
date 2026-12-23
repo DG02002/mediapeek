@@ -1,6 +1,7 @@
 // @ts-check
 const ROOTS = "(?:packages/shared/src|apps/mediapeek-analyzer/src|apps/mediapeek/src/modules)"
 const MODULE_INTERNALS = `^${ROOTS}/[^/]+/[^/]+/`
+const FIXTURE_SCRIPT = "^scripts/generate-dev-fixtures[.]ts$"
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -10,8 +11,16 @@ module.exports = {
       severity: "error",
       comment:
         "Code outside a deep module may import only its root entry points, never anything in subfolders (lib/, tests/, etc.).",
-      from: { pathNot: [`^${ROOTS}/[^/]+/`, "^scripts/generate-dev-fixtures[.]ts$"] },
+      from: { pathNot: [`^${ROOTS}/[^/]+/`, FIXTURE_SCRIPT] },
       to: { path: MODULE_INTERNALS },
+    },
+    {
+      name: "entrypoint-boundary-from-fixture-script",
+      severity: "error",
+      comment:
+        "The development fixture script runs MediaInfo directly in Node, where the Worker pool cannot load, so it may import the generated MediaInfo bundle and no other internal file.",
+      from: { path: FIXTURE_SCRIPT },
+      to: { path: MODULE_INTERNALS, pathNot: "^apps/mediapeek-analyzer/src/mediainfo/lib/mediainfo-bundle[.]js$" },
     },
     {
       name: "entrypoint-boundary-across-modules",
