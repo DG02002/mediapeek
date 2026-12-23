@@ -97,6 +97,19 @@ it("disarms each deadline before backoff and verification and sends the new toke
   expect(token).toHaveBeenCalledOnce()
   expect(new Headers(fetchMock.mock.calls[2][1]?.headers).get("CF-Turnstile-Response")).toBe("verified")
 })
+it.each([
+  [false, 1],
+  [true, 3],
+])("follows the server on whether to retry a format (retryable %s)", async (retryable, requests) => {
+  const error = { code: "INTERNAL_ERROR", message: "Unreadable", retryable }
+  const fetchMock = vi
+    .spyOn(globalThis, "fetch")
+    .mockReset()
+    .mockImplementation(async () => Response.json({ success: false, requestId: "one", error }, { status: 502 }))
+  const session = createBrowserAnalysisSession({ initialAnalysis: { url, outputs: {} }, delay: async () => {} })
+  await expect(session.output("text")).rejects.toThrow("Unreadable")
+  expect(fetchMock).toHaveBeenCalledTimes(requests)
+})
 it.each(["dispose", "cancel", "deadline"])("aborts pending requests on %s", async (action) => {
   const started = Promise.withResolvers<void>()
   vi.spyOn(globalThis, "fetch").mockImplementation(

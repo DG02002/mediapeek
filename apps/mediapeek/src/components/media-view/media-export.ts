@@ -77,6 +77,6 @@ export const exportMediaReportAsPng = async (
     backgroundColor: theme === "dark" ? MEDIA_EXPORT_DARK_BACKGROUND_COLOR : MEDIA_EXPORT_LIGHT_BACKGROUND_COLOR,
     scale,
   })
-  if (dataUrl === "data:,") throw new Error("This image is too large for the browser to export.")
+  if (dataUrl === "data:,") throw new Error("This image is too large for the browser to create. Try a smaller size.")
   downloadDataUrl(dataUrl, getDownloadFilename(filename, theme))
 }

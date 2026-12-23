@@ -145,6 +145,23 @@ it("returns the release identity only when admission control is available", asyn
   expect(await ok.json()).toEqual({ ok: true, commit: "abc", version: "v1" })
   expect((await worker.fetch(health.clone(), { ANALYZER: bindings.ANALYZER })).status).toBe(503)
 })
+it.each([true, false])("tells the browser whether an analyzer failure can be retried (%s)", async (retryable) => {
+  const response = await worker.fetch(post("192.0.2.6"), {
+    ...bindings,
+    ANALYZER: {
+      analyzeStream: async ({ requestId }: AnalysisRequest) =>
+        new Response(
+          JSON.stringify({
+            type: "error",
+            requestId,
+            error: { code: "INTERNAL_ERROR", message: "Failed", retryable },
+          }) + "\n"
+        ).body!,
+    },
+  })
+  expect(response.status).toBe(502)
+  expect(await response.json()).toMatchObject({ error: { message: "Failed", retryable } })
+})
 it("forwards the terminal result through the streaming endpoint", async () => {
   const response = await worker.fetch(post("192.0.2.5", { accept: "application/x-ndjson" }), bindings)
   expect(response.headers.get("content-type")).toContain("application/x-ndjson")

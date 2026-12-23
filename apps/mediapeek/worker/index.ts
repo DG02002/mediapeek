@@ -71,12 +71,12 @@ export default {
       settle(status)
       return Response.json(body, { status, headers })
     }
-    function fail(status: number, code: string, message: string) {
+    function fail(status: number, code: string, message: string, retryable = status >= 500) {
       return json(
         {
           success: false,
           requestId,
-          error: { code, message, retryable: status >= 500 },
+          error: { code, message, retryable },
           turnstileSiteKey: status === 403 ? env.TURNSTILE_SITE_KEY : undefined,
         },
         status
@@ -202,7 +202,7 @@ export default {
         return fail(502, "UPSTREAM_FETCH_FAILED", "Incomplete analysis response.")
       }
       if (event.type === "error") {
-        const { code, message } = event.error
+        const { code, message, retryable } = event.error
         return fail(
           code === "VALIDATION_FAILED"
             ? 400
@@ -212,7 +212,8 @@ export default {
                 ? 504
                 : 502,
           code,
-          message
+          message,
+          retryable
         )
       }
       return json({ success: true, requestId, results: event.results, warnings: event.warnings })

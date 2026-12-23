@@ -137,6 +137,29 @@ it("persists lazy formats without dropping an empty text result or another outpu
   }
 })
 
+it("keeps the refreshed report when another format finishes loading during the refresh", async () => {
+  enableLocks()
+  const { createStoredSession } = await import("~/modules/reports/stored-session")
+  await runReportJob(job(async () => ({ url, outputs: { json: "{}" } }), "new"))
+  const [before] = store.getSnapshot().reports
+  const json = JSON.stringify({ media: { track: [{ "@type": "General", Format: "Matroska" }] } })
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ success: true, requestId: "text", results: { text: "old" } }))
+  try {
+    await runReportJob(
+      job(async () => {
+        expect(await createStoredSession(before).output("text")).toBe("old")
+        return { url, outputs: { json } }
+      }, "refresh")
+    )
+    await store.list()
+    expect(store.getSnapshot().reports.map(({ outputs }) => outputs)).toEqual([{ json }])
+  } finally {
+    fetchSpy.mockRestore()
+  }
+})
+
 it("exchanges progress and mutation notices without broadcasting report contents", async () => {
   const { listenForReports } = await import("~/modules/reports/report-storage")
   const peer = new BroadcastChannel("mediapeek-reports")

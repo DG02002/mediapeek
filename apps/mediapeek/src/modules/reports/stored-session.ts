@@ -24,7 +24,7 @@ export function createStoredSession({
       try {
         await changeReport(id, (current) => {
           if (!current || !matches(current) || current.outputs[format] !== undefined) return
-          return { ...current, outputs: { ...current.outputs, [format]: value }, updatedAt: Date.now() }
+          return { ...current, outputs: { ...current.outputs, [format]: value } }
         })
       } catch {
         toast.error(`Couldn’t save the ${format.toUpperCase()} output in this browser.`)

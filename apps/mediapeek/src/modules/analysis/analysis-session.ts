@@ -146,7 +146,7 @@ async function request(
   const error = data.success ? undefined : data.error
   throw new AnalysisRequestError(
     error?.message ?? "Unable to analyze the URL. Verify the link and try again.",
-    RETRYABLE_HTTP_STATUSES.has(response.status) || error?.retryable,
+    error?.retryable ?? RETRYABLE_HTTP_STATUSES.has(response.status),
     { status: response.status, code: error?.code, siteKey: data.success ? undefined : data.turnstileSiteKey }
   )
 }
