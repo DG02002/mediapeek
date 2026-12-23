@@ -28,9 +28,11 @@ const AnalysisResultPage = ({
   reportId,
   analysis,
   initialTextView,
+  reveal,
 }: {
   readonly reportId: string
   readonly analysis: AnalysisResult
+  reveal: boolean
   initialTextView?: boolean
 }) => {
   const [turnstileError, setTurnstileError] = useState<string | null>(null)
@@ -52,6 +54,7 @@ const AnalysisResultPage = ({
       <MediaView
         reportId={reportId}
         initialTextView={initialTextView}
+        reveal={reveal}
         timings={currentAnalysis.timings}
         verificationError={turnstileError}
         parsed={parsed}
@@ -69,10 +72,22 @@ const AnalysisResultPage = ({
   )
 }
 
-function AnalysisHeader({ url, filename }: { url: string; filename?: string }) {
+const MEDIA_FILENAME =
+  /\.(?:3gp|aac|ac3|avi|dts|eac3|flac|flv|iso|m2ts|m4a|m4v|mka|mkv|mov|mp3|mp4|mpe?g|mts|mxf|ogg|ogv|opus|tar|thd|ts|vob|wav|webm|wmv|zip)$/i
+
+function AnalysisHeader({ url, filename, connecting }: { url: string; filename?: string; connecting?: boolean }) {
+  const urlFilename = extractFilenameFromUrl(url)
   return (
-    <ReportHeader showBack title={filename || extractFilenameFromUrl(url) || url}>
-      <p className="w-full truncate text-xs text-muted-foreground sm:text-sm" title={url}>
+    <ReportHeader
+      showBack
+      title={filename || urlFilename || url}
+      pending={
+        connecting && (!filename || filename === urlFilename) && !MEDIA_FILENAME.test(urlFilename)
+          ? "Connecting to source…"
+          : undefined
+      }
+    >
+      <p className="analysis-url w-full truncate text-xs text-muted-foreground sm:text-sm" title={url}>
         {url}
       </p>
     </ReportHeader>
@@ -138,20 +153,21 @@ const AnalysisFailurePage = ({
   )
 }
 
-const StoredReportPage = ({ report }: { readonly report: StoredReport }) => (
+const StoredReportPage = ({ report, reveal }: { readonly report: StoredReport; reveal: boolean }) => (
   <section className="flex w-full flex-col gap-4">
     {seed?.textPreview(report.id) === "saved" ? (
       <MediaView
         reportId={report.id}
         stored
         initialTextView
+        reveal={reveal}
         timings={report.timings}
         data={report.outputs}
         url={report.sourceUrl}
         warnings={report.warnings}
       />
     ) : (
-      <StoredReportView report={report} />
+      <StoredReportView report={report} reveal={reveal} />
     )}
   </section>
 )
@@ -190,6 +206,9 @@ const AppItemRouteContent = ({
           progress: remoteProgress.get(storedReport.id),
         }
       : undefined)
+  const analyzing = analysisItem?.status === "analyzing" && storedReport?.status !== "done"
+  const [reveal, setReveal] = useState(analyzing)
+  if (analyzing && !reveal) setReveal(true)
   if (analysisItem?.status === "done" && analysisItem.analysis) {
     return (
       <AnalysisResultPage
@@ -197,13 +216,19 @@ const AppItemRouteContent = ({
         reportId={analysisItem.id}
         analysis={analysisItem.analysis}
         initialTextView={seed?.textPreview(analysisItem.id) === "live"}
+        reveal={reveal}
       />
     )
   }
-  if (analysisItem?.status === "analyzing" && storedReport?.status !== "done") {
+  if (analyzing) {
+    const stage = analysisItem.progress?.stage
     return (
       <section className="flex w-full flex-col gap-4 sm:gap-6">
-        <AnalysisHeader url={analysisItem.url} filename={analysisItem.progress?.filename ?? storedReport?.filename} />
+        <AnalysisHeader
+          url={analysisItem.url}
+          filename={analysisItem.progress?.filename ?? storedReport?.filename}
+          connecting={!stage || stage === "request_received" || stage === "initial_fetch_started"}
+        />
         <AnalysisProgressPanel progress={analysisItem.progress} />
       </section>
     )
@@ -223,7 +248,7 @@ const AppItemRouteContent = ({
       />
     )
   }
-  if (storedReport) return <StoredReportPage key={storedReport.id} report={storedReport} />
+  if (storedReport) return <StoredReportPage key={storedReport.id} report={storedReport} reveal={reveal} />
   if (storedReports.isLoading) return null
   if (storedReports.error) return <ReportStorageError fullScreen message={storedReports.error} />
   return <MissingReportPage />

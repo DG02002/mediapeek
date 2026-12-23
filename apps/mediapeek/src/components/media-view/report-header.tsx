@@ -1,12 +1,15 @@
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons"
 import { Link } from "@tanstack/react-router"
+import { useState } from "react"
 import type { ReactNode } from "react"
 
 import { ActionIcon } from "~/components/action-icon"
 import { Separator } from "~/components/ui/separator"
+import { cn } from "~/lib/utils"
 
 export function ReportHeader({
   title,
+  pending,
   archiveName,
   sticky = true,
   showBack,
@@ -14,12 +17,14 @@ export function ReportHeader({
   as,
 }: {
   title: string
+  pending?: string
   archiveName?: string
   sticky?: boolean
   showBack?: boolean
   children?: ReactNode
   as?: "h1" | "h2"
 }) {
+  const [wasPending] = useState(pending !== undefined)
   return (
     <div
       data-report-header=""
@@ -39,8 +44,16 @@ export function ReportHeader({
           as={as}
           showBack={showBack}
           title={
-            <span className="line-clamp-2 break-all" title={title}>
-              {title}
+            <span
+              key={pending ? "pending" : "title"}
+              className={cn(
+                "line-clamp-2",
+                pending ? "shimmer shimmer-color-blue-500/60 w-fit" : "break-all",
+                !pending && wasPending && "title-reveal"
+              )}
+              title={pending ? undefined : title}
+            >
+              {pending ?? title}
             </span>
           }
         >

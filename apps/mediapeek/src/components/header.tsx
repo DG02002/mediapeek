@@ -16,7 +16,7 @@ function Brand() {
 
 export function Header({ brandOnly = false, reload = false }: { brandOnly?: boolean; reload?: boolean }) {
   return (
-    <header className={brandOnly ? "pt-3 sm:pt-5" : undefined}>
+    <header className={brandOnly ? "site-header pt-3 sm:pt-5" : "site-header"}>
       <div className="flex h-14 page-width items-center justify-between gap-4 sm:h-16">
         <Link
           to="/"

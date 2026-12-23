@@ -5,7 +5,7 @@ import { copyright } from "~/lib/copyright"
 export function Footer({ copyrightOnly = false }: { copyrightOnly?: boolean }) {
   return (
     <footer
-      className={`page-width flex flex-wrap items-center justify-between gap-3 pt-6 text-sm text-muted-foreground sm:pt-7 ${copyrightOnly ? "pb-6.5 sm:pb-9" : "pb-3.5 sm:pb-4"}`}
+      className={`site-footer page-width flex flex-wrap items-center justify-between gap-3 pt-6 text-sm text-muted-foreground sm:pt-7 ${copyrightOnly ? "pb-6.5 sm:pb-9" : "pb-3.5 sm:pb-4"}`}
     >
       <p className="only:mx-auto">{copyright}</p>
       {!copyrightOnly && (

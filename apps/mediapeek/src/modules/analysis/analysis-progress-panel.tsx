@@ -33,9 +33,14 @@ const steps = [
     id: "seek",
     label: "Read more data",
     color: "analysis-seek",
-    detail: "MediaInfo requested another part of the file to check the track details.",
+    detail: "MediaInfo requested more of the file and checked the track details as it read.",
   },
-  { id: "report", label: "Prepare metadata", color: "analysis-report", detail: "Organize the file and track details." },
+  {
+    id: "report",
+    label: "Get results",
+    color: "analysis-report",
+    detail: "Send the file and track details to your browser.",
+  },
 ] as const
 
 interface PreviousSegment {
@@ -279,7 +284,8 @@ function Segment({
       ref={continueMotion}
       style={{
         "--segment-width": String(width) + "%",
-        "--segment-min": state === "failed" ? "7rem" : String(Math.min(4, ms / 25)) + "px",
+        "--segment-min":
+          state === "failed" ? "7rem" : step.id === "report" && !active ? "10px" : String(Math.min(4, ms / 25)) + "px",
       }}
       className="analysis-segment w-(--segment-width) min-w-(--segment-min)"
       open={open}

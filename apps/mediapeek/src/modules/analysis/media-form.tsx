@@ -32,6 +32,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
   const { snapshot, analysisStore, requestTurnstileToken: requestAnalysisToken } = useAnalysis()
   const [formError, setFormError] = useState<string | null>(null)
   const [inputValue, setInputValue] = useState("")
+  const [leaving, setLeaving] = useState<{ from: "input" | "suggestion"; url: string }>()
   const [isClipboardDialogOpen, setIsClipboardDialogOpen] = useState(() => {
     if (import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && typeof window !== "undefined") {
       return new URLSearchParams(window.location.search).get("demo") === "clipboard-dialog"
@@ -54,17 +55,19 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
     !history.isLoading &&
     !snapshot.items.some((item) => normalizeUrl(item.url) === candidate) &&
     !history.reports.some((report) => normalizeUrl(report.sourceUrl) === candidate)
-  const startAnalysis = (url: string) => {
+  const suggestion =
+    leaving?.from === "suggestion" ? leaving.url : clipboardUrl && showSuggestion ? clipboardUrl : undefined
+  const startAnalysis = (url: string, from: "input" | "suggestion") => {
     const outcome = analysisStore.add(url, undefined, requestAnalysisToken)
     if (outcome.kind !== "error") {
-      setInputValue("")
+      setLeaving({ from, url })
       setFormError(null)
-      void navigate({ to: "/app/item/$itemId", params: { itemId: outcome.itemId } })
+      void navigate({ to: "/app/item/$itemId", params: { itemId: outcome.itemId }, viewTransition: true })
       return
     }
     setFormError(outcome.message)
   }
-  const submitUrl = (rawUrl: string) => {
+  const submitUrl = (rawUrl: string, from: "input" | "suggestion") => {
     const url = rawUrl.trim()
     if (!url) {
       setFormError("Enter a media URL.")
@@ -74,11 +77,11 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
       setFormError("Analyze one URL at a time.")
       return
     }
-    startAnalysis(url)
+    startAnalysis(url, from)
   }
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
-    submitUrl(getFormString(new FormData(event.currentTarget), "url") ?? "")
+    submitUrl(getFormString(new FormData(event.currentTarget), "url") ?? "", "input")
   }
   const handlePasteButton = async () => {
     const text = (await pasteFromClipboard())?.trim()
@@ -99,23 +102,23 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
   return (
     <form
       onSubmit={onSubmit}
+      data-leaving={leaving?.from}
       className="media-url-form flex w-full flex-col gap-1 [&_input]:h-12.5 [&_input]:text-base [&_input]:placeholder:text-base sm:[&_input]:h-11.5"
       noValidate
     >
       <div className="flex h-7 min-w-0 flex-col sm:h-6">
-        {clipboardUrl && showSuggestion && (
+        {suggestion && (
           <button
             className="flex h-full min-w-0 cursor-pointer items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={`Analyze ${clipboardUrl}`}
+            aria-label={`Analyze ${suggestion}`}
             type="button"
             onClick={() => {
-              const url = clipboardUrl
               ignoreClipboard()
-              submitUrl(url)
+              submitUrl(suggestion, "suggestion")
             }}
           >
             <span className="shimmer shimmer-color-blue-500/60 min-w-0 truncate text-base font-normal">
-              {clipboardUrl}
+              {suggestion}
             </span>
           </button>
         )}

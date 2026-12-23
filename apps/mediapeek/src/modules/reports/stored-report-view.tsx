@@ -5,7 +5,7 @@ import { useAnalysis } from "~/modules/analysis/use-analysis"
 import type { StoredReport } from "./report-storage"
 import { useStoredSession } from "./use-stored-session"
 
-export function StoredReportView({ report }: { report: StoredReport }) {
+export function StoredReportView({ report, reveal }: { report: StoredReport; reveal?: boolean }) {
   const { analysisStore, snapshot, requestTurnstileToken } = useAnalysis()
   const refreshing = snapshot.items.find((item) => item.id === report.id && item.status === "analyzing")
   function reanalyze() {
@@ -16,6 +16,7 @@ export function StoredReportView({ report }: { report: StoredReport }) {
   return (
     <MediaView
       reportId={report.id}
+      reveal={reveal}
       refreshing={refreshing}
       onReanalyze={reanalyze}
       timings={report.timings}

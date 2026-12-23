@@ -25,7 +25,7 @@ it("sizes measured segments by duration and reveals details on demand", () => {
   expect(screen.queryByText(/MediaInfo requested/)).toBeNull()
   expect(width("Read more data, 2.0 s")).toBeCloseTo(2 * width("Connect to source, 1.00 s"))
   expect(screen.getByText("4.0 s")).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "Still to come" })).toHaveAccessibleDescription("Prepare metadata")
+  expect(screen.getByRole("button", { name: "Still to come" })).toHaveAccessibleDescription("Get results")
   fireEvent.click(screen.getByRole("button", { name: "Read more data, 2.0 s" }))
   expect(screen.getByText(/MediaInfo requested/)).toBeInTheDocument()
   rerender(<AnalysisProgressPanel timings={{ connect: 100, read: 200, inspect: 650, report: 50 }} />)
@@ -59,12 +59,12 @@ it("leaves unattempted stages empty when analysis fails", () => {
   const { rerender } = render(<AnalysisProgressPanel timings={{ connect: 112 }} failed="connect" />)
   expect(screen.getByRole("button", { name: "Connect to source, 112 ms" })).toHaveAccessibleDescription("Failed")
   expect(screen.getByRole("button", { name: "Not run" })).toHaveAccessibleDescription(
-    "Read file header, Analyze tracks, Prepare metadata"
+    "Read file header, Analyze tracks, Get results"
   )
   rerender(<AnalysisProgressPanel timings={{ connect: 182, read: 324 }} failed="read" />)
   expect(screen.getByRole("button", { name: "Read file header, 324 ms" })).toHaveAccessibleDescription("Failed")
   expect(width("Connect to source, 182 ms") / width("Read file header, 324 ms")).toBeCloseTo(182 / 324)
   fireEvent.click(screen.getByRole("button", { name: "Not run" }))
-  expect(screen.getByText("Analyze tracks, Prepare metadata")).toBeInTheDocument()
+  expect(screen.getByText("Analyze tracks, Get results")).toBeInTheDocument()
   expect(screen.getByText("506 ms")).toBeInTheDocument()
 })

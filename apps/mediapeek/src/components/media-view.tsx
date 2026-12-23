@@ -20,6 +20,7 @@ import {
   selectOutput,
 } from "~/features/settings/media-view-preference"
 import type { MediaViewMode } from "~/features/settings/media-view-preference"
+import { cn } from "~/lib/utils"
 import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-panel"
 import { createBrowserAnalysisSessionForOutputs } from "~/modules/analysis/analysis-session"
 import type { AnalysisSession, AnalysisProgress } from "~/modules/analysis/analysis-session"
@@ -43,6 +44,7 @@ interface MediaViewProps {
   session?: Pick<AnalysisSession, "output" | "cancel">
   requestTurnstileToken?: () => Promise<string | null>
   initialTextView?: boolean
+  reveal?: boolean
   demo?: boolean
   stored?: boolean
   onReanalyze?: () => void
@@ -213,14 +215,18 @@ export function MediaView(props: MediaViewProps) {
     <MediaReportSections
       report={report}
       showOriginalTitles={showOriginalTitles}
-      className={props.demo ? "sample-report flex flex-col gap-6 interactive-tracks" : "space-y-6 interactive-tracks"}
+      className={cn(
+        "interactive-tracks",
+        props.demo ? "sample-report flex flex-col gap-6" : "space-y-6",
+        props.reveal && !override && "report-reveal"
+      )}
     />
   )
   const content = (
     <div
       ref={containerRef}
       className={
-        props.demo ? "w-full min-w-0 space-y-5 px-4 pt-3 pb-8 sm:px-8" : "w-full min-w-0 space-y-4 pb-20 sm:space-y-6"
+        props.demo ? "w-full min-w-0 space-y-5 px-4 pt-3 pb-8 sm:px-8" : "w-full min-w-0 space-y-4 sm:space-y-6"
       }
     >
       <MediaHeader
