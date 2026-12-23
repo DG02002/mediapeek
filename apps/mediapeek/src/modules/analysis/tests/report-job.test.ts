@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest"
 
 import { reportStorageStore as store, clearStoredReports } from "~/modules/reports/report-storage"
 
+import { createBrowserAnalysisSession } from "../analysis-session"
+import { createAnalysisStore } from "../analysis-store"
 import { runReportJob } from "../report-job"
 import type { ReportJob } from "../report-job"
 
@@ -214,4 +216,35 @@ it("keeps the previous entry until a refresh succeeds and retains empty formats"
   )
   await store.list()
   expect(store.getSnapshot().reports).toMatchObject([{ id, status: "done", filename: "new.mkv", outputs }])
+})
+
+it("keeps the server's filename when the analysis fails", async () => {
+  enableLocks()
+  const events = [
+    { type: "progress", stage: "waiting_for_first_byte", title: "Waiting", message: "Waiting", filename: "Movie.mkv" },
+    { type: "progress", stage: "analysis_started", title: "Analyzing", message: "Reading" },
+    { type: "error", error: { code: "CPU_BUDGET_EXCEEDED", message: "Analysis timed out.", retryable: false } },
+  ]
+  const body = events.map((event) => JSON.stringify({ requestId: "request", ...event }) + "\n").join("")
+  const fetchSpy = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(body, { headers: { "content-type": "application/x-ndjson" } }))
+  const session = createBrowserAnalysisSession()
+  const names = new Set<string | undefined>()
+  session.subscribe(() => {
+    const state = session.getSnapshot()
+    if (state.phase === "analyzing" && state.progress) names.add(state.progress.filename)
+  })
+  const analyses = createAnalysisStore(session, () => id, [], runReportJob)
+  const failed = Promise.withResolvers<void>()
+  analyses.subscribe(() => {
+    if (!analyses.getSnapshot().items.length) failed.resolve()
+  })
+  analyses.add("https://example.org/download.aspx?file=token")
+  await failed.promise
+  await store.list()
+  expect([...names]).toEqual(["Movie.mkv"])
+  expect(store.getSnapshot().reports).toMatchObject([{ id, status: "error", filename: "Movie.mkv" }])
+  expect(fetchSpy).toHaveBeenCalledOnce()
+  fetchSpy.mockRestore()
 })

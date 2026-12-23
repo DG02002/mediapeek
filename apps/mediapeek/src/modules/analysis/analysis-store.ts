@@ -127,7 +127,9 @@ export function createAnalysisStore(
           signal: controller.signal,
           failureTiming: () => {
             const state = session.getSnapshot()
-            return state.phase === "failed" ? { timings: state.timings, failedStep: state.failedStep } : undefined
+            if (state.phase !== "failed") return
+            const { timings, failedStep, filename } = state
+            return { timings, failedStep, ...(filename ? { filename } : null) }
           },
           analyze: () => session.analyze(url, token, requestChallenge),
         })

@@ -6,13 +6,15 @@ import type { ArchiveEntryInspection } from "@mediapeek/shared/archive"
 import { getMediaInfoMetadataFilename } from "@mediapeek/shared/filename"
 import type { FilenameSource } from "@mediapeek/shared/filename"
 
-import { CpuBudgetExceededError, isAnalyzerFailure } from "../fetch/error-utils"
+import { CpuBudgetExceededError, isAnalyzerFailure, ReadBudgetExceededError } from "../fetch/error-utils"
 import { isArchiveExtension } from "../fetch/server-utils"
 import { createMediaInfo } from "./index"
 import type { MediaInfoInstance } from "./index"
 import type { JsonMediaInfo, MediaInfoTrack } from "./mediainfo-json"
 
 const DEFAULT_ANALYSIS_TIMEOUT_MS = 25_000
+const FORWARD_READ_TIME_SHARE = 0.8
+const MATROSKA_FORWARD_READ_TIME_SHARE = 0.3
 export interface MediaInfoDiagnostics {
   objectProcessError?: string
   formatErrors: Record<string, string>
@@ -125,6 +127,14 @@ const processObjectResult = (options: {
   }
 }
 
+const assertReadable = (result: JsonMediaInfo, stopped: Error | undefined) => {
+  if (!stopped) return
+  const sections = typeof result === "string" ? result.trim().split(/\r?\n\r?\n/) : (result.media?.track ?? [])
+  if (sections.length < 2) throw stopped
+}
+
+const isMatroska = (opening: Uint8Array) => [0x1a, 0x45, 0xdf, 0xa3].every((byte, index) => opening[index] === byte)
+
 interface Parser {
   instance: MediaInfoInstance
   full: boolean
@@ -183,13 +193,33 @@ export async function analyzeMediaBuffer({
     displayFilename: inner ?? filename,
     resolvedFilenameSource: inner ? "archive-inner" : filenameSource,
   }
+  // Matroska lists its tracks before the media data, so a shorter walk already has them all.
+  const walkShare = isMatroska(fileBuffer) ? MATROSKA_FORWARD_READ_TIME_SHARE : FORWARD_READ_TIME_SHARE
+  const walkUntil = performance.now() + timeoutMs * walkShare
+  let nextOffset = 0
+  let stopped: Error | undefined
+  // MediaInfo can walk a whole file to refine averages. An empty chunk ends the walk and keeps what it already found.
   const read: ReadChunk = async (size, offset) => {
     signal.throwIfAborted()
-    const chunk = remoteReadChunk
-      ? await remoteReadChunk(size, offset, signal)
-      : fileBuffer.subarray(offset, offset + size)
-    signal.throwIfAborted()
-    return chunk
+    if (!remoteReadChunk) return fileBuffer.subarray(offset, offset + size)
+    const walking = offset > 0 && offset === nextOffset
+    const walkDeadline = walking ? AbortSignal.timeout(Math.max(0, walkUntil - performance.now())) : undefined
+    try {
+      const chunk = await remoteReadChunk(size, offset, walkDeadline ? AbortSignal.any([signal, walkDeadline]) : signal)
+      signal.throwIfAborted()
+      nextOffset = offset + chunk.length
+      return chunk
+    } catch (error) {
+      signal.throwIfAborted()
+      if (walkDeadline?.aborted) {
+        stopped = new CpuBudgetExceededError("Media analysis timed out.", error)
+      } else if (error instanceof ReadBudgetExceededError) {
+        stopped = error
+      } else {
+        throw error
+      }
+      return new Uint8Array(0)
+    }
   }
   let parser: Parser | undefined
   let acquired = false
@@ -222,9 +252,11 @@ export async function analyzeMediaBuffer({
       }
       signal.throwIfAborted()
       analysisOutputFormats.configure(key, instance)
+      stopped = undefined
       try {
         const resultData = await instance.analyzeData(() => fileSize, read)
         signal.throwIfAborted()
+        assertReadable(resultData, stopped)
         if (key === "json" || key === "normalJson") {
           state.results[key] = processObjectResult({
             resultData,

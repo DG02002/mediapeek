@@ -21,7 +21,7 @@ function failure(error: unknown): AnalyzeError {
     return { code: "RATE_LIMITED", message: error.message, retryable: false }
   }
   if (error instanceof CpuBudgetExceededError) {
-    return { code: "CPU_BUDGET_EXCEEDED", message: "Analysis timed out.", retryable: true }
+    return { code: "CPU_BUDGET_EXCEEDED", message: "Analysis timed out.", retryable: false }
   }
   if (error instanceof UpstreamFetchError) {
     return { code: "UPSTREAM_FETCH_FAILED", message: error.message, retryable: true }
@@ -63,7 +63,8 @@ export default class AnalyzerService extends WorkerEntrypoint {
           formats,
           signal: abort.signal,
           timeoutMs,
-          reportProgress: (stage, title, message) => emit({ type: "progress", stage, title, message, requestId }),
+          reportProgress: (stage, title, message, filename) =>
+            emit({ type: "progress", stage, title, message, filename, requestId }),
         }).then(
           ({ results, diagnostics }) => {
             if (!Object.keys(results).length) {

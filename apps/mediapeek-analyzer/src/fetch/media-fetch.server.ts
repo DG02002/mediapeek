@@ -182,7 +182,8 @@ async function initialSegment(
       await progress?.(
         "waiting_for_first_byte",
         "Waiting for First Byte",
-        "Waiting for the source to send media bytes."
+        "Waiting for the source to send media bytes.",
+        disposition(response)
       )
       const firstChunk = await readFirstChunkWithTimeout(reader, fallback ? 25_000 : 15_000, deadline)
       if (firstChunk?.length) {

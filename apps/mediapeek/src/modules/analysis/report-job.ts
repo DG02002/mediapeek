@@ -13,7 +13,7 @@ export interface ReportJob {
   url: string
   mode: "new" | "retry" | "recover" | "refresh"
   signal: AbortSignal
-  failureTiming?: () => Pick<StoredReport, "timings" | "failedStep"> | undefined
+  failureTiming?: () => Partial<Pick<StoredReport, "timings" | "failedStep" | "filename">> | undefined
   analyze: () => Promise<AnalysisResult>
 }
 

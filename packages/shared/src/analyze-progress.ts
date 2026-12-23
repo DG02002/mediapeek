@@ -18,7 +18,8 @@ export type AnalyzeProgressStage = (typeof stages)[number]
 export type AnalyzeProgressReporter = (
   stage: AnalyzeProgressStage,
   title: string,
-  message: string
+  message: string,
+  filename?: string
 ) => Promise<void> | void
 export type AnalyzeStreamProgressEvent = {
   type: "progress"
@@ -26,6 +27,7 @@ export type AnalyzeStreamProgressEvent = {
   stage: AnalyzeProgressStage
   title: string
   message: string
+  filename?: string
 }
 export type AnalyzeStreamSuccessEvent = { type: "success"; requestId: string } & Outputs
 export type AnalyzeStreamErrorEvent = { type: "error"; requestId: string; error: AnalyzeError }
@@ -46,7 +48,8 @@ export function isStreamEvent(value: unknown): value is AnalyzeStreamEvent {
         "message" in value &&
         stages.some((stage) => stage === value.stage) &&
         typeof value.title === "string" &&
-        typeof value.message === "string"
+        typeof value.message === "string" &&
+        (!("filename" in value) || typeof value.filename === "string")
       )
     default:
       return false

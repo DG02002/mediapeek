@@ -6,6 +6,7 @@ class AnalyzerError extends Error {
 }
 export class UpstreamFetchError extends AnalyzerError {}
 export class ValidationFailureError extends AnalyzerError {}
+export class ReadBudgetExceededError extends ValidationFailureError {}
 export class RateLimitedError extends AnalyzerError {}
 export class CpuBudgetExceededError extends AnalyzerError {}
 export class AnalyzerReadTimeoutError extends UpstreamFetchError {

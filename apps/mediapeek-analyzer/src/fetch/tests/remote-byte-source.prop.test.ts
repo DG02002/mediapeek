@@ -1,7 +1,7 @@
 import fc from "fast-check"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
-import { UpstreamFetchError, ValidationFailureError } from "../error-utils"
+import { ReadBudgetExceededError, UpstreamFetchError, ValidationFailureError } from "../error-utils"
 import { fetchMediaChunk } from "../media-fetch.server"
 import { createRemoteByteSource } from "../remote-byte-source"
 import { ARCHIVE_INITIAL_READ_BYTES } from "../remote-byte-source"
@@ -99,11 +99,18 @@ it("gets metadata and the opening bytes with one ranged GET", async () => {
   const response = range(new Uint8Array(4), 4_373_212_360)
   response.headers.set("content-disposition", 'attachment; filename="movie.mkv"')
   const mock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(response)
-  expect(await fetchMediaChunk({ initialUrl })).toMatchObject({
+  const reportProgress = vi.fn()
+  expect(await fetchMediaChunk({ initialUrl, reportProgress })).toMatchObject({
     fileSize: 4_373_212_360,
     filename: "movie.mkv",
     filenameSource: "content-disposition-get",
   })
+  expect(reportProgress).toHaveBeenCalledWith(
+    "waiting_for_first_byte",
+    expect.any(String),
+    expect.any(String),
+    "movie.mkv"
+  )
   expect(mock).toHaveBeenCalledOnce()
   expect(mock.mock.calls[0][1]?.method ?? "GET").toBe("GET")
   expect(new Headers(mock.mock.calls[0][1]?.headers).get("range")).toBe("bytes=0-524287")
@@ -229,8 +236,8 @@ beforeEach(() => {
   mockedSafeMediaFetch.mockReset().mockImplementation(mockRangeResponse)
 })
 it("evicts the least recently used remote span at 8 MB", async () => {
-  const source = sourceFor(4 + 33 * REMOTE_RANGE_CHUNK_SIZE)
-  const read = (index: number) => source.readChunk(1, 5 + index * REMOTE_RANGE_CHUNK_SIZE)
+  const source = sourceFor(4 + 67 * REMOTE_RANGE_CHUNK_SIZE)
+  const read = (index: number) => source.readChunk(1, 5 + (2 * index + 1) * REMOTE_RANGE_CHUNK_SIZE)
   for (let index = 0; index < 32; index++) {
     await read(index)
   }
@@ -252,16 +259,25 @@ it.each([20, 500_000])("rejects shifted and truncated ranges without caching (si
   await expect(source.readChunk(1, 5)).resolves.toHaveLength(1)
   expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(3)
 })
-it("stops at the download limit with an error that is not retried", async () => {
-  const openingBytes = 4
-  const chunks = Math.floor((12 * 1024 * 1024 - openingBytes) / REMOTE_RANGE_CHUNK_SIZE)
-  const source = sourceFor(openingBytes + (chunks + 1) * REMOTE_RANGE_CHUNK_SIZE)
-  const read = (index: number) => source.readChunk(1, 5 + index * REMOTE_RANGE_CHUNK_SIZE)
-  for (let index = 0; index < chunks; index++) {
-    await read(index)
-  }
-  await expect(read(chunks)).rejects.toBeInstanceOf(ValidationFailureError)
-  expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(chunks)
+const requestedRanges = () =>
+  mockedSafeMediaFetch.mock.calls.map(([, init]) => new Headers(init?.headers).get("range") ?? "")
+it("grows forward reads and stops at the download limit", async () => {
+  const limit = 12 * 1024 * 1024
+  const source = sourceFor(limit * 2)
+  let offset = 4
+  await expect(
+    (async () => {
+      for (;;) offset += (await source.readChunk(REMOTE_RANGE_CHUNK_SIZE, offset)).length
+    })()
+  ).rejects.toBeInstanceOf(ReadBudgetExceededError)
+  expect(offset).toBe(limit - REMOTE_RANGE_CHUNK_SIZE + 4)
+  expect(requestedRanges()).toEqual(["bytes=4-1048579", "bytes=1048580-5242883", "bytes=5242884-12320771"])
+})
+it("keeps isolated seeks small", async () => {
+  const source = sourceFor(100 * 1024 * 1024)
+  await source.readChunk(1, 4 + 40 * REMOTE_RANGE_CHUNK_SIZE)
+  await source.readChunk(1, 4 + 80 * REMOTE_RANGE_CHUNK_SIZE)
+  expect(requestedRanges()).toEqual(["bytes=10485764-10747907", "bytes=20971524-21233667"])
 })
 it("propagates caller cancellation to an in-flight range", async () => {
   const controller = new AbortController()
@@ -324,13 +340,13 @@ it("expands a disguised ZIP without refetching the prefix", async () => {
   expect(new Headers(mock.mock.calls[1][1]?.headers).get("range")).toBe("bytes=524288-" + String(bytes.length - 1))
 })
 
-it("assembles a large seek in spans of at most two MiB", async () => {
-  const size = 2 * 1024 * 1024 + 1
+it("assembles a large seek in spans of at most eight MiB", async () => {
+  const size = 8 * 1024 * 1024 + 1
   const bytes = await sourceFor(size + 4).readChunk(size, 4)
   expect(bytes.byteLength).toBe(size)
   expect(mockedSafeMediaFetch.mock.calls.map(([, init]) => new Headers(init?.headers).get("range"))).toEqual([
-    "bytes=4-2097155",
-    "bytes=2097156-2097156",
+    "bytes=4-8388611",
+    "bytes=8388612-8388612",
   ])
 })
 

@@ -141,7 +141,7 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
                     <RecentRow
                       key={item.id}
                       id={item.id}
-                      title={savedItem?.filename}
+                      title={item.progress?.filename ?? savedItem?.filename}
                       sourceUrl={item.url}
                       outputs={item.analysis?.outputs}
                       status={item.status}

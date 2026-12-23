@@ -1,14 +1,15 @@
 import type { AnalyzeProgressReporter } from "@mediapeek/shared/analyze-progress"
 import { readStreamBytesWithinLimit } from "@mediapeek/shared/contracts/stream"
 
-import { UpstreamFetchError, ValidationFailureError } from "./error-utils"
+import { ReadBudgetExceededError, UpstreamFetchError, ValidationFailureError } from "./error-utils"
 import { safeMediaFetch } from "./safe-media-fetch.server"
 import { getEmulationHeaders } from "./server-utils"
 
 const EXTERNAL_READ_TIMEOUT_MS = 30_000
 export const ARCHIVE_INITIAL_READ_BYTES = 2 * 1024 * 1024
 const REMOTE_RANGE_CHUNK_SIZE = 256 * 1024
-const REMOTE_RANGE_FETCH_LIMIT = 2 * 1024 * 1024
+const REMOTE_RANGE_FETCH_LIMIT = 8 * 1024 * 1024
+const READ_AHEAD_GROWTH = 4
 const MAX_TOTAL_FETCH_BYTES = 12 * 1024 * 1024
 const REMOTE_RANGE_CACHE_LIMIT = 8 * 1024 * 1024
 export interface MediaByteSource {
@@ -104,7 +105,7 @@ export function updateRangeCache(
   if (!value) return cache
   const remaining = cache.remaining - (incoming?.length ?? 0)
   if (remaining < 0) {
-    throw new ValidationFailureError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
+    throw new ReadBudgetExceededError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
   }
   const chunks = new Map(cache.chunks)
   chunks.delete(key)
@@ -168,13 +169,18 @@ export const createRemoteByteSource = (
   let cache: RangeCache = { chunks: new Map(), bytes: 0, remaining: MAX_TOTAL_FETCH_BYTES - initialBuffer.length }
   const remoteBaseOffset = initialBuffer.byteLength
   let didReportRemoteSeekFetch = false
+  let lastSpan = { end: remoteBaseOffset, size: REMOTE_RANGE_CHUNK_SIZE }
   const getRemoteChunkStart = (offset: number) => {
     const delta = offset - remoteBaseOffset
     return remoteBaseOffset + Math.floor(delta / REMOTE_RANGE_CHUNK_SIZE) * REMOTE_RANGE_CHUNK_SIZE
   }
   const getRemoteSpanEnd = (chunkStart: number, requestedEnd: number) => {
-    const desiredEnd = Math.max(chunkStart + REMOTE_RANGE_CHUNK_SIZE, requestedEnd)
-    const boundedEnd = Math.min(desiredEnd, chunkStart + REMOTE_RANGE_FETCH_LIMIT)
+    // MediaInfo often walks forward in small steps. Growing each request keeps slow sources from adding a wait per step.
+    const readAhead = chunkStart === lastSpan.end ? lastSpan.size * READ_AHEAD_GROWTH : REMOTE_RANGE_CHUNK_SIZE
+    const desiredEnd = Math.max(chunkStart + readAhead, requestedEnd)
+    const affordable = Math.floor(cache.remaining / REMOTE_RANGE_CHUNK_SIZE) * REMOTE_RANGE_CHUNK_SIZE
+    const limit = Math.max(REMOTE_RANGE_CHUNK_SIZE, Math.min(REMOTE_RANGE_FETCH_LIMIT, affordable))
+    const boundedEnd = Math.min(desiredEnd, chunkStart + limit)
     return fileSize === undefined ? boundedEnd : Math.min(fileSize, boundedEnd)
   }
   const setChunk = (key: number, bytes: Uint8Array) => {
@@ -186,7 +192,7 @@ export const createRemoteByteSource = (
     const spanEnd = getRemoteSpanEnd(spanStart, requestedEnd)
     if (spanEnd <= spanStart) return
     if (spanEnd - spanStart > cache.remaining) {
-      throw new ValidationFailureError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
+      throw new ReadBudgetExceededError("Remote read budget exceeded. This file needs more than MediaPeek can read.")
     }
     if (!didReportRemoteSeekFetch) {
       didReportRemoteSeekFetch = true
@@ -210,6 +216,7 @@ export const createRemoteByteSource = (
     diagnostics.seekFetchCount = (diagnostics.seekFetchCount ?? 0) + 1
     diagnostics.seekBytesFetched = (diagnostics.seekBytesFetched ?? 0) + body.byteLength
     storeRemoteSpanChunks({ body, responseStart: spanStart, spanStart, spanEnd, setChunk })
+    lastSpan = { end: spanEnd, size: spanEnd - spanStart }
   }
   return {
     initialBuffer,

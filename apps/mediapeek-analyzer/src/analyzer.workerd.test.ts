@@ -2,7 +2,7 @@ import { createExecutionContext } from "cloudflare:test"
 import fc from "fast-check"
 import { describe, expect, it, vi } from "vitest"
 
-import { ValidationFailureError } from "./fetch/error-utils"
+import { ReadBudgetExceededError, ValidationFailureError } from "./fetch/error-utils"
 import { fetchMediaChunk } from "./fetch/media-fetch.server"
 import { validateUrl } from "./fetch/server-utils"
 import AnalyzerService from "./index"
@@ -236,6 +236,43 @@ it("aborts a stalled remote read at the analysis deadline and frees the parser",
   expect(reason).toMatchObject({ name: "TimeoutError" })
   const next = await analyzeMediaBuffer({ filename: "next.wav", fileBuffer, requestedFormats: ["json"] })
   expect(next.results.json).toContain("next.wav")
+})
+
+it("reports what it found when the read budget ends a forward walk", async () => {
+  const fileBuffer = wav()
+  const analyze = (opening: number) =>
+    analyzeMediaBuffer({
+      filename: "walk.wav",
+      fileBuffer,
+      requestedFormats: ["json", "text"],
+      remoteReadChunk: async (_size, offset) => {
+        if (offset > 0) throw new ReadBudgetExceededError("Remote read budget exceeded.")
+        return fileBuffer.subarray(0, opening)
+      },
+    })
+  const { results, diagnostics } = await analyze(200)
+  expect(results.json).toContain('"@type":"Audio"')
+  expect(results.text).toContain("Audio")
+  expect(diagnostics.formatErrors).toEqual({})
+  await expect(analyze(10)).rejects.toBeInstanceOf(ReadBudgetExceededError)
+})
+
+it("ends a slow forward walk in the middle of a read", async () => {
+  const fileBuffer = wav()
+  const timeout = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockReturnValueOnce(new AbortController().signal)
+    .mockReturnValueOnce(AbortSignal.abort(new DOMException("Timeout", "TimeoutError")))
+  const { results } = await analyzeMediaBuffer({
+    filename: "slow.wav",
+    fileBuffer,
+    requestedFormats: ["json"],
+    remoteReadChunk: async (_size, offset, signal) => {
+      signal?.throwIfAborted()
+      return fileBuffer.subarray(offset, offset + 200)
+    },
+  }).finally(() => timeout.mockRestore())
+  expect(results.json).toContain('"@type":"Audio"')
 })
 
 it("keeps finished output when a later format cannot read the source", async () => {

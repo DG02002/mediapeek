@@ -102,12 +102,10 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
       className="media-url-form flex w-full flex-col gap-1 [&_input]:h-12.5 [&_input]:text-base [&_input]:placeholder:text-base sm:[&_input]:h-11.5"
       noValidate
     >
-      <div className="clipboard-suggestion-row flex h-7 min-w-0 flex-col sm:h-6">
+      <div className="flex h-7 min-w-0 flex-col sm:h-6">
         {clipboardUrl && showSuggestion && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="min-w-0 justify-start"
+          <button
+            className="flex h-full min-w-0 cursor-pointer items-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
             aria-label={`Analyze ${clipboardUrl}`}
             type="button"
             onClick={() => {
@@ -119,7 +117,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
             <span className="shimmer shimmer-color-blue-500/60 min-w-0 truncate text-base font-normal">
               {clipboardUrl}
             </span>
-          </Button>
+          </button>
         )}
       </div>
       {formError && (

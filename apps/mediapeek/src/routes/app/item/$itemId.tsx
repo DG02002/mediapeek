@@ -69,9 +69,9 @@ const AnalysisResultPage = ({
   )
 }
 
-function AnalysisHeader({ url }: { url: string }) {
+function AnalysisHeader({ url, filename }: { url: string; filename?: string }) {
   return (
-    <ReportHeader showBack title={extractFilenameFromUrl(url) || url}>
+    <ReportHeader showBack title={filename || extractFilenameFromUrl(url) || url}>
       <p className="w-full truncate text-xs text-muted-foreground sm:text-sm" title={url}>
         {url}
       </p>
@@ -104,7 +104,7 @@ const AnalysisFailurePage = ({
   }
   return (
     <section className="flex w-full flex-col gap-4 sm:gap-6">
-      <AnalysisHeader url={item.url} />
+      <AnalysisHeader url={item.url} filename={report?.filename} />
       {(report?.timings ?? item.timings) && (
         <AnalysisProgressPanel
           timings={report?.timings ?? item.timings}
@@ -203,7 +203,7 @@ const AppItemRouteContent = ({
   if (analysisItem?.status === "analyzing" && storedReport?.status !== "done") {
     return (
       <section className="flex w-full flex-col gap-4 sm:gap-6">
-        <AnalysisHeader url={analysisItem.url} />
+        <AnalysisHeader url={analysisItem.url} filename={analysisItem.progress?.filename ?? storedReport?.filename} />
         <AnalysisProgressPanel progress={analysisItem.progress} />
       </section>
     )

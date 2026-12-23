@@ -57,6 +57,7 @@ export interface AnalysisProgress {
   readonly extraRead?: boolean
   readonly title: string
   readonly message: string
+  readonly filename?: string
 }
 
 type AnalysisSessionSnapshot =
@@ -69,6 +70,7 @@ type AnalysisSessionSnapshot =
       readonly failedStep: keyof Timings
       readonly url: string
       readonly message: string
+      readonly filename?: string
     }
 export interface AnalysisSession {
   getSnapshot(this: void): AnalysisSessionSnapshot
@@ -129,9 +131,9 @@ async function request(
   })
   if (isAnalyzeProgressStreamResponse(response)) {
     let extraRead = false
-    const terminal = await readAnalyzeStreamResponse(response, ({ stage, title, message }) => {
+    const terminal = await readAnalyzeStreamResponse(response, ({ stage, title, message, filename }) => {
       if (stage === "remote_seek_fetch_started") extraRead = true
-      onProgress?.({ stage, title, message, extraRead })
+      onProgress?.({ stage, title, message, filename, extraRead })
     })
     if (terminal.type === "error") {
       throw new AnalysisRequestError(terminal.error.message, terminal.error.retryable, {
@@ -250,14 +252,16 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
     }
     const measure = startTiming()
     let failedStep: keyof Timings = "connect"
+    let filename: string | undefined
     update({ phase: "analyzing", url })
     try {
       const { requestId, results, warnings } = await run(url, ["json"], challenge, token, (progress) => {
         failedStep = progress.stage ? checkpoint[progress.stage] : "connect"
+        filename = progress.filename ?? filename
         update({
           phase: "analyzing",
           url,
-          progress: { ...progress, timings: measure(progress.stage), observedAt: Date.now() },
+          progress: { ...progress, filename, timings: measure(progress.stage), observedAt: Date.now() },
         })
       })
       const analysis = { url, requestId, outputs: results, warnings, timings: measure() }
@@ -269,6 +273,7 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
         url,
         timings: measure(),
         failedStep,
+        filename,
         message: error instanceof Error ? error.message : "Analysis failed.",
       })
       throw error

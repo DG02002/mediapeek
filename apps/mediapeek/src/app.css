@@ -113,8 +113,7 @@
   }
 }
 
-.media-url-form [data-slot="input-group"] input,
-.clipboard-suggestion-row button {
+.media-url-form [data-slot="input-group"] input {
   padding-inline-start: calc(var(--spacing) * 4);
 }
 

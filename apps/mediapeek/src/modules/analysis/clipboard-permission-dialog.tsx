@@ -24,7 +24,7 @@ interface ClipboardPermissionDialogProps {
 function ClipboardPreview() {
   return (
     <div aria-hidden="true" className="bg-muted/35 relative shrink-0 overflow-hidden rounded-t-2xl border-b px-6 py-8">
-      <div className="clipboard-suggestion mb-2 border-s border-transparent ps-4">
+      <div className="clipboard-suggestion mb-2">
         <span className="shimmer shimmer-color-blue-500/60 block w-fit max-w-full truncate text-base">
           https://example.com/movie.mp4
         </span>
