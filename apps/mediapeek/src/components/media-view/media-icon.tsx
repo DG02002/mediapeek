@@ -1,6 +1,8 @@
-import { createContext, use } from "react"
+import { use } from "react"
 
 import { cn } from "~/lib/utils"
+
+import { ExportBadgeTheme } from "./export-badge-theme"
 
 const BADGE_ASPECT_RATIOS = new Map<string, number>(
   Object.entries({
@@ -32,8 +34,6 @@ const BADGE_ASPECT_RATIOS = new Map<string, number>(
     spatial: 1744 / 810,
   })
 )
-
-export const ExportBadgeTheme = createContext<"light" | "dark" | null>(null)
 
 export const MediaIcon = ({ name, className }: { name: string; className?: string }) => {
   const aspectRatio = BADGE_ASPECT_RATIOS.get(name) ?? 26 / 15

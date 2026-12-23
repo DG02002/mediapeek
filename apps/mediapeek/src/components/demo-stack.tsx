@@ -87,7 +87,7 @@ function Block({ step }: { step: number | undefined }) {
     let begin: number | undefined
     let frame = 0
     const tick = (now: number) => {
-      begin ??= now
+      if (begin === undefined) begin = now
       const time = now - begin
       draw(poses[step](time))
       if (time < motion) frame = requestAnimationFrame(tick)

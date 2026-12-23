@@ -52,9 +52,8 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
       setOpen(false)
     } catch (error_) {
       setError(error_ instanceof Error ? error_.message : "Couldn’t create the image. Try a smaller size.")
-    } finally {
-      setBusy(false)
     }
+    setBusy(false)
   }
 
   return (

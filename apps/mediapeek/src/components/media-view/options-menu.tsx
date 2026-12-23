@@ -106,14 +106,10 @@ export function OptionsMenu({
   const trigger = useRef<HTMLButtonElement>(null)
   async function share(id: AnalysisOutputId, label: string) {
     setSharing(true)
-    try {
-      const address = await getShareUrl(id, label)
-      if (address) {
-        setOpen(true)
-        setLink({ url: address, label })
-      }
-    } finally {
-      setSharing(false)
+    const address = await getShareUrl(id, label).finally(() => setSharing(false))
+    if (address) {
+      setOpen(true)
+      setLink({ url: address, label })
     }
   }
   const [preview, setPreview] = useState<MediaReport | null>(null)

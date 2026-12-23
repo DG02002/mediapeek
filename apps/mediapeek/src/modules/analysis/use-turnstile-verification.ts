@@ -36,11 +36,7 @@ export const useTurnstileVerification = () => {
         settle(null)
       }
       signal?.addEventListener("abort", cancel, { once: true })
-      try {
-        return await tokenPromise
-      } finally {
-        signal?.removeEventListener("abort", cancel)
-      }
+      return tokenPromise.finally(() => signal?.removeEventListener("abort", cancel))
     },
     [settle]
   )

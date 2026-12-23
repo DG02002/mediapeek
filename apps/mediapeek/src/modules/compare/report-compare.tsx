@@ -16,32 +16,12 @@ import { Spinner } from "~/components/ui/spinner"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs"
 import { describeOutput, useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
 
-import { defaults, DiffControls } from "./diff-controls"
-import type { DiffPreferences, DiffSettings } from "./diff-controls"
+import type { CompareOutputFormat } from "./compare-search"
+import { DiffControls } from "./diff-controls"
+import { defaults } from "./diff-settings"
+import type { DiffPreferences, DiffSettings } from "./diff-settings"
 import { useMissingOutput } from "./use-missing-output"
 import type { SavedFile } from "./use-missing-output"
-
-export type CompareOutputFormat = "json" | "text"
-export interface CompareSearch {
-  item: Array<string>
-  format?: string
-}
-
-export function validateCompareSearch(search: { item?: unknown; format?: unknown }): CompareSearch {
-  const { format, item } = search
-  const validatedSearch: CompareSearch = {
-    item:
-      typeof item === "string"
-        ? [item]
-        : Array.isArray(item)
-          ? item.filter((id): id is string => typeof id === "string").slice(0, 2)
-          : [],
-  }
-  if (format === "text" || format === "json") {
-    validatedSearch.format = format
-  }
-  return validatedSearch
-}
 
 const COMPARE_FORMATS: ReadonlyArray<{ readonly id: CompareOutputFormat; readonly label: string }> = [
   { id: "json", label: "JSON" },

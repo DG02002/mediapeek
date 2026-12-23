@@ -12,7 +12,8 @@ import { reportStorageStore } from "~/modules/reports/report-storage"
 import { uploadToPrivateBin } from "~/modules/share/privatebin"
 import { useMediaActions } from "~/modules/share/use-media-actions"
 
-import { ReportCompare, validateCompareSearch } from "../report-compare"
+import { validateCompareSearch } from "../compare-search"
+import { ReportCompare } from "../report-compare"
 
 const search = vi.hoisted(() => ({ item: ["base", "target"], format: "text" }))
 vi.mock("@tanstack/react-router", () => ({ Link: "a", useNavigate: () => vi.fn(), useSearch: () => search }))

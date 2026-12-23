@@ -2,7 +2,8 @@ import { cleanBitrateString, mapDolbyProfile } from "~/lib/formatters"
 import type { VideoTrackReport } from "~/modules/reports/media-report"
 
 import { ArchiveEstimateTooltip } from "./archive-estimate-tooltip"
-import { Details, profile } from "./media-detail-item"
+import { Details } from "./media-detail-item"
+import { profile } from "./track-profile"
 
 type Props = { video: VideoTrackReport; estimatedSize: boolean }
 export function VideoTrackItem({ video, estimatedSize }: Props) {

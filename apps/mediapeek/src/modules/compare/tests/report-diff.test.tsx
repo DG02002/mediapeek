@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest"
 
 import { ThemeProvider } from "~/components/theme-provider"
 
-import { defaults } from "../diff-controls"
+import { defaults } from "../diff-settings"
 import { parseReportDiff } from "../parse-report-diff"
 import type { ReportFiles } from "../parse-report-diff"
 import ReportDiff from "../report-diff"

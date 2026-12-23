@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import { useTheme } from "~/components/theme-provider"
 
-import type { DiffSettings } from "./diff-controls"
+import type { DiffSettings } from "./diff-settings"
 import type { ReportFiles } from "./parse-report-diff"
 
 function isLarge(text: string) {

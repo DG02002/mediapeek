@@ -5,7 +5,8 @@ import { cn } from "~/lib/utils"
 import { hasEstimatedSize } from "~/modules/reports/media-report"
 import type { MediaReport } from "~/modules/reports/media-report"
 
-import { ExportBadgeTheme, MediaIcon } from "./media-icon"
+import { ExportBadgeTheme } from "./export-badge-theme"
+import { MediaIcon } from "./media-icon"
 import { MediaReportSections } from "./media-report-sections"
 
 interface MediaReportExportProps {

@@ -56,13 +56,8 @@ export function ClipboardPermissionDialog({
   const isDenied = clipboardPermission === "denied"
   const requestAccess = async () => {
     setIsRequesting(true)
-    try {
-      if (await onAllow()) {
-        onOpenChange(false)
-      }
-    } finally {
-      setIsRequesting(false)
-    }
+    const allowed = await onAllow().finally(() => setIsRequesting(false))
+    if (allowed) onOpenChange(false)
   }
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>

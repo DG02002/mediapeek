@@ -1,7 +1,5 @@
 import type { ReactNode } from "react"
 
-import type { VideoTrackReport } from "~/modules/reports/media-report"
-
 type Detail = [label: string, ...values: Array<ReactNode>]
 export function Details({ rows, className }: { rows: Array<Detail>; className: string }) {
   const fields = rows
@@ -23,8 +21,4 @@ export function Details({ rows, className }: { rows: Array<Detail>; className: s
       ))}
     </dl>
   )
-}
-export function profile(track: Pick<VideoTrackReport, "formatProfile" | "formatLevel" | "formatTier">) {
-  const { formatProfile, formatLevel, formatTier } = track
-  return [formatProfile, formatLevel && "@L" + formatLevel, formatTier && "@" + formatTier].join("")
 }

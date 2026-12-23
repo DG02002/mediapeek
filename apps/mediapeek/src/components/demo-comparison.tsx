@@ -1,7 +1,7 @@
 import { useState } from "react"
 
+import type { CompareOutputFormat } from "~/modules/compare/compare-search"
 import { ComparisonView } from "~/modules/compare/report-compare"
-import type { CompareOutputFormat } from "~/modules/compare/report-compare"
 
 type Encode = {
   width: number

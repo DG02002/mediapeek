@@ -74,9 +74,8 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
       setMessage(`Deleted ${report.filename}.`)
     } catch {
       toast.error("Couldn’t delete this item. Reload the page, then try again.")
-    } finally {
-      setIsDeleting(false)
     }
+    setIsDeleting(false)
   }
   return (
     <section aria-label="Recent">

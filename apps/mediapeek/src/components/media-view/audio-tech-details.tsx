@@ -1,7 +1,8 @@
 import { cleanBitrateString, cleanMetadataString } from "~/lib/formatters"
 import type { AudioTrackReport } from "~/modules/reports/media-report"
 
-import { Details, profile } from "./media-detail-item"
+import { Details } from "./media-detail-item"
+import { profile } from "./track-profile"
 
 export function AudioTechDetails({ track }: { track: AudioTrackReport }) {
   const delay = [track.delay, track.sourceDelay].find((value) => value && value !== "0" && value !== "0.000")
