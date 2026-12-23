@@ -14,7 +14,7 @@ import { Icon } from "~/components/ui/icon"
 import { Select, SelectPrimitive, SelectTrigger, SelectPopup, SelectItem, SelectValue } from "~/components/ui/select"
 import { Spinner } from "~/components/ui/spinner"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs"
-import { useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
+import { describeOutput, useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
 
 import { defaults, DiffControls } from "./diff-controls"
 import type { DiffPreferences, DiffSettings } from "./diff-controls"
@@ -340,15 +340,18 @@ export function ComparisonView({
                 {id === resolvedFormat && missingReport && loadError === undefined && (
                   <Alert variant="info" role="status">
                     <Spinner />
-                    <AlertTitle>Loading {formatLabel}…</AlertTitle>
+                    <AlertTitle>Loading {describeOutput(selectOutput(id, detail))}…</AlertTitle>
                     <AlertDescription className="wrap-anywhere">
-                      Reading the original link for {missingReport.filename} again to get this format.
+                      {missingReport.filename} doesn’t have this version saved yet, so MediaPeek is reading its original
+                      link again to create it.
                     </AlertDescription>
                   </Alert>
                 )}
                 {id === resolvedFormat && missingReport && loadError !== undefined && (
                   <div className="space-y-4">
-                    <ErrorAlert title={`Couldn’t load ${formatLabel} for ${missingReport.filename}`}>
+                    <ErrorAlert
+                      title={`Couldn’t load ${describeOutput(selectOutput(id, detail))} for ${missingReport.filename}`}
+                    >
                       {loadError}
                     </ErrorAlert>
                     <Button type="button" onClick={onRetry}>

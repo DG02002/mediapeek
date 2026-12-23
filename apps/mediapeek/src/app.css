@@ -535,6 +535,26 @@ diffs-container {
 .analysis-url {
   view-transition-name: media-url;
 }
+.icon-swap {
+  display: grid;
+  place-items: center;
+  > * {
+    grid-area: 1 / 1;
+    transition: opacity 300ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  > [data-shown="false"] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    > * {
+      transition-property: opacity, scale, filter;
+    }
+    > [data-shown="false"] {
+      scale: 0.25;
+      filter: blur(4px);
+    }
+  }
+}
 .site-header {
   view-transition-name: site-header;
 }

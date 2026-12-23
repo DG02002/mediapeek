@@ -18,6 +18,7 @@ import {
   useDefaultMediaView,
   useOutputDetail,
   selectOutput,
+  describeOutput,
 } from "~/features/settings/media-view-preference"
 import type { MediaViewMode } from "~/features/settings/media-view-preference"
 import { cn } from "~/lib/utils"
@@ -91,7 +92,7 @@ function RawOutput({
   } = useLazyOutput(session, requested, data[requested] === undefined && !unsaved && !refreshing, requestTurnstileToken)
   const raw = data[requested] ?? value
   const unavailable = unsaved && raw === undefined
-  const label = (detail === "normal" ? "normal " : "") + (format === "json" ? "JSON" : "text")
+  const label = describeOutput(requested)
   const output = useMemo(() => {
     if (format === "text" || raw === undefined) return raw
     try {
@@ -114,8 +115,9 @@ function RawOutput({
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [])
+  // The parent’s space-y adds a bottom margin, which would lift the full-screen box off the bottom edge.
   return (
-    <div className={full ? "fixed inset-0 z-50 overflow-auto overscroll-contain bg-background" : undefined}>
+    <div className={full ? "fixed inset-0 z-50 m-0 overflow-auto overscroll-contain bg-background" : undefined}>
       <div className={full ? "flow-root p-4 sm:p-8" : "flow-root min-w-0"}>
         {(output || full) && (
           <div className="float-right mb-2 ms-3">
@@ -134,28 +136,29 @@ function RawOutput({
         <section aria-label={format === "json" ? "JSON output" : "Text output"}>
           {format === "json" && <SectionHeading title="JSON" className="min-h-11" />}
           {error !== undefined ? (
-            <ErrorAlert title={`Couldn’t load the ${label} output`}>{error}</ErrorAlert>
+            <ErrorAlert title={`Couldn’t load ${label}`}>{error}</ErrorAlert>
           ) : output === "" ? (
             <Alert variant="info" role="status">
               <Icon icon={InfoIcon} />
               <AlertDescription>
-                This report has no text to display. Choose View as → Default from the file menu to see the metadata.
+                MediaInfo returned no text for this file, so there is nothing to show here. To see the file’s details,
+                open Options and choose View as → Default.
               </AlertDescription>
             </Alert>
           ) : unavailable ? (
             <Empty>
               <ReportEmptyHeader>
-                <EmptyTitle>Text output unavailable</EmptyTitle>
-                <EmptyDescription>
-                  No text was saved for this file. Analyze the original link again to get it.
-                </EmptyDescription>
+                <EmptyTitle>No text saved for this report</EmptyTitle>
+                <EmptyDescription>Analyze the original link again to get the text version.</EmptyDescription>
               </ReportEmptyHeader>
             </Empty>
           ) : output === undefined ? (
             <Alert variant="info" role="status">
               <Spinner />
               <AlertTitle>Loading {label}…</AlertTitle>
-              <AlertDescription>Reading the original link again to get this format.</AlertDescription>
+              <AlertDescription>
+                This version isn’t saved yet, so MediaPeek is reading the original link again to create it.
+              </AlertDescription>
             </Alert>
           ) : (
             <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">

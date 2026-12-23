@@ -1,8 +1,5 @@
 <p>
-  <a href="https://mediapeek.dg02002.workers.dev/">
-    <picture><source media="(prefers-color-scheme: dark)" srcset="apps/mediapeek/public/badges/icon-light.webp" /><img src="apps/mediapeek/public/badges/icon-dark.webp" width="72" height="72" alt="" align="absmiddle" /></picture>
-    <picture><source media="(prefers-color-scheme: dark)" srcset="resources/wordmark-light.svg" /><img src="resources/wordmark-dark.svg" height="72" alt="MediaPeek" align="absmiddle" /></picture>
-  </a>
+  <a href="https://mediapeek.dg02002.workers.dev/"><picture><source media="(prefers-color-scheme: dark)" srcset="apps/mediapeek/public/badges/icon-light.webp" /><img src="apps/mediapeek/public/badges/icon-dark.webp" width="72" height="72" alt="" align="absmiddle" /></picture><picture><source media="(prefers-color-scheme: dark)" srcset="resources/wordmark-light.svg" /><img src="resources/wordmark-dark.svg" height="72" alt="MediaPeek" align="absmiddle" /></picture></a>
 </p>
 
 Inspect video, audio and subtitle tracks from a public URL without downloading the whole file.

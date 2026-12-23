@@ -73,12 +73,12 @@ it("reads each missing format in turn, compares it and saves it, including empty
     return second.promise
   })
   compare()
-  expect(screen.getByText("Loading text…")).toBeVisible()
+  expect(screen.getByText("Loading text with full details…")).toBeVisible()
   expect(screen.getByRole("tab", { name: "JSON" })).toBeEnabled()
   expect(fetchMock.mock.calls.every(([, init]) => String(init?.body).includes("base"))).toBe(true)
   await act(() => textSaved("base"))
   await secondStarted.promise
-  expect(screen.getByText(/link for target again/)).toBeVisible()
+  expect(screen.getByText(/target doesn’t have this version saved yet/)).toBeVisible()
   await act(async () => {
     second.resolve(success("after"))
     await textSaved("target")
@@ -104,7 +104,7 @@ it("shows why a format could not load and retries only when asked", async () => 
   await act(async () => {
     await expect(createStoredSession(target).output("text")).rejects.toThrow("Access denied.")
   })
-  expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load text for target")
+  expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load text with full details for target")
   expect(screen.getByRole("alert")).toHaveTextContent("Access denied.")
   const calls = fetchMock.mock.calls.length
   fetchMock.mockImplementation(async () => success("after"))

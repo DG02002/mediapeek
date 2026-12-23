@@ -1,3 +1,4 @@
+import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import { useSyncExternalStore } from "react"
 
 export const mediaViews = [
@@ -57,4 +58,14 @@ export const { set: setOutputDetail, useValue: useOutputDetail } = preference(
 export function selectOutput(format: "json" | "text", detail: "normal" | "full") {
   if (detail === "full") return format
   return format === "json" ? "normalJson" : "normalText"
+}
+
+const outputNames = {
+  json: "JSON with full details",
+  normalJson: "JSON without full details",
+  text: "text with full details",
+  normalText: "text without full details",
+} satisfies Record<AnalysisOutputId, string>
+export function describeOutput(id: AnalysisOutputId) {
+  return outputNames[id]
 }

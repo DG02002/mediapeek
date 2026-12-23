@@ -79,7 +79,10 @@ it("tells the visitor why a format could not be generated", async () => {
   const error = vi.spyOn(toast, "error")
   const { result } = renderHook(() => useMediaActions({ session, url: "https://example.org/movie", data: {} }))
   await result.current.getShareUrl("text", "Text").catch(() => undefined)
-  expect(error).toHaveBeenCalledWith("Couldn’t load Text", expect.objectContaining({ description: message }))
+  expect(error).toHaveBeenCalledWith(
+    "Couldn’t load text with full details",
+    expect.objectContaining({ description: message })
+  )
   error.mockRestore()
 })
 
@@ -94,7 +97,7 @@ it("offers only saved formats and renders an empty text result without fetching"
     expect(screen.getByRole("menuitem", { name: "Copy Text" })).toBeEnabled()
     fireEvent.click(screen.getByText("View as"))
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Text" }))
-    expect(screen.getByRole("status")).toHaveTextContent("This report has no text to display.")
+    expect(screen.getByRole("status")).toHaveTextContent("MediaInfo returned no text for this file")
     expect(fetchSpy).not.toHaveBeenCalled()
     unmount()
   } finally {
@@ -130,14 +133,18 @@ it("shows and copies the full share URL without an input or a redundant close bu
   expect(screen.queryByRole("textbox")).toBeNull()
   expect(screen.getByRole("button", { name: "Close" })).toBeEnabled()
   const writeText = vi.fn().mockResolvedValue(undefined)
+  const success = vi.spyOn(toast, "success")
   vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText } } }))
   try {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Copy link" }))
     })
     expect(writeText).toHaveBeenCalledWith(url)
+    expect(screen.getByText("Link copied")).toHaveAttribute("role", "status")
+    expect(success).not.toHaveBeenCalled()
   } finally {
     vi.unstubAllGlobals()
+    success.mockRestore()
   }
   expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute("href", url)
   rerender(<MediaView stored url="https://example.org/another.mp4" data={report} />)
@@ -181,7 +188,7 @@ it("distinguishes missing stored text from an empty response", () => {
   fireEvent.click(screen.getByLabelText("Options"))
   fireEvent.click(screen.getByText("View as"))
   fireEvent.click(screen.getByRole("menuitemradio", { name: "Text" }))
-  expect(screen.getByText("Text output unavailable")).toBeInTheDocument()
+  expect(screen.getByText("No text saved for this report")).toBeInTheDocument()
 })
 it("shows a warning for partial reads and a separate error for invalid metadata", () => {
   const { rerender } = render(
@@ -195,7 +202,7 @@ it("shows a warning for partial reads and a separate error for invalid metadata"
   )
   const timeline = screen.getByText("Analysis info")
   const warning = screen.getByRole("alert")
-  expect(warning).toHaveTextContent("Partial metadata")
+  expect(warning).toHaveTextContent("Some details may be missing")
   expect(screen.getByRole("heading", { level: 1 })).toAppearBefore(timeline)
   expect(timeline).toAppearBefore(warning)
   expect(warning).toAppearBefore(screen.getByRole("heading", { name: "Container" }))
@@ -426,10 +433,10 @@ it("switches saved Text detail without losing empty normal output or older full 
     })
     expect(region.textContent).toBe("Normal tags")
     rerender(savedTextView(""))
-    expect(screen.getByRole("status")).toHaveTextContent("This report has no text to display.")
+    expect(screen.getByRole("status")).toHaveTextContent("MediaInfo returned no text for this file")
     rerender(savedTextView())
     expect(region).not.toHaveTextContent("Full tags")
-    expect(screen.getByText(/Loading normal text/)).toBeVisible()
+    expect(screen.getByText(/Loading text without full details/)).toBeVisible()
     expect(JSON.parse(String(fetchOutput.mock.calls[0][1]?.body))).toEqual({
       url: "https://example.org/movie.mp4",
       format: ["normalText"],
@@ -539,7 +546,7 @@ it.each(detailCases)("compares both files using %s %s output", async (detail, la
         </ThemeProvider>
       )
       expect(screen.queryByRole("status", { name: "Compared text" })).toBeNull()
-      expect(screen.getByText(`Loading ${label === "JSON" ? "JSON" : "text"}…`)).toBeVisible()
+      expect(screen.getByText(`Loading ${label === "JSON" ? "JSON" : "text"} without full details…`)).toBeVisible()
     }
   } finally {
     search.format = "text"

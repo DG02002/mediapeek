@@ -1,4 +1,5 @@
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
+import { MEDIAPEEK_PROBLEM_MESSAGE } from "@mediapeek/shared/constants"
 import { useEffect, useState } from "react"
 
 import type { AnalysisSession } from "./analysis-session"
@@ -28,7 +29,7 @@ export function useLazyOutput(
       },
       (error: unknown) => {
         if (lifetime.signal.aborted) return
-        setResult({ session, format, error: error instanceof Error ? error.message : "Unable to generate output." })
+        setResult({ session, format, error: error instanceof Error ? error.message : MEDIAPEEK_PROBLEM_MESSAGE })
       }
     )
     return () => lifetime.abort()

@@ -15,31 +15,31 @@ const steps = [
     id: "connect",
     label: "Connect to source",
     color: "analysis-connect",
-    detail: "Check the URL and wait for the server to respond.",
+    detail: "MediaPeek opens your link and waits for the file’s server to answer.",
   },
   {
     id: "read",
     label: "Read file header",
     color: "analysis-read",
-    detail: "Read the opening bytes to identify the media format.",
+    detail: "MediaPeek reads the start of the file to find out what kind of file it is.",
   },
   {
     id: "inspect",
     label: "Analyze tracks",
     color: "analysis-inspect",
-    detail: "MediaInfo checks codecs, duration and track details.",
+    detail: "MediaInfo looks up the codecs, duration and details of each track.",
   },
   {
     id: "seek",
     label: "Read more data",
     color: "analysis-seek",
-    detail: "MediaInfo requested more of the file and checked the track details as it read.",
+    detail: "Some details are stored deeper in the file, so MediaInfo reads those parts too.",
   },
   {
     id: "report",
     label: "Get results",
     color: "analysis-report",
-    detail: "Send the file and track details to your browser.",
+    detail: "MediaPeek sends the finished report to your browser.",
   },
 ] as const
 

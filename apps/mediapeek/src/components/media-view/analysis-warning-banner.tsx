@@ -23,19 +23,24 @@ export function AnalysisWarningBanner({ warnings }: { warnings?: ReadonlyArray<A
       : "The file’s server doesn’t support partial downloads, so MediaPeek read only the start of the file (up to 4 MiB). Details stored later in the file may be missing."
   } else if (archive) {
     summary =
-      "MediaPeek could only read the beginning of the media file inside the archive. Details stored near the end may be missing."
+      "This media file is inside an archive, so MediaPeek could read only its beginning. Details stored near the end may be missing."
   }
   return (
     <Alert variant="warning">
       <Icon icon={Alert02Icon} />
       <AlertTitle>
-        {limited || archive ? "Partial metadata" : unknown ? "File size unavailable" : "Some formats are unavailable"}
+        {unknown && !limited && !archive && !missing ? "File size unknown" : "Some details may be missing"}
       </AlertTitle>
       <AlertDescription>
         {summary && <p>{summary}</p>}
-        {unknown && <p>The server didn’t tell MediaPeek how large the file is.</p>}
+        {unknown && (
+          <p>The file’s server didn’t say how large the file is, so the size and bitrate shown here may be wrong.</p>
+        )}
         {missing && (
-          <p>MediaPeek couldn’t generate every format. Affected formats show an error in place of metadata.</p>
+          <p>
+            MediaPeek couldn’t finish this report. This is a problem in MediaPeek, not in your link. To try again, open
+            Options and choose Analyze again.
+          </p>
         )}
       </AlertDescription>
     </Alert>

@@ -315,7 +315,7 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
         const results: Partial<AnalysisOutputResults> = outcome.results
         const content = results[format]
         if (content === undefined) {
-          throw new Error(`No ${format.toUpperCase()} content returned.`)
+          throw new Error(MEDIAPEEK_PROBLEM_MESSAGE)
         }
         if (generation === analysisGeneration && snapshot.phase === "ready") {
           publish({

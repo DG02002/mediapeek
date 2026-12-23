@@ -1,4 +1,4 @@
-import { MoreHorizontalIcon, Copy01Icon } from "@hugeicons/core-free-icons"
+import { MoreHorizontalIcon } from "@hugeicons/core-free-icons"
 import { analysisOutputFormats } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalysisOutputId } from "@mediapeek/shared/analysis-output-formats"
 import { useRef, useState } from "react"
@@ -16,7 +16,6 @@ import {
   AlertDialogFooter,
 } from "~/components/ui/alert-dialog"
 import { Button, buttonVariants } from "~/components/ui/button"
-import { Icon } from "~/components/ui/icon"
 import {
   Menu,
   MenuTrigger,
@@ -38,6 +37,7 @@ import { parseMediaReport } from "~/modules/reports/media-report"
 import type { MediaReport } from "~/modules/reports/media-report"
 import { useMediaActions } from "~/modules/share/use-media-actions"
 
+import { CopyLinkButton } from "./copy-link-button"
 import { ExportDialog } from "./export-dialog"
 
 interface OptionsMenuProps {
@@ -62,12 +62,13 @@ interface OptionsMenuProps {
 }
 
 const formats = analysisOutputFormats.choices()
-const copyLinkToClipboard = async (url: string, shared = false) => {
+const copyLinkToClipboard = async (url: string) => {
   try {
     await navigator.clipboard.writeText(url)
-    if (shared) toast.success("Link copied")
+    return true
   } catch {
     toast.error("Couldn’t copy", { description: CLIPBOARD_ACCESS_BLOCKED_MESSAGE })
+    return false
   }
 }
 
@@ -240,16 +241,7 @@ export function OptionsMenu({
                 <div className="flex min-w-0 flex-col gap-2 text-left">
                   <div dir="ltr" className="flex items-center gap-2 rounded-lg bg-muted py-3 ps-3 pe-2">
                     <p className="min-w-0 flex-1 select-all break-all text-sm leading-relaxed">{link.url}</p>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-lg"
-                      aria-label="Copy link"
-                      title="Copy link"
-                      onClick={() => void copyLinkToClipboard(link.url, true)}
-                    >
-                      <Icon icon={Copy01Icon} className="size-5" />
-                    </Button>
+                    <CopyLinkButton copy={() => copyLinkToClipboard(link.url)} />
                   </div>
                   <p className="text-muted-foreground text-sm">Expires one week after creation.</p>
                 </div>

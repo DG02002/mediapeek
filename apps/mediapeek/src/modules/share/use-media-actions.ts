@@ -3,6 +3,7 @@ import { MEDIAPEEK_PROBLEM_MESSAGE } from "@mediapeek/shared/constants"
 import { useCallback, useMemo, useState } from "react"
 
 import { toast } from "~/components/notifications"
+import { describeOutput } from "~/features/settings/media-view-preference"
 import { clientLog } from "~/lib/client-logger"
 import { CLIPBOARD_ACCESS_BLOCKED_MESSAGE, safeClipboardWrite } from "~/lib/clipboard"
 import { triggerSuccess } from "~/lib/haptic"
@@ -49,14 +50,19 @@ export function useMediaActions({
       let content: string | null = initialContent ?? null
       if (content === null) {
         if (!session) return null
-        const toastId = inlineStatus ? undefined : toast.loading(`Generating ${label}...`)
+        const toastId = inlineStatus
+          ? undefined
+          : toast.loading(`Loading ${describeOutput(format)}…`, {
+              description:
+                "This version isn’t saved yet, so MediaPeek is reading the original link again to create it.",
+            })
         try {
           content = await track(`Loading ${label}`, session.output(format, requestTurnstileToken))
           if (toastId !== undefined) toast.dismiss(toastId)
         } catch (error) {
           const message = error instanceof Error ? error.message : MEDIAPEEK_PROBLEM_MESSAGE
           clientLog.error({ event: "media_format_generation_failed", format, error: message })
-          toast.error(`Couldn’t load ${label}`, { id: toastId, description: message })
+          toast.error(`Couldn’t load ${describeOutput(format)}`, { id: toastId, description: message })
           return null
         }
       }
@@ -96,7 +102,11 @@ export function useMediaActions({
       if (content === null) return null
       try {
         return await shareLink(reportId, url, format, content, sharedUrls, async () => {
-          const toastId = inlineStatus ? undefined : toast.loading(`Encrypting and uploading ${label}…`)
+          const toastId = inlineStatus
+            ? undefined
+            : toast.loading("Creating a share link…", {
+                description: "Your browser encrypts the report, then uploads it to PrivateBin.",
+              })
           try {
             return (await track(`Uploading ${label}`, uploadToPrivateBin(content))).url
           } finally {

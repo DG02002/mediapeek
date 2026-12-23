@@ -120,7 +120,7 @@ export async function runReportJob(job: ReportJob) {
     })
     if (saved?.status === "done") {
       triggerCreativeSuccess()
-      if (previous) toast.success("Metadata refreshed.")
+      if (previous) toast.success("Report refreshed.")
     }
     if (saved?.status === "error") triggerError()
   }
