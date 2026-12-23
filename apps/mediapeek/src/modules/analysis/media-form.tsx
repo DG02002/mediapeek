@@ -161,28 +161,32 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
           aria-invalid={formError ? true : undefined}
         />
         <InputGroupAddon align="inline-end">
-          {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (
+          <div className="-me-1 flex">
+            {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (
+              <Button
+                type="button"
+                onClick={() => setIsClipboardDialogOpen(true)}
+                title="Enable clipboard suggestions"
+                aria-label="Enable clipboard suggestions"
+                variant="ghost"
+                size="icon-xl"
+                className="size-9 sm:size-9"
+              >
+                <ClipboardIcon />
+              </Button>
+            )}
             <Button
-              type="button"
-              onClick={() => setIsClipboardDialogOpen(true)}
-              title="Enable clipboard suggestions"
-              aria-label="Enable clipboard suggestions"
-              variant="ghost"
+              type="submit"
               size="icon-xl"
+              variant="ghost"
+              className="size-9 sm:size-9"
+              disabled={!hasInput}
+              title="Analyze URL"
+              aria-label="Analyze URL"
             >
-              <ClipboardIcon />
+              <Icon icon={ArrowRight02Icon} className="size-6" />
             </Button>
-          )}
-          <Button
-            type="submit"
-            size="icon-xl"
-            variant="ghost"
-            disabled={!hasInput}
-            title="Analyze URL"
-            aria-label="Analyze URL"
-          >
-            <Icon icon={ArrowRight02Icon} className="size-6" />
-          </Button>
+          </div>
         </InputGroupAddon>
       </InputGroup>
       <ClipboardPermissionDialog

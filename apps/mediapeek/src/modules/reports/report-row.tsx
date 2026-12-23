@@ -48,7 +48,7 @@ export function RecentRow({
   const title = name === sourceUrl || !name ? "Untitled media" : name
   function renderRow(trigger: ReactNode, actions: ReactNode) {
     return (
-      <li>
+      <li className="not-first:before:mx-2 not-first:before:block not-first:before:h-px not-first:before:bg-foreground/15 md:not-first:before:mx-3">
         <ContextMenu>
           <ContextMenuTrigger>
             <div className="relative flex items-center transition-colors hover:bg-muted has-[a:focus-visible]:bg-muted">

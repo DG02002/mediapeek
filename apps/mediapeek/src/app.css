@@ -84,6 +84,11 @@
     @apply border-input ring-2 ring-info;
   }
 
+  &:has(input:focus) button[type="submit"],
+  &:has(input:focus) button[type="submit"] svg {
+    opacity: 1;
+  }
+
   & button::before {
     border-radius: calc(var(--radius-sm) - 1px);
   }
