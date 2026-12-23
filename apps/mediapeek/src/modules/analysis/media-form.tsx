@@ -1,4 +1,4 @@
-import { AiContentGenerator01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons"
+import { AiContentGenerator01Icon, ArrowRight02Icon, ClipboardTypeIcon } from "@hugeicons/core-free-icons"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import type { ClipboardEvent, SyntheticEvent } from "react"
@@ -166,7 +166,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
                 size="icon-xl"
                 className="size-9 sm:size-9"
               >
-                <ClipboardIcon />
+                <Icon icon={ClipboardTypeIcon} className="size-6" />
               </Button>
             )}
             {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (

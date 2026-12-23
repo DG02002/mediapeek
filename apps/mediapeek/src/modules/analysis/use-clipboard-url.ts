@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 
-export type ClipboardPermission = "prompt" | "granted" | "denied" | "every-time" | "unsupported"
+export type ClipboardPermission = "checking" | "prompt" | "granted" | "denied" | "every-time" | "unsupported"
 type ClipboardReadResult = { allowed: boolean; text: string | null }
 const subscribeToClipboardAvailability = () => () => undefined
 const getClipboardAvailability = () =>
@@ -28,20 +28,14 @@ export function useClipboardUrl() {
     return null
   })
   const [ignoredUrl, setIgnoredUrl] = useState<string | null>(null)
-  const [permission, setPermission] = useState<Exclude<ClipboardPermission, "unsupported">>("prompt")
+  const [permission, setPermission] = useState<Exclude<ClipboardPermission, "unsupported">>("checking")
   const isClipboardApiSupported = useSyncExternalStore(
     subscribeToClipboardAvailability,
     getClipboardAvailability,
     getServerClipboardAvailability
   )
   useEffect(() => {
-    if (
-      !isClipboardApiSupported ||
-      !("permissions" in navigator) ||
-      typeof navigator.permissions.query !== "function"
-    ) {
-      return
-    }
+    if (!isClipboardApiSupported) return
     let active = true
     let status: PermissionStatus | undefined
     const sync = () => {
@@ -49,9 +43,11 @@ export function useClipboardUrl() {
         setPermission(status.state)
       }
     }
-    const permissions: { query(options: { name: string }): Promise<PermissionStatus> } = navigator.permissions
-    void permissions
-      .query({ name: "clipboard-read" })
+    const queryAccess = async () => {
+      const permissions: { query(options: { name: string }): Promise<PermissionStatus> } = navigator.permissions
+      return await permissions.query({ name: "clipboard-read" })
+    }
+    void queryAccess()
       .then((result) => {
         if (!active) return
         status = result

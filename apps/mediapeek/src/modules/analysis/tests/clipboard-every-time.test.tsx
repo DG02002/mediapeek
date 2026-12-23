@@ -15,6 +15,7 @@ function renderWithoutRememberedAccess() {
     permissions: { query: () => Promise.reject(new TypeError("Type error")) },
   })
   render(<MediaForm history={history} />)
+  expect(screen.queryByRole("button", { name: "Enable clipboard suggestions" })).toBeNull()
   return screen.findByRole("button", { name: "Paste from clipboard" })
 }
 
