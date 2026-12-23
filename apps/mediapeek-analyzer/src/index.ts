@@ -30,6 +30,11 @@ function failure(error: unknown): AnalyzeError {
 }
 
 export default class AnalyzerService extends WorkerEntrypoint {
+  // Cloudflare rejects the upload of a Worker that has only RPC methods.
+  fetch() {
+    return new Response(null, { status: 404 })
+  }
+
   analyzeStream({ url, formats, requestId, timeoutMs }: AnalysisRequest) {
     const abort = new AbortController()
     const encoder = new TextEncoder()

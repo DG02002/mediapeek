@@ -339,6 +339,11 @@ it("falls back to the archive itself when a streamed entry has no readable end",
   }
 })
 
+it("has the fetch handler that Cloudflare requires on upload and serves nothing through it", () => {
+  const { status, body } = new AnalyzerService(createExecutionContext(), {}).fetch()
+  expect({ status, body }).toEqual({ status: 404, body: null })
+})
+
 it("explains the Google Drive limit without asking the browser to retry", async () => {
   const mock = vi
     .spyOn(globalThis, "fetch")
