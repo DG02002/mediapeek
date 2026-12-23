@@ -7,6 +7,15 @@ type GradientASCIIShape = "horizon" | "pinch" | "rise" | "eclipse"
 
 type GradientASCIIClickEffect = "wave" | "burst" | "none"
 
+/** Fades the picture inside the shader, because repainting a CSS mask on every frame is slow. */
+export interface AsciiMask {
+  /** Defines `float mask(vec2 point)`, with the point in CSS pixels from the top left. `uSize` is the canvas size. */
+  glsl: string
+  bind?: (gl: WebGL2RenderingContext, uniforms: Record<string, WebGLUniformLocation | null>) => void
+  /** Calls back when the mask changes, so a paused picture can follow it. */
+  subscribe?: (redraw: () => void) => () => void
+}
+
 interface GradientASCIIProps extends Omit<HTMLAttributes<HTMLDivElement>, "style"> {
   colors?: Array<string>
   shape?: GradientASCIIShape
@@ -35,6 +44,8 @@ interface GradientASCIIProps extends Omit<HTMLAttributes<HTMLDivElement>, "style
   /** Holds the current frame instead of animating. */
   paused?: boolean
   maxDpr?: number
+  /** Read once, when the canvas is created. */
+  mask?: AsciiMask
   style?: CSSProperties
 }
 
@@ -359,16 +370,18 @@ void main() {
   outColor = sum;
 }`
 
-const COMPOSITE = `#version 300 es
+const composition = (mask = "float mask(vec2 point) { return 1.0; }") => `#version 300 es
 precision highp float;
 uniform sampler2D uHalo;
 uniform float uGlow;
 uniform float uGradient;
 uniform float uGrain;
 uniform float uFrame;
+uniform vec2 uSize;
 in vec2 vUv;
 out vec4 outColor;
 ${GLYPHS}
+${mask}
 void main() {
   vec4 base = texture(uField, vUv) * uGradient;
   vec4 glyph = glyphAt(gl_FragCoord.xy);
@@ -385,7 +398,7 @@ void main() {
   color.rgb += grain * (0.25 + body) * 0.5;
   color.a = clamp(color.a, 0.0, 1.0);
   color.rgb = clamp(color.rgb, 0.0, color.a);
-  outColor = color;
+  outColor = color * mask(vec2(vUv.x, 1.0 - vUv.y) * uSize);
 }`
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -525,6 +538,7 @@ const GradientASCII = ({
   maxFps,
   paused = false,
   maxDpr,
+  mask,
   className = "",
   style,
   ...rest
@@ -591,6 +605,7 @@ const GradientASCII = ({
     maxDpr,
   ])
   const settingsRef = useRef(settings)
+  const maskRef = useRef(mask)
 
   useEffect(() => {
     const container = containerRef.current
@@ -608,7 +623,7 @@ const GradientASCII = ({
     const field = link(gl, FIELD)
     const halo = link(gl, HALO)
     const blur = link(gl, BLUR)
-    const composite = link(gl, COMPOSITE)
+    const composite = link(gl, composition(maskRef.current?.glsl))
     if (!field || !halo || !blur || !composite) return undefined
     const programs = [field, halo, blur, composite]
     if (!parallel && !programs.every((item) => resolve(gl, item))) {
@@ -764,8 +779,7 @@ const GradientASCII = ({
       gl.uniform1f(fu.uFrame, frameSeed)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
 
-      const glowing = s.glow > 0.001
-      if (glowing) {
+      if (s.glow > 0.001) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, haloA.framebuffer)
         gl.drawBuffers([gl.COLOR_ATTACHMENT0])
         gl.viewport(0, 0, haloA.width, haloA.height)
@@ -786,7 +800,13 @@ const GradientASCII = ({
         gl.uniform2f(blur.uniforms.uStep, 0, 1 / haloA.height)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
       }
+      compose()
+    }
 
+    const compose = () => {
+      const s = settingsRef.current
+      gl.bindVertexArray(vao)
+      gl.disable(gl.BLEND)
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(composite.program)
@@ -795,10 +815,12 @@ const GradientASCII = ({
       gl.activeTexture(gl.TEXTURE3)
       gl.bindTexture(gl.TEXTURE_2D, haloA.textures[0])
       gl.uniform1i(cu.uHalo, 3)
-      gl.uniform1f(cu.uGlow, glowing ? s.glow : 0)
+      gl.uniform1f(cu.uGlow, s.glow > 0.001 ? s.glow : 0)
       gl.uniform1f(cu.uGradient, s.gradientOpacity)
       gl.uniform1f(cu.uGrain, s.grain)
       gl.uniform1f(cu.uFrame, frameSeed)
+      gl.uniform2f(cu.uSize, view.width, view.height)
+      maskRef.current?.bind?.(gl, cu)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
 
@@ -948,12 +970,16 @@ const GradientASCII = ({
     document.addEventListener("visibilitychange", onVisibility)
     resize()
     wakeRef.current = wake
+    const unsubscribe = maskRef.current?.subscribe?.(() => {
+      if (atlas && visible && !disposed) compose()
+    })
 
     const dispose = () => {
       if (disposed) return
       disposed = true
       cancelAnimationFrame(raf)
       wakeRef.current = null
+      unsubscribe?.()
       resizeObserver.disconnect()
       intersection.disconnect()
       window.removeEventListener("pointermove", onPointerMove)

@@ -43,6 +43,8 @@ const METADATA_ENGINE = {
 const GradientASCII = lazy(() => import("~/components/gradient-ascii/GradientASCII"))
 const colors = ["#1e3fd8", "#f6f8ff", "#a5d8ff", "#38bdf8"]
 
+const horizonMask = { glsl: "float mask(vec2 point) { return clamp((1.0 - point.y / uSize.y) * 4.0, 0.0, 1.0); }" }
+
 const DemoComparison = lazy(() => import("~/components/demo-comparison"))
 
 function CompareSection() {
@@ -131,6 +133,7 @@ function HomePage() {
             mouseInteraction={false}
             maxFps={30}
             maxDpr={1.5}
+            mask={horizonMask}
           />
         </Suspense>
       </div>

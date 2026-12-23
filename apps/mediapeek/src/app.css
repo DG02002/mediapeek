@@ -992,7 +992,6 @@ diffs-container {
 }
 
 .ascii-horizon {
-  mask-image: linear-gradient(black 75%, transparent);
   position: absolute;
   inset: 0 0 auto;
   height: 26rem;
@@ -2095,32 +2094,12 @@ li:nth-child(odd) > .iso-label i::after {
   }
 }
 
-@property --ascii-radius {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
 .home-ascii {
   overflow: clip;
   position: absolute;
   inset: -9rem 0 0;
   z-index: -1;
   pointer-events: none;
-  transition: --ascii-radius 340ms ease-out;
-  mask-repeat: no-repeat;
-  mask-composite: intersect, add, add, add, add, intersect, add;
-  mask-image:
-    linear-gradient(to top, transparent 1rem, #0001 3rem, #0005 6rem, #000b 10rem, #000e 13rem, black 16rem),
-    radial-gradient(ellipse 75% var(--reader-radius, 220px) at 50% var(--reader-y, 40%), #0006 45%, transparent),
-    radial-gradient(ellipse 65% 12% at var(--first-x, 8%) var(--first-y, 30%), #0008, transparent),
-    radial-gradient(ellipse 65% 12% at var(--second-x, 92%) var(--second-y, 74%), #0008, transparent),
-    linear-gradient(transparent, #0003 12rem),
-    radial-gradient(circle var(--ascii-radius) at var(--pointer-x, 0) var(--pointer-y, 0), black 20%, transparent),
-    linear-gradient(
-      transparent var(--reveal-top, 0px),
-      #0002 calc(var(--reveal-top, 0px) + 2rem),
-      black calc(var(--reveal-top, 0px) + 10rem)
-    );
 }
 .light .ascii-tile {
   opacity: 0.18;
@@ -2129,7 +2108,6 @@ li:nth-child(odd) > .iso-label i::after {
   height: calc(var(--tile-height) + 9rem);
   margin-bottom: -9rem;
   opacity: 0.6;
-  mask-image: linear-gradient(transparent, black 9rem, black calc(100% - 9rem), transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .home-ascii {

@@ -1,64 +1,84 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 
+import type { AsciiMask } from "./gradient-ascii/GradientASCII"
+import { createHomeMask } from "./home-ascii-mask"
+
 const GradientASCII = lazy(() => import("./gradient-ascii/GradientASCII"))
 const colors = ["#1e3fd8", "#f6f8ff", "#a5d8ff", "#38bdf8"]
 const tileHeight = 60 * 18
+const spotlight = 17
+const spotlightMs = 340
 
 export function HomeASCII() {
   const [count, setCount] = useState(0)
   const [awake, setAwake] = useState(false)
+  const [mask] = useState(createHomeMask)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const layer = ref.current
     if (!layer) return
     const main = layer.closest("main")
     if (!main) return
-    const left = Math.random() < 0.5
-    layer.style.setProperty("--first-x", left ? "8%" : "92%")
-    layer.style.setProperty("--second-x", left ? "92%" : "8%")
-    layer.style.setProperty("--first-y", 24 + Math.random() * 10 + "%")
-    layer.style.setProperty("--second-y", 68 + Math.random() * 10 + "%")
     const reader = main.querySelector(".byte-reader")
+    const { state } = mask
     const resize = new ResizeObserver(() => {
       setCount(Math.ceil(layer.clientHeight / tileHeight))
-      if (!reader) return
-      const box = reader.getBoundingClientRect()
-      layer.style.setProperty("--reader-y", box.top - layer.getBoundingClientRect().top + box.height / 2 + "px")
-      layer.style.setProperty("--reader-radius", Math.max(220, box.height * 0.6) + "px")
+      state.rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+      state.layer = [layer.clientWidth, layer.clientHeight]
+      if (reader) {
+        const box = reader.getBoundingClientRect()
+        state.reader = [box.top - layer.getBoundingClientRect().top + box.height / 2, Math.max(220, box.height * 0.6)]
+      }
+      mask.redraw()
     })
     resize.observe(main)
     if (reader) resize.observe(reader)
     const pointer = window.matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)")
     let cursor: { x: number; y: number } | undefined
     let frame = 0
+    let fade = 0
+    let target = 0
+    const aim = (radius: number) => {
+      setAwake(radius > 0)
+      if (radius === target) return
+      target = radius
+      cancelAnimationFrame(fade)
+      const from = state.radius
+      const begin = performance.now()
+      const step = (now: number) => {
+        const left = 1 - Math.min(1, Math.max(0, now - begin) / spotlightMs)
+        state.radius = target + (from - target) * left ** 2
+        mask.redraw()
+        if (left > 0) fade = requestAnimationFrame(step)
+      }
+      fade = requestAnimationFrame(step)
+    }
     const hide = () => {
       cancelAnimationFrame(frame)
       frame = 0
-      layer.style.setProperty("--ascii-radius", "0px")
-      setAwake(false)
+      aim(0)
     }
     const reveal = () => {
       frame = 0
       if (!cursor) return
       const { x, y } = cursor
-      const target = document.elementFromPoint(x, y)
+      const element = document.elementFromPoint(x, y)
       const cutoff = main.querySelector(".sample-frame [data-report-header]")?.getBoundingClientRect().bottom
       if (
         cutoff === undefined ||
         y < cutoff ||
-        !target ||
-        !main.contains(target) ||
-        target.closest(".report-frame, .byte-reader, .iso-picture, .zipper-panel, .home-faq, button, a")
+        !element ||
+        !main.contains(element) ||
+        element.closest(".report-frame, .byte-reader, .iso-picture, .zipper-panel, .home-faq, button, a")
       ) {
         hide()
         return
       }
       const bounds = layer.getBoundingClientRect()
-      layer.style.setProperty("--pointer-x", x - bounds.left + "px")
-      layer.style.setProperty("--reveal-top", cutoff - bounds.top + "px")
-      layer.style.setProperty("--pointer-y", y - bounds.top + "px")
-      layer.style.setProperty("--ascii-radius", "17rem")
-      setAwake(true)
+      state.pointer = [x - bounds.left, y - bounds.top]
+      state.revealTop = cutoff - bounds.top
+      aim(spotlight * state.rem)
+      mask.redraw()
     }
     const update = () => {
       if (cursor && !frame) frame = requestAnimationFrame(reveal)
@@ -78,21 +98,22 @@ export function HomeASCII() {
     return () => {
       resize.disconnect()
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(fade)
       main.removeEventListener("pointermove", move)
       main.removeEventListener("pointerleave", leave)
       window.removeEventListener("scroll", update)
     }
-  }, [])
+  }, [mask])
   return (
     <div ref={ref} aria-hidden="true" className="home-ascii">
       {Array.from({ length: count }, (_, index) => (
-        <AsciiTile key={index} paused={!awake} />
+        <AsciiTile key={index} paused={!awake} mask={mask.tile(index * tileHeight)} />
       ))}
     </div>
   )
 }
 
-function AsciiTile({ paused }: { paused: boolean }) {
+function AsciiTile({ paused, mask }: { paused: boolean; mask: AsciiMask }) {
   const ref = useRef<HTMLDivElement>(null)
   const [nearby, setNearby] = useState(false)
   useEffect(() => {
@@ -119,6 +140,7 @@ function AsciiTile({ paused }: { paused: boolean }) {
             maxDpr={1}
             maxFps={20}
             paused={paused}
+            mask={mask}
             glow={0}
             mouseInteraction={false}
             gradientOpacity={0.24}
