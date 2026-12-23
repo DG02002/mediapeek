@@ -1,0 +1,212 @@
+import {
+  getMediaStructureString as getString,
+  isMediaStructureArray as isArray,
+  isMediaStructurePrimitive as isPrimitive,
+  isMediaStructureRecord as isRecord,
+  partitionMediaStructureEntries as partitionEntries,
+  safeMediaStructureString as safeString,
+  isMediaStructureValue,
+} from "~/lib/media-structure"
+import type { MediaStructureArray, MediaStructureValue } from "~/lib/media-structure"
+
+const LABEL_MAP = new Map<string, string>(
+  Object.entries({
+    PresentationID: "Presentation ID",
+    ChannelMode: "Channel mode",
+    DolbyAtmos: "Dolby Atmos",
+    DialogueNormalization: "Dialogue normalization",
+    IntegratedLoudness_Speech: "Integrated loudness (speech gated)",
+    IntegratedLoudness_Level: "Integrated loudness (level gated)",
+    RealtimeLoudnessCorrected: "Realtime loudness corrected",
+    Eac3DrcProfile: "E-AC-3 DRC profile",
+    HomeTheaterAvr: "Home theater AVR",
+    FlatPanelTv: "Flat panel TV",
+    PortableSpeakers: "Portable speakers",
+    PortableHeadphones: "Portable headphones",
+    LoRoCenterMixGain: "LoRo center mix gain",
+    LoRoSurroundMixGain: "LoRo surround mix gain",
+    LtRtCenterMixGain: "LtRt center mix gain",
+    LtRtSurroundMixGain: "LtRt surround mix gain",
+    LfeMixGain: "LFE mix gain",
+    PreferredDownmix: "Preferred downmix",
+    ContentClassifier: "Content classifier",
+    ChannelCoded: "Channel coded",
+    NumberOfSubstreams: "Number of substreams",
+    DialogueEnhancement: "Dialogue enhancement",
+    MaxGain: "Max gain",
+    LinkedTo_Group_Pos: "Linked to Group Pos",
+    SignalGroupCount: "SignalGroupCount",
+    DrcSets_Count: "DRC set count",
+    DrcSets_Effects: "DRC effect type(s)",
+    Loudness_Count: "Loudness info count",
+    SamplePeakLevel: "Sample peak level",
+    Loudness_Anchor: "Anchor loudness",
+    Loudness_Program: "Program loudness",
+    Channels: "Channel(s)",
+    Channels_String: "Channel(s)",
+    NumberOfObjects: "Number of objects",
+    NumberOfObjects_String: "Number of objects",
+    BedChannelConfiguration: "Bed Layout",
+    CodecConfigurationBox: "Codec Configuration Box",
+    bitstream_version: "Bitstream version",
+    PresentationLevel: "Presentation level",
+    AudioLoudnessStandard: "Audio Loudness Standard",
+    DialogueCorrected: "Dialogue corrected",
+  })
+)
+
+function formatLabel(key: string) {
+  const label = LABEL_MAP.get(key)
+  if (label) return label
+  return key
+    .replaceAll("_", " ")
+    .replaceAll(/([A-Z]+)/g, " $1")
+    .replaceAll(/([A-Z])([A-Z][a-z])/g, "$1 $2")
+    .trim()
+    .replace(/^./, (str) => str.toUpperCase())
+}
+
+function getItemDisplayText(item: MediaStructureValue): string | null {
+  const classifier = getString(item, "Classifier")
+  if (classifier) return classifier
+  const type = getString(item, "Type")
+  if (type) return type
+  const langString = getString(item, "Language_String")
+  if (langString) return langString
+  return null
+}
+
+function getHeaderSubtitle(data: MediaStructureValue): string | null {
+  const langString = getString(data, "Language_String")
+  if (langString) return langString
+  const formatProfile = getString(data, "Format_Profile")
+  if (formatProfile) return formatProfile
+  const channelMode = getString(data, "ChannelMode")
+  if (channelMode) return channelMode
+  return null
+}
+
+function shouldHideKey(key: string, val: MediaStructureValue | undefined): boolean {
+  return (
+    key === "Pos" ||
+    key === "Index" ||
+    key.endsWith("_String") ||
+    key === "Language_String" ||
+    key === "Language" ||
+    key === "Type" ||
+    key === "Classifier" ||
+    (key.startsWith("LinkedTo_") && safeString(val) === "0")
+  )
+}
+
+interface StructureBlockProps {
+  data: unknown
+  label?: string
+  depth?: number
+}
+
+const getKeyedItems = (items: MediaStructureArray) => {
+  const duplicateCounts = new Map<string, number>()
+  return items.map((item, index) => {
+    const serialized = JSON.stringify(item)
+    const duplicateCount = duplicateCounts.get(serialized) ?? 0
+    duplicateCounts.set(serialized, duplicateCount + 1)
+    return { item, key: serialized + ":" + String(duplicateCount), position: index + 1 }
+  })
+}
+
+export function StructureBlock({ data, label, depth = 0 }: StructureBlockProps) {
+  if (!isMediaStructureValue(data) || !data) return null
+  if (isArray(data)) {
+    if (data.length > 1) {
+      const keyedItems = getKeyedItems(data)
+      return (
+        <div className="flex w-full max-w-full flex-col gap-3">
+          {label && (
+            <div className="mb-1">
+              <span className="text-muted-foreground text-sm font-medium uppercase">
+                {label} ({String(data.length)})
+              </span>
+            </div>
+          )}
+          <div>
+            {keyedItems.map(({ item, key, position }) => {
+              const displayText = getItemDisplayText(item)
+              return (
+                <details open key={key} className="border-b py-2">
+                  <summary className="cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">#{String(position)}</span>
+                      {displayText && <span className="truncate font-medium normal-case">{displayText}</span>}
+                    </div>
+                  </summary>
+                  <div className="pt-2 pl-1">
+                    <StructureBlock data={item} depth={depth + 1} />
+                  </div>
+                </details>
+              )
+            })}
+          </div>
+        </div>
+      )
+    }
+    if (data.length === 1) {
+      return <StructureBlock data={data[0]} label={label} depth={depth} />
+    }
+    return null
+  }
+  if (isRecord(data)) {
+    const { primitives, complex } = partitionEntries(data)
+    const headerSubtitle = getHeaderSubtitle(data)
+    return (
+      <div className="flex flex-col gap-3">
+        {label && (
+          <div className="border-border dark:border-border/40 flex flex-wrap items-baseline gap-2 border-b pb-1">
+            <span className="text-muted-foreground text-sm font-medium uppercase">{label}</span>
+            {headerSubtitle && label !== "Extra" && (
+              <span className="text-foreground/80 text-xs font-medium">{headerSubtitle}</span>
+            )}
+          </div>
+        )}
+        {primitives.length > 0 && (
+          <div className="grid grid-cols-1 gap-x-3 gap-y-3 report-sm:grid-cols-2 report-md:grid-cols-4 report-md:gap-4">
+            {primitives.map(([key, val]) => {
+              if (shouldHideKey(key, val)) return null
+              return (
+                <div key={key} className="flex min-w-0 flex-col gap-1">
+                  <span className="text-muted-foreground truncate text-xs uppercase">{formatLabel(key)}</span>
+                  <span className="text-foreground/85 text-sm font-medium break-all">
+                    {isPrimitive(val) ? String(val) : safeString(val)}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {complex.length > 0 && (
+          <div className="flex flex-col gap-4">
+            {complex.length > 1 ? (
+              <div>
+                {complex.map(([key, val]) => (
+                  <details open key={key} className="border-b py-2">
+                    <summary className="cursor-pointer">
+                      <span className="font-medium">{formatLabel(key)}</span>
+                    </summary>
+                    <div className="pt-2 pl-1">
+                      <StructureBlock data={val} depth={depth + 1} />
+                    </div>
+                  </details>
+                ))}
+              </div>
+            ) : (
+              complex.map(([key, val]) => (
+                <StructureBlock key={key} data={val} label={formatLabel(key)} depth={depth + 1} />
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+  return null
+}

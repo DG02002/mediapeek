@@ -1,19 +1,17 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "types": [],
+    "target": "ES2026",
+    "lib": ["DOM", "DOM.Iterable", "ES2026"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
-    "esModuleInterop": true,
     "moduleDetection": "force",
     "jsx": "react-jsx",
-    "paths": {
-      "@mediapeek/shared/*": ["./packages/shared/src/*"]
-    },
+    "paths": { "@mediapeek/shared/*": ["./packages/shared/src/*"] },
     "composite": true,
     "declaration": true,
     "declarationMap": true
@@ -22,6 +20,7 @@
   "references": [
     { "path": "./apps/mediapeek" },
     { "path": "./apps/mediapeek-analyzer" },
-    { "path": "./packages/shared" }
+    { "path": "./packages/shared" },
+    { "path": "./scripts" }
   ]
 }

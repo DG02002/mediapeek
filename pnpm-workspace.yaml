@@ -12,21 +12,13 @@ blockExoticSubdeps: true
 
 catalog:
   "@cloudflare/workers-types": 5.20261010.1
-  "@oxlint/plugins": 1.87.0
-  effect: ^4.0.2
-  evlog: 2.30.1
   husky: 9.1.7
   knip: ^6.41.0
   lint-staged: 17.6.0
-  markdownlint-cli2: ^0.23.3
   oxfmt: ^0.72.0
-  oxlint: 1.87.0
-  oxlint-tsgolint: 7.0.2003
-  tsx: ^4.23.15
-  typescript: 7.0.2
-  vite: 8.3.4
+  typescript: 7.1.2
+  vite: 8.4.2
   vitest: 5.0.3
-  wrangler: 4.149.0
 
 minimumReleaseAge: 10080
 
@@ -43,3 +35,16 @@ strictDepBuilds: true
 trustPolicy: no-downgrade
 
 trustPolicyIgnoreAfter: 10080
+
+minimumReleaseAgeExclude:
+  - node@26.15.1
+  - cf
+  - "@cloudflare/*"
+  - workerd
+  - miniflare
+  - tsrs
+  - "@tsrs/*"
+  - typescript
+  - "@typescript/typescript-*"
+  - mediainfo.js
+  - "@shadcn/lint"

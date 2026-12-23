@@ -1,53 +1,33 @@
-import { fileURLToPath } from "node:url"
-
 import { cloudflareTest } from "@cloudflare/vitest-plugin"
 import { defineConfig } from "vitest/config"
 
-import { createScriptedAnalyzerFetcher } from "./app/test/analyze-server.ts"
-
-const testWasmModule = fileURLToPath(
-  new URL("./app/test/media-info-wasm.ts", import.meta.url)
-)
-
 export default defineConfig({
-  resolve: {
-    tsconfigPaths: true,
-    alias: [
-      {
-        find: "./MediaInfoModule.wasm",
-        replacement: testWasmModule,
-      },
-    ],
-  },
+  resolve: { tsconfigPaths: true },
   test: {
+    fsModuleCache: true,
+    maxWorkers: 4,
+    clearMocks: true,
     projects: [
       {
-        test: {
-          name: "client",
-          globals: true,
-          environment: "jsdom",
-          setupFiles: ["./app/test/setup.ts"],
-          include: ["app/**/*.{test,spec}.{ts,tsx}"],
-          exclude: ["app/**/*.server.test.ts"],
-        },
-      },
-      {
+        extends: true,
         plugins: [
           cloudflareTest({
-            wrangler: { configPath: "./wrangler.jsonc" },
-            miniflare: {
-              serviceBindings: {
-                ANALYZER: (request) => createScriptedAnalyzerFetcher(request),
-              },
-            },
+            config: true,
+            miniflare: { serviceBindings: { ANALYZER: async () => new Response(null) } },
           }),
         ],
+        test: { name: "workerd", include: ["worker/*.workerd.test.ts"] },
+      },
+      {
+        extends: true,
         test: {
-          name: "server",
-          globals: true,
-          include: ["app/**/*.server.test.ts"],
+          name: "client",
+          environment: "jsdom",
+          setupFiles: ["./src/test/setup.ts"],
+          include: ["src/**/*.test.tsx"],
         },
       },
+      { extends: true, test: { name: "node", include: ["src/**/*.test.ts"] } },
     ],
   },
 })

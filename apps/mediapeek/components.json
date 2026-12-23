@@ -3,13 +3,7 @@
   "style": "base-luma",
   "rsc": false,
   "tsx": true,
-  "tailwind": {
-    "config": "",
-    "css": "app/app.css",
-    "baseColor": "neutral",
-    "cssVariables": true,
-    "prefix": ""
-  },
+  "tailwind": { "config": "", "css": "src/app.css", "baseColor": "neutral", "cssVariables": true, "prefix": "" },
   "iconLibrary": "hugeicons",
   "aliases": {
     "components": "~/components",
@@ -21,5 +15,5 @@
   "rtl": false,
   "menuColor": "default-translucent",
   "menuAccent": "subtle",
-  "registries": {}
+  "registries": { "@coss": "https://coss.com/ui/r/{name}.json" }
 }

@@ -1,15 +1,17 @@
 ---
 name: better-layout
-description: Helps with grouping, alignment, reading order, responsive structure and room for translated text, so a layout holds up when it is resized, translated or mirrored.
+description: Sets grouping, alignment, reading order, responsive structure and room for translated text, so a layout holds up when it is resized, translated or mirrored.
 ---
 
 # Layout
 
 This skill sets grouping, alignment, spacing and responsive structure. It then stress-tests that structure by resizing it, translating it and mirroring it for RTL.
 
-Write every fix in the project's styling system. The numbers below apply only where the project has no spacing scale or density system; otherwise use its tokens. A finding needs a failure you can show, such as a clip, an overlap, a broken mirror or a misread group. A value that differs from these starting points is not one.
+Hit areas and focus behavior belong to `better-accessibility`. Radius and shadows belong to `better-ui`, and animation to `better-motion`. Line length, text spacing and truncation mechanics belong to `better-typography`. The words themselves belong to `better-writing`.
 
-Hit areas and focus behavior belong to `better-accessibility`. Radius, shadows and animation belong to `better-ui`. Line length, text spacing and truncation mechanics belong to `better-typography`. The words themselves belong to `better-writing`.
+## Show the failure, not the difference
+
+Write every fix in the project's styling system. The numbers below apply only where the project has no spacing scale or density system; otherwise use its tokens. A finding needs a failure you can show, such as a clip, an overlap, a broken mirror or a misread group. A value that differs from these starting points is not one.
 
 ## Group with space, not lines
 
@@ -33,7 +35,7 @@ The most important content sits near the top and the leading edge. Within a row,
 
 ## One primary action per view
 
-Give each view one primary action. Put secondary actions behind a menu once there are more than 3. Prefer a short view that links deeper over one long view that shows everything at the top level. `better-colors` owns how color marks the primary action.
+Give each view one primary action. Once a view has more than 3 secondary actions, put them behind a menu. Prefer a short view that links deeper over one long view that shows everything at the top level. `better-colors` owns how color marks the primary action.
 
 ## Hint at hidden content
 
@@ -59,6 +61,14 @@ Content scrolls beneath sticky chrome. Set `scroll-padding-block-start` to the s
 
 Breakpoints come from the content, not device presets. Keep the expanded layout until it stops fitting, then collapse. Prefer container queries for component-level adaptation, and test the smallest and largest supported sizes first. See [spacing-and-adaptivity.md](spacing-and-adaptivity.md#hold-structure-until-it-breaks).
 
+## Say which children shrink
+
+Flex items shrink by default, but never below their content's minimum width. A row that pairs a fixed-size item with text needs both defaults overridden.
+
+Set `flex-shrink: 0` on icons, avatars, checkboxes and icon buttons, or a tight row squashes a circle into a capsule. It goes on the flex item, which is the wrapper when there is one.
+
+Set `min-width: 0` on the child that holds text and `minmax(0, 1fr)` on a `1fr` grid track. Without them a long word, URL, ID or wide table pushes the layout past the viewport. Ellipsis and `overflow-wrap: break-word` do nothing in a flex child until it has `min-width: 0`. See [spacing-and-adaptivity.md](spacing-and-adaptivity.md#say-which-children-shrink).
+
 ## Plan for growth and clipping
 
 Translated strings grow, and short ones grow proportionally more, so a one-word button label is the riskiest thing on the screen. Size text containers with `max-width` and `min-height`, never a fixed width or height, and let rows wrap. Test with pseudo-localization and one long-string locale such as German.
@@ -69,9 +79,11 @@ Never park a critical action where resizing, zoom or scrolling clips it. Keep it
 
 | Detection pattern | Fix |
 | --- | --- |
-| `grid-template-columns: … 1fr` or a flex child holding long text or a wide table, overflowing its track | `minmax(0, 1fr)` on the track, `min-width: 0` on the flex child |
+| `grid-template-columns: … 1fr` on a track holding long text or a wide table | `minmax(0, 1fr)` |
+| `text-overflow: ellipsis`, `truncate` or `overflow-wrap` on a flex child with no `min-width: 0` | `min-width: 0` on the flex child |
+| `border-radius: 50%`, `rounded-full` or an `<svg>` on a flex child with no `flex-shrink: 0` | `flex-shrink: 0` on the flex item |
 | `width: 100vw` | `width: 100%`; `100vw` includes the scrollbar and scrolls horizontally on desktop |
-| `height: 100vh` on a full-height mobile pane | `100dvh`, so the browser toolbar and keyboard never cover the bottom |
+| `height: 100vh` on a full-height mobile pane | `100dvh` tracks the toolbar. The on-screen keyboard resizes only the visual viewport, so keep the bottom action in stable chrome |
 | `height:` with a fixed length on a box holding text | `min-height`, or `max-height` with `overflow-y: auto` |
 | `@media (max-width: …)` inside a reusable component | `@container` on the component's parent |
 | `container-type: inline-size` on a flex item, inline-block or absolute element with no width | Give it a definite width; size containment collapses a shrink-to-fit box to zero |
@@ -79,19 +91,10 @@ Never park a critical action where resizing, zoom or scrolling clips it. Keep it
 | `inset-inline-*` or `*-inline-*` combined with `safe-area-inset-left` or `-right` | Physical `left` or `right` with the matching inset, plus a `[dir="rtl"]` override |
 | `float: left` on mirrored UI | `float: inline-start` |
 | `translateX` or `background-position: left` on mirrored UI | A `[dir="rtl"]` override; neither has a logical form |
-| Sticky header with no `scroll-padding-block-start` | Set it to the header height |
+| `position: sticky` or `fixed` header with no `scroll-padding-block-start` on its scroller | Set it to the header height |
 
 ## Reporting
 
-**Severity.** `HIGH` blocks content or an action at a supported viewport. Clipping or overlap at 320px width or 200% zoom is always `HIGH`, as is truncated content with no way to the full value. So is content past a scroll edge or behind a disclosure with no visible cue. `MEDIUM` harms hierarchy, reading order or adaptability. `LOW` is isolated alignment or spacing polish.
-
 **Verification.** Without a browser, check logical properties in place of physical ones, container and media queries against the supported viewport list and DOM order against visual order. With one, check every supported width, 320px, 200% zoom and the RTL mirror. Report every check you could not run as `Not verified`.
 
-**Format.** Group findings under the principle each violates, ordered by severity, one row per root cause listing every location it appears in:
-
-| Severity | Location | Before | After | Why |
-| --- | --- | --- | --- | --- |
-
-`Location` is `path/to/file:line`. `Why` names the principle and the user impact.
-
-End with `Block` when any `HIGH` remains, `Approve` otherwise, leaving the rest in the table as work to do. Never `Approve` coverage you did not inspect. With nothing to report, state "No actionable layout findings" and report verification.
+A standalone review takes its severity ladder and format from [reporting.md](reporting.md).

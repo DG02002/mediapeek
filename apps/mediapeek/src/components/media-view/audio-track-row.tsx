@@ -1,0 +1,64 @@
+import { AudioStreamStructure } from "~/components/media-view/audio-stream-structure"
+import { AudioTechDetails } from "~/components/media-view/audio-tech-details"
+import { cleanMetadataString, formatAudioChannels, getFirstDefinedFormat } from "~/lib/formatters"
+import type { AudioTrackReport } from "~/modules/reports/media-report"
+
+import { TrackBadges } from "./track-badges"
+import { TrackPanel } from "./track-panel"
+import { TrackTitle } from "./track-title"
+
+interface AudioTrackRowProps {
+  track: AudioTrackReport
+  trackNumber: string | undefined
+  showTrackNumber: boolean
+  showOriginalTitles: boolean
+}
+
+export function AudioTrackRow({ track, trackNumber, showTrackNumber, showOriginalTitles }: AudioTrackRowProps) {
+  const title = showOriginalTitles ? track.title : track.displayTitle
+  const channelsStr =
+    formatAudioChannels(track.channels, track.channelPositions) || track.channelsText || track.channels
+  let channels = channelsStr ?? ""
+  if (track.objectCount > 0) {
+    channels += ` with ${String(track.objectCount)} Objects`
+  }
+  const commercial = cleanMetadataString(track.formatCommercialIfAny)
+  const info = track.formatInfo
+  const rawFormat = cleanMetadataString(track.formatName)
+  const { codecInfo } = track
+  const format = getFirstDefinedFormat(codecInfo, commercial, info, rawFormat)
+  const subFormat = commercial && info ? info : undefined
+  return (
+    <TrackPanel number={showTrackNumber ? trackNumber : undefined}>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 wrap-anywhere">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0">
+              <span className="text-foreground text-base font-medium">{track.language}</span>
+              <span className="text-muted-foreground text-base">({channels})</span>
+            </div>
+            <div className="flex flex-wrap justify-end gap-1.5">
+              <TrackBadges isDefault={track.isDefault} isForced={track.isForced} />
+            </div>
+          </div>
+          <div className="flex flex-col">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-foreground/90 text-sm font-medium">
+                {format}
+                {subFormat && format !== subFormat && (
+                  <span className="text-muted-foreground ml-1 font-normal">{subFormat}</span>
+                )}
+              </span>
+              {track.channelLayout && <span className="text-muted-foreground text-xs">{track.channelLayout}</span>}
+            </div>
+            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+              <TrackTitle title={title} number={showTrackNumber ? trackNumber : undefined} />
+            </div>
+          </div>
+        </div>
+        <AudioTechDetails track={track} />
+        <AudioStreamStructure track={track} />
+      </div>
+    </TrackPanel>
+  )
+}

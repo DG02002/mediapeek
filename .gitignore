@@ -69,9 +69,11 @@ tmp/
 .repos/
 
 # Keep repository source visible when machine-wide [Ll]ib or [Ss]cripts rules are active.
-!apps/mediapeek/app/lib/
-!apps/mediapeek/app/lib/**
+!apps/mediapeek/src/lib/
+!apps/mediapeek/src/lib/**
 !apps/mediapeek-analyzer/src/lib/
 !apps/mediapeek-analyzer/src/lib/**
 !scripts/
 !scripts/**
+
+.cloudflare/

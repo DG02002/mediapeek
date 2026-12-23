@@ -2,32 +2,18 @@
   "$schema": "./node_modules/knip/schema.json",
   "treatConfigHintsAsErrors": true,
   "workspaces": {
-    ".": {
-      "entry": ["scripts/**/*.{ts,mjs}"],
-      "project": ["scripts/**/*.{ts,mjs}"]
-    },
     "apps/mediapeek": {
-      "entry": ["app/router.tsx"],
-      "ignoreDependencies": ["cloudflare"],
-      "paths": {
-        "~/*": ["./app/*"]
-      },
-      "project": [
-        "app/**/*.{ts,tsx}!",
-        "app/**/*.css!",
-        "!app/test/**!",
-        "*.{ts,tsx,mjs}"
-      ],
-      "ignoreIssues": {
-        "app/components/ui/**/*.tsx": ["exports"]
-      }
+      "entry": ["worker/index.ts!", "cloudflare.config.ts!", "src/routes/**/*.tsx!"],
+      "project": ["src/**/*.{ts,tsx,css}!", "!src/**/*.test.{ts,tsx}!", "!src/test/**!", "worker/**/*.ts", "*.ts"],
+      "ignoreIssues": { "src/components/ui/**/*.tsx": ["exports", "types"] },
+      "paths": { "~/*": ["./src/*"] }
     },
     "apps/mediapeek-analyzer": {
-      "project": ["src/**/*.ts", "*.{ts,tsx,mjs}"]
+      "project": ["src/**/*.ts", "*.config.ts"],
+      "entry": ["cloudflare.config.ts!"],
+      "ignoreDependencies": ["cloudflare"]
     },
-    "packages/shared": {
-      "entry": ["src/**/*.ts"],
-      "project": ["src/**/*.ts"]
-    }
+    "packages/shared": { "entry": ["src/**/*.ts"], "project": ["src/**/*.ts"] },
+    ".": { "project": ["*.config.{ts,mjs}", "scripts/*.ts"], "entry": ["scripts/*.ts"] }
   }
 }

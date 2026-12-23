@@ -1,11 +1,14 @@
 {
-  "extends": "@mediapeek/config-typescript/hono",
+  "extends": "@mediapeek/config-typescript/base",
   "compilerOptions": {
-    "types": ["vitest/globals", "vite/client", "node"],
-    "paths": {
-      "~/*": ["./src/*"],
-      "@mediapeek/shared/*": ["../../packages/shared/src/*"]
-    }
+    "types": ["vitest/globals", "@cloudflare/vitest-plugin/types", "vite/client", "node", "@cloudflare/workers-types"],
+    "paths": { "~/*": ["./src/*"], "@mediapeek/shared/*": ["../../packages/shared/src/*"] },
+    "target": "ES2026",
+    "module": "ESNext",
+    "lib": ["ES2026"],
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*", "worker-configuration.d.ts"]
+  "include": ["src/**/*", "*.config.ts"]
 }

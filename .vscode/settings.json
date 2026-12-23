@@ -1,16 +1,11 @@
 {
+  "js/ts.tsdk.path": "node_modules/tsrs/tsdk",
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
-  "editor.codeActionsOnSave": {
-    "source.fixAll.oxc": "always"
-  },
+  "editor.codeActionsOnSave": { "source.fixAll.oxc": "always" },
   "oxc.enable.oxfmt": true,
   "oxc.enable.oxlint": true,
   "oxc.fixKind": "safe_fix_or_suggestion",
   "oxc.requireConfig": true,
-  "oxc.typeAware": true,
-  "files.associations": {
-    "wrangler.json": "jsonc"
-  },
-  "python.terminal.useEnvFile": true
+  "oxc.typeAware": true
 }

@@ -1,0 +1,200 @@
+import { AiContentGenerator01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons"
+import { useNavigate } from "@tanstack/react-router"
+import { useId, useState } from "react"
+import type { ClipboardEvent, SyntheticEvent } from "react"
+
+import { ErrorAlert } from "~/components/error-alert"
+import { Button } from "~/components/ui/button"
+import { Icon } from "~/components/ui/icon"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group"
+import { normalizeUrl } from "~/modules/analysis/analysis-store"
+import { ClipboardPermissionDialog } from "~/modules/analysis/clipboard-permission-dialog"
+import { useAnalysis } from "~/modules/analysis/use-analysis"
+import { useClipboardUrl } from "~/modules/analysis/use-clipboard-url"
+import type { StoredReportsSnapshot } from "~/modules/reports/report-storage"
+
+const getFormString = (formData: FormData, name: string) => {
+  const value = formData.get(name)
+  return typeof value === "string" ? value : null
+}
+
+function ClipboardIcon() {
+  const gradientId = useId()
+  return (
+    <span className="clipboard-icon shimmer-color-blue-500/60" style={{ "--clipboard-stroke": `url(#${gradientId})` }}>
+      <svg aria-hidden="true" className="absolute size-0">
+        <defs>
+          <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="-24" x2="48">
+            <stop offset="35%" stopColor="currentColor" />
+            <stop offset="50%" stopColor="var(--shimmer-color)" />
+            <stop offset="65%" stopColor="currentColor" />
+            <animateTransform
+              attributeName="gradientTransform"
+              type="translate"
+              from="-24 0"
+              to="24 0"
+              dur="3s"
+              repeatCount="indefinite"
+            />
+          </linearGradient>
+        </defs>
+      </svg>
+      <Icon icon={AiContentGenerator01Icon} className="size-6" />
+    </span>
+  )
+}
+
+export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
+  const navigate = useNavigate()
+  const { snapshot, analysisStore, requestTurnstileToken: requestAnalysisToken } = useAnalysis()
+  const [formError, setFormError] = useState<string | null>(null)
+  const [inputValue, setInputValue] = useState("")
+  const [isClipboardDialogOpen, setIsClipboardDialogOpen] = useState(() => {
+    if (import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && typeof window !== "undefined") {
+      return new URLSearchParams(window.location.search).get("demo") === "clipboard-dialog"
+    }
+    return false
+  })
+  const {
+    clipboardUrl,
+    clipboardPermission,
+    ignoreClipboard,
+    checkClipboard,
+    isClipboardApiSupported,
+    requestClipboardAccess,
+  } = useClipboardUrl()
+  const hasInput = Boolean(inputValue.trim())
+  const candidate = clipboardUrl && normalizeUrl(clipboardUrl)
+  const showSuggestion =
+    candidate &&
+    !history.isLoading &&
+    !snapshot.items.some((item) => normalizeUrl(item.url) === candidate) &&
+    !history.reports.some((report) => normalizeUrl(report.sourceUrl) === candidate)
+  const startAnalysis = (url: string) => {
+    const outcome = analysisStore.add(url, undefined, requestAnalysisToken)
+    if (outcome.kind !== "error") {
+      setInputValue("")
+      setFormError(null)
+      void navigate({ to: "/app/item/$itemId", params: { itemId: outcome.itemId } })
+      return
+    }
+    setFormError(outcome.message)
+  }
+  const submitUrl = (rawUrl: string) => {
+    const url = rawUrl.trim()
+    if (!url) {
+      setFormError("Enter a media URL.")
+      return
+    }
+    if (url.split(/\r?\n/u).filter(Boolean).length > 1) {
+      setFormError("Analyze one URL at a time.")
+      return
+    }
+    startAnalysis(url)
+  }
+  const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    submitUrl(getFormString(new FormData(event.currentTarget), "url") ?? "")
+  }
+  const handleInputPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const text = event.clipboardData.getData("text/plain")
+    if (!text.includes("\n")) return
+    event.preventDefault()
+    setFormError("Analyze one URL at a time.")
+  }
+  return (
+    <form
+      onSubmit={onSubmit}
+      className="media-url-form flex w-full flex-col gap-1 [&_input]:h-12.5 [&_input]:text-base [&_input]:placeholder:text-base sm:[&_input]:h-11.5"
+      noValidate
+    >
+      <div className="clipboard-suggestion-row flex h-7 min-w-0 flex-col sm:h-6">
+        {clipboardUrl && showSuggestion && (
+          <Button
+            variant="ghost"
+            size="xs"
+            className="min-w-0 justify-start"
+            aria-label={`Analyze ${clipboardUrl}`}
+            type="button"
+            onClick={() => {
+              const url = clipboardUrl
+              ignoreClipboard()
+              submitUrl(url)
+            }}
+          >
+            <span className="shimmer shimmer-color-blue-500/60 min-w-0 truncate text-base font-normal">
+              {clipboardUrl}
+            </span>
+          </Button>
+        )}
+      </div>
+      {formError && (
+        <div className="pb-2">
+          <ErrorAlert id="media-url-error" title="Analysis could not start">
+            {formError}
+          </ErrorAlert>
+        </div>
+      )}
+      <label htmlFor="media-url" className="sr-only">
+        Media URL
+      </label>
+      <InputGroup>
+        <InputGroupInput
+          id="media-url"
+          name="url"
+          placeholder="Paste a media URL"
+          autoComplete="off"
+          inputMode="url"
+          enterKeyHint="done"
+          value={inputValue}
+          onChange={(event) => {
+            setFormError(null)
+            setInputValue(event.currentTarget.value)
+          }}
+          onFocus={() => {
+            if (isClipboardApiSupported) {
+              void checkClipboard()
+            }
+          }}
+          onPaste={handleInputPaste}
+          aria-describedby={formError ? "media-url-error" : undefined}
+          aria-invalid={formError ? true : undefined}
+        />
+        <InputGroupAddon align="inline-end">
+          <div className="-me-1 flex">
+            {(clipboardPermission === "prompt" || clipboardPermission === "denied") && (
+              <Button
+                type="button"
+                onClick={() => setIsClipboardDialogOpen(true)}
+                title="Enable clipboard suggestions"
+                aria-label="Enable clipboard suggestions"
+                variant="ghost"
+                size="icon-xl"
+                className="size-9 sm:size-9"
+              >
+                <ClipboardIcon />
+              </Button>
+            )}
+            <Button
+              type="submit"
+              size="icon-xl"
+              variant="ghost"
+              className="size-9 sm:size-9"
+              disabled={!hasInput}
+              title="Analyze URL"
+              aria-label="Analyze URL"
+            >
+              <Icon icon={ArrowRight02Icon} className="size-6" />
+            </Button>
+          </div>
+        </InputGroupAddon>
+      </InputGroup>
+      <ClipboardPermissionDialog
+        clipboardPermission={clipboardPermission}
+        open={isClipboardDialogOpen}
+        onAllow={requestClipboardAccess}
+        onOpenChange={setIsClipboardDialogOpen}
+      />
+    </form>
+  )
+}

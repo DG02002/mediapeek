@@ -4,92 +4,25 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./analysis-output-formats": {
-      "types": "./dist/analysis-output-formats.d.ts",
-      "default": "./src/analysis-output-formats.ts"
-    },
-    "./analyze-contract": {
-      "types": "./dist/analyze-contract.d.ts",
-      "default": "./src/analyze-contract.ts"
-    },
-    "./analyze-progress": {
-      "types": "./dist/analyze-progress.d.ts",
-      "default": "./src/analyze-progress.ts"
-    },
-    "./bounded-stream-read": {
-      "types": "./dist/bounded-stream-read.d.ts",
-      "default": "./src/bounded-stream-read.ts"
-    },
-    "./archive-inspection": {
-      "types": "./dist/archive-inspection.d.ts",
-      "default": "./src/archive-inspection.ts"
-    },
-    "./telemetry": {
-      "types": "./dist/telemetry.d.ts",
-      "default": "./src/telemetry.ts"
-    },
-    "./timing-safe-equal": {
-      "types": "./dist/timing-safe-equal.d.ts",
-      "default": "./src/timing-safe-equal.ts"
-    },
-    "./schemas": {
-      "types": "./dist/schemas.d.ts",
-      "default": "./src/schemas.ts"
-    },
-    "./media": {
-      "types": "./dist/media.d.ts",
-      "default": "./src/media.ts"
-    },
-    "./media-utils": {
-      "types": "./dist/media-utils.d.ts",
-      "default": "./src/media-utils.ts"
-    },
-    "./filename-resolution": {
-      "types": "./dist/filename-resolution.d.ts",
-      "default": "./src/filename-resolution.ts"
-    },
-    "./media-info-result": {
-      "types": "./dist/media-info-result.d.ts",
-      "default": "./src/media-info-result.ts"
-    },
-    "./runtime-config": {
-      "types": "./dist/runtime-config.d.ts",
-      "default": "./src/runtime-config.ts"
-    },
-    "./request-id": {
-      "types": "./dist/request-id.d.ts",
-      "default": "./src/request-id.ts"
-    },
-    "./request-log-state": {
-      "types": "./dist/request-log-state.d.ts",
-      "default": "./src/request-log-state.ts"
-    },
-    "./constants": {
-      "types": "./dist/constants.d.ts",
-      "default": "./src/constants.ts"
-    },
-    "./log-redaction": {
-      "types": "./dist/log-redaction.d.ts",
-      "default": "./src/log-redaction.ts"
-    },
-    "./evlog": {
-      "types": "./dist/evlog.d.ts",
-      "default": "./src/evlog.ts"
-    }
+    "./contracts/rpc": "./src/contracts/rpc.ts",
+    "./analysis-output-formats": "./src/analysis-output-formats.ts",
+    "./analyze-contract": "./src/analyze-contract.ts",
+    "./analyze-progress": "./src/analyze-progress.ts",
+    "./constants": "./src/constants.ts",
+    "./archive": "./src/archive/index.ts",
+    "./filename": "./src/filename/index.ts",
+    "./media/badges": "./src/media/badges.ts",
+    "./contracts/stream": "./src/contracts/stream.ts",
+    "./media": "./src/media/index.ts"
   },
   "scripts": {
-    "check": "pnpm run fmt:check && pnpm run lint && pnpm run typecheck",
-    "build": "tsc -p tsconfig.build.json",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "lint": "cd ../.. && oxlint packages/shared",
+    "check": "pnpm run fmt:check && pnpm run lint",
+    "fmt": "cd ../.. && oxfmt packages/shared",
+    "fmt:check": "pnpm fmt --check",
+    "test": "vitest",
+    "typecheck": "tsrs --fast --noEmit",
+    "lint": "cd ../.. && oxlint --type-aware --type-check packages/shared",
     "clean": "rm -rf dist node_modules"
-  },
-  "dependencies": {
-    "effect": "catalog:",
-    "evlog": "catalog:"
   },
   "devDependencies": {
     "@mediapeek/config-typescript": "workspace:*",

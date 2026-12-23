@@ -1,135 +1,62 @@
-import { Schema } from "effect"
-
-export const AnalysisOutputIdSchema = Schema.Literals([
-  "json",
-  "text",
-  "xml",
-  "html",
-])
-
-export type AnalysisOutputId = typeof AnalysisOutputIdSchema.Type
-
+const viewIds = ["json", "text"] as const
+export const outputIds = [...viewIds, "normalText", "normalJson"] as const
+export type AnalysisOutputId = (typeof outputIds)[number]
 export type AnalysisOutputResults = Partial<Record<AnalysisOutputId, string>>
-
-export const AnalysisOutputRequestSchema = Schema.Literals([
-  "object",
-  "JSON",
-  "json",
-  "Text",
-  "text",
-  "XML",
-  "xml",
-  "HTML",
-  "html",
-])
-
-export type AnalysisOutputRequest = typeof AnalysisOutputRequestSchema.Type
-
+export const outputRequests = ["object", "JSON", "json", "Text", "text", "normalText", "normalJson"] as const
+export type AnalysisOutputRequest = (typeof outputRequests)[number]
 export interface AnalysisOutputChoice {
-  id: AnalysisOutputId
-  label: "JSON" | "Text" | "XML" | "HTML"
+  id: (typeof viewIds)[number]
+  label: "JSON" | "Text"
 }
 
 interface MediaInfoOutputTarget {
-  options: {
-    format?: string
-    full?: boolean
-  }
+  options: { format?: string; full?: boolean }
 }
 
 const definitions = {
-  json: {
-    aliases: ["object", "JSON", "json"],
-    generationName: "object",
-    label: "JSON",
-    mediaInfo: { format: "object", full: true },
-  },
-  text: {
-    aliases: ["Text", "text"],
-    generationName: "Text",
-    label: "Text",
-    mediaInfo: { format: "text", full: true },
-  },
-  xml: {
-    aliases: ["XML", "xml"],
-    generationName: "XML",
-    label: "XML",
-    mediaInfo: { format: "XML", full: false },
-  },
-  html: {
-    aliases: ["HTML", "html"],
-    generationName: "HTML",
-    label: "HTML",
-    mediaInfo: { format: "HTML", full: false },
-  },
-} as const satisfies Record<
-  AnalysisOutputId,
-  {
-    aliases: readonly AnalysisOutputRequest[]
-    generationName: string
-    label: AnalysisOutputChoice["label"]
-    mediaInfo: { format: string; full: boolean }
-  }
->
+  json: { label: "JSON", format: "object", full: true },
+  normalJson: { label: "JSON", format: "object", full: false },
+  normalText: { label: "Text", format: "text", full: false },
+  text: { label: "Text", format: "text", full: true },
+} as const
 
-const formatIds = ["json", "text", "xml", "html"] as const
-
-const effectAliases = {
+const aliases = {
+  normalJson: "normalJson",
+  normalText: "normalText",
   object: "json",
   JSON: "json",
   json: "json",
   Text: "text",
   text: "text",
-  XML: "xml",
-  xml: "xml",
-  HTML: "html",
-  html: "html",
 } satisfies Record<AnalysisOutputRequest, AnalysisOutputId>
 
-const decodeAnalysisOutputSelection = Schema.decodeUnknownSync(
-  Schema.UniqueArray(AnalysisOutputRequestSchema).pipe(
-    Schema.check(Schema.isMinLength(1), Schema.isMaxLength(5))
-  )
-)
-
-const canonicalizeEffectOutputRequests = (
-  requests: ReadonlyArray<AnalysisOutputRequest>
-): readonly AnalysisOutputId[] => [
-  ...new Set(requests.map((request) => effectAliases[request])),
+const canonicalize = (requests: ReadonlyArray<AnalysisOutputRequest>): ReadonlyArray<AnalysisOutputId> => [
+  ...new Set(requests.map((request) => aliases[request])),
 ]
-
-const choices = Object.freeze(
-  formatIds.map((id) =>
-    Object.freeze({
-      id,
-      label: definitions[id].label,
-    })
-  )
-)
-
+const choices = Object.freeze(viewIds.map((id) => Object.freeze({ id, label: definitions[id].label })))
 export const analysisOutputFormats = Object.freeze({
-  parse(
-    input: Parameters<typeof decodeAnalysisOutputSelection>[0]
-  ): readonly AnalysisOutputId[] {
-    if (input === undefined) {
-      return canonicalizeEffectOutputRequests(["JSON"])
+  parse(input: unknown): ReadonlyArray<AnalysisOutputId> {
+    if (input === undefined) return canonicalize(["JSON"])
+    if (
+      !Array.isArray(input) ||
+      !input.length ||
+      input.length > outputRequests.length ||
+      !input.every((item): item is AnalysisOutputRequest => typeof item === "string" && Object.hasOwn(aliases, item))
+    ) {
+      throw new TypeError("Invalid output selection.")
     }
-
-    return canonicalizeEffectOutputRequests(
-      decodeAnalysisOutputSelection(input)
-    )
+    return canonicalize(input)
   },
-
-  choices(): readonly AnalysisOutputChoice[] {
+  choices(): ReadonlyArray<AnalysisOutputChoice> {
     return choices
   },
-
+  isFull(id: AnalysisOutputId) {
+    return definitions[id].full
+  },
   configure(id: AnalysisOutputId, target: MediaInfoOutputTarget): string {
     const definition = definitions[id]
-    const configuration = definition.mediaInfo
-    target.options.format = configuration.format
-    target.options.full = configuration.full
-
-    return definition.generationName
+    target.options.format = definition.format
+    target.options.full = definition.full
+    return definition.format === "object" ? "object" : definition.label
   },
 })

@@ -1,8 +1,9 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "semi": false,
+  "objectWrap": "collapse",
   "singleQuote": false,
-  "printWidth": 80,
+  "printWidth": 120,
   "trailingComma": "es5",
   "endOfLine": "lf",
   "ignorePatterns": [
@@ -19,21 +20,18 @@
     ".repos/**",
     ".roo/**",
     ".windsurf/**",
-    "apps/mediapeek/app/components/ui/**",
-    "apps/mediapeek-analyzer/src/lib/mediainfo-bundle.js",
-    "apps/mediapeek/app/lib/mediainfo-bundle.js",
-    "tools/oxlint/anti-slop/**",
+    "apps/mediapeek/src/components/ui/**",
+    "apps/mediapeek-analyzer/src/mediainfo/lib/mediainfo-bundle.js",
+    "apps/mediapeek/src/routeTree.gen.ts",
+    "apps/mediapeek/src/lib/cn-tables.ts",
+    "**/.cloudflare/**",
     "**/worker-configuration.d.ts",
     "node_modules",
-    "build",
     "dist",
-    ".wrangler",
-    ".react-router",
-    "sample",
-    "public/build",
-    "*.d.ts"
+    "*.d.ts",
+    ".zcode/**"
   ],
-  "tailwindStylesheet": "packages/ui/src/styles/globals.css",
+  "tailwindStylesheet": "apps/mediapeek/src/app.css",
   "tailwindFunctions": ["cn", "cva"],
   "sortImports": true
 }

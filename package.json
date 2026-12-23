@@ -3,39 +3,44 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "pnpm run fmt:check && oxlint scripts && pnpm run lint:markdown && pnpm run check:workflows && pnpm run check:preflight && pnpm -r --if-present run check && knip && pnpm run knip:production",
-    "check:preflight": "node scripts/deployment-preflight.mjs",
-    "check:workflows": "node scripts/check-workflows.mjs",
-    "build": "pnpm -r --if-present run build",
-    "dev": "pnpm --parallel --stream --filter mediapeek-analyzer --filter mediapeek run dev",
-    "test": "pnpm --workspace-concurrency=1 -r --if-present run test --run",
-    "typecheck": "pnpm -r --if-present run typecheck",
-    "lint": "oxlint scripts && pnpm run lint:markdown && pnpm -r --if-present run lint",
-    "lint:markdown": "markdownlint-cli2",
+    "check": "pnpm fmt:check && pnpm typecheck && pnpm lint && pnpm lint:boundaries && pnpm knip && pnpm knip:production",
+    "build": "pnpm --parallel --filter mediapeek --filter mediapeek-analyzer run build",
+    "dev": "node scripts/dev.ts",
+    "dev:seed": "node scripts/dev.ts seed",
+    "test": "pnpm -r --parallel run test --run",
+    "typecheck": "tsrs --fast --noEmit -p scripts && pnpm -r --parallel run typecheck",
+    "lint": "oxlint --type-aware --type-check apps packages scripts",
     "knip": "knip",
     "knip:production": "knip --production --include files,dependencies",
-    "fmt": "oxfmt package.json pnpm-workspace.yaml knip.json lint-staged.config.mjs scripts/check-workflows.mjs .oxlintrc.json .oxfmtrc.json .markdownlint-cli2.jsonc",
-    "fmt:check": "oxfmt package.json pnpm-workspace.yaml knip.json lint-staged.config.mjs scripts/check-workflows.mjs .oxlintrc.json .oxfmtrc.json .markdownlint-cli2.jsonc --check",
+    "fmt": "oxfmt .",
+    "fmt:check": "pnpm fmt --check",
     "prepare": "husky",
-    "sync:repos": "tsx scripts/sync-repos.ts",
-    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist apps/*/dist-electron packages/*/dist .turbo apps/*/.turbo packages/*/.turbo",
-    "approve-builds": "pnpm approve-builds"
+    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/dist packages/*/dist apps/*/.cloudflare",
+    "lint:boundaries": "depcruise --config .dependency-cruiser.cjs --cache --cache-strategy content packages apps scripts"
   },
   "devDependencies": {
-    "@oxlint/plugins": "catalog:",
+    "@cloudflare/oxlint-config": "^0.3.0",
+    "@shadcn/lint": "^0.2.5",
+    "@types/node": "^26.6.5",
+    "dependency-cruiser": "^18.9.1",
+    "fast-check": "^4.11.0",
     "husky": "catalog:",
-    "js-yaml": "^5.4.3",
     "knip": "catalog:",
     "lint-staged": "catalog:",
-    "markdownlint-cli2": "catalog:",
     "oxfmt": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
-    "tsx": "catalog:",
+    "oxlint": "^1.97.0",
+    "tsrs": "^7.1.0",
     "typescript": "catalog:"
   },
-  "engines": {
-    "node": "26.12.0"
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
   },
-  "packageManager": "pnpm@12.5.1+sha512.e3f305bc784a2bc89f5ad3b6138889470fae8d2af5f36b61216ec91c2c3d64089775f9de38aac331044ea40f245cb0d5666392dfdf65824e1907ef6a2c62de5f"
+  "engines": {
+    "node": "26.15.1"
+  },
+  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9"
 }
