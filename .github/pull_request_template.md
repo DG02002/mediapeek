@@ -1,11 +1,11 @@
-## Summary
+## Problem
 
-<!-- What problem does this solve, and how? -->
+<!-- What is wrong or missing, in a sentence or two? -->
+
+## Change
+
+<!-- How does this fix it? -->
 
 ## Verification
 
-<!-- List the checks you ran and their results. -->
-
-## UI changes
-
-<!-- Include before and after screenshots or a short video for interactions. Remove this section for non-UI changes. -->
+<!-- What did you check, and what happened? Say what you could not check. Screenshots are welcome but optional. -->

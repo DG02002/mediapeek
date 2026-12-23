@@ -17,11 +17,9 @@ concurrency:
 
 jobs:
   static:
-    if: github.event_name == 'push'
     runs-on: ubuntu-26.04-arm
-    cache-mode: write
     timeout-minutes: 15
-    steps: &static-steps
+    steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,31 +38,15 @@ jobs:
         run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  static-pr:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-26.04-arm
-    cache-mode: read
-    timeout-minutes: 15
-    steps: *static-steps
-
   test:
-    if: github.event_name == 'push'
     runs-on: ubuntu-26.04-arm
-    cache-mode: write
     timeout-minutes: 15
-    steps: &test-steps
+    steps:
       - *checkout
       - *node
       - *pnpm
       - *install
       - run: pnpm test
-
-  test-pr:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-26.04-arm
-    cache-mode: read
-    timeout-minutes: 15
-    steps: *test-steps
 
   workflow-security:
     cache-mode: none
@@ -77,11 +59,9 @@ jobs:
           advanced-security: false
 
   build:
-    if: github.event_name == 'push'
     runs-on: ubuntu-26.04-arm
-    cache-mode: write
     timeout-minutes: 15
-    steps: &build-steps
+    steps:
       - *checkout
       - *node
       - *pnpm
@@ -98,13 +78,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  build-pr:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-26.04-arm
-    cache-mode: read
-    timeout-minutes: 15
-    steps: *build-steps
-
   deploy:
     cache-mode: none
     needs: [static, test, build, workflow-security]
@@ -114,7 +87,8 @@ jobs:
     environment: production
     concurrency: production
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -135,3 +109,21 @@ jobs:
         run: |
           tar -xzf release.tar.gz
           bash "$GITHUB_WORKSPACE/scripts/release.sh"
+
+  release:
+    cache-mode: none
+    needs: deploy
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - *history
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          previous=$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^")
+          git log --reverse --format='- %s' "$previous..$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/notes.md"

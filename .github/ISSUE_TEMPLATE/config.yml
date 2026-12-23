@@ -3,9 +3,9 @@ contact_links:
   - name: Security vulnerability
     url: https://github.com/DG02002/mediapeek/security/advisories/new
     about: Report security issues privately through GitHub security advisories.
-  - name: Product and technical documentation
-    url: https://github.com/DG02002/mediapeek/blob/main/README.md
-    about: Read the MediaPeek product overview and maintainer documentation.
+  - name: User guide
+    url: https://github.com/DG02002/mediapeek/blob/main/docs/user-guide.md
+    about: See which links work and how reports, comparing and sharing behave.
   - name: Open MediaPeek
     url: https://mediapeek.dg02002.workers.dev/
     about: Try the latest public version before reporting an issue.

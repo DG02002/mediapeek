@@ -1,14 +1,11 @@
 # Contributing to MediaPeek
 
-Follow the [local setup](README.md#local-development) and run the
-[verification commands](README.md#verification) before submitting changes.
+Bug reports and small, focused fixes are the most useful. For a new feature, open an issue first so we can agree on it.
 
-Keep each pull request focused on one problem. Describe what a visitor or
-maintainer experiences, how the change addresses it and which checks passed.
-Include a regression test for changed behavior. Attach before and after
-images for UI changes using public samples.
+1. Follow the [development guide](docs/development.md) to run MediaPeek.
+2. Solve one problem per pull request. Add a regression test when behavior changes.
+3. Run `pnpm check`, `pnpm test` and `pnpm build`.
+4. Describe what a visitor will notice. Screenshots are welcome but optional.
 
-Omit personal data, credentials and private media URLs from issues, pull
-requests, examples and any logs you attach. The production Worker logs each
-submitted URL in full, as the privacy page explains.
+Issues and pull requests are public. Leave out personal data, credentials and private media URLs, also in logs.
 Report vulnerabilities through the [security policy](SECURITY.md).
