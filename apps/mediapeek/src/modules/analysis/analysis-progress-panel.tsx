@@ -1,6 +1,6 @@
 import type { AnalyzeWarningCode } from "@mediapeek/shared/analyze-contract"
 import { createContext, useContext, useCallback, useEffect, useId, useRef, useState } from "react"
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 
 import { SectionHeading } from "~/components/section-heading"
 import { Progress } from "~/components/ui/progress"
@@ -38,17 +38,27 @@ const steps = [
   { id: "report", label: "Prepare metadata", color: "analysis-report", detail: "Organize the file and track details." },
 ] as const
 
-const SegmentWidths = createContext<Map<string, { id: string; width: string }> | null>(null)
+interface PreviousSegment {
+  id: string
+  width: string
+  stripes: string
+}
+const PreviousSegments = createContext<Map<string, PreviousSegment> | null>(null)
 
 export function AnalysisMotion({ children }: { children: ReactNode }) {
-  const [widths] = useState(() => new Map<string, { id: string; width: string }>())
-  return <SegmentWidths value={widths}>{children}</SegmentWidths>
+  const [segments] = useState(() => new Map<string, PreviousSegment>())
+  return <PreviousSegments value={segments}>{children}</PreviousSegments>
 }
 
 function duration(ms: number) {
   if (ms > 0 && ms < 1) return "<1 ms"
   return ms < 1000 ? String(Math.round(ms)) + " ms" : (ms / 1000).toFixed(2) + " s"
 }
+
+const elapsed = (ms: number) => (ms / 1000).toFixed(1) + " s"
+
+// The total time is unknown, so the edge keeps slowing down and only a finished analysis fills the bar.
+const runningEdge = (ms: number) => 92 * (1 - Math.exp(-ms / 4000))
 
 export function AnalysisProgressPanel({
   progress,
@@ -84,12 +94,11 @@ export function AnalysisProgressPanel({
       failed === "seek"
     )
   })
-  const index = done ? visible.length : visible.findIndex((step) => step.id === current)
   const [now, setNow] = useState(Date.now)
   const since = progress?.observedAt
   useEffect(() => {
     if (!since || done) return
-    const timer = window.setInterval(() => setNow(Date.now()), 200)
+    const timer = window.setInterval(() => setNow(Date.now()), 100)
     return () => window.clearInterval(timer)
   }, [since, done])
   const measured = { ...(timings ?? progress?.timings) }
@@ -99,10 +108,9 @@ export function AnalysisProgressPanel({
     (step) => measured[step.id] !== undefined || step.id === failed || (!done && step.id === current)
   )
   if (!visible.length) return null
-  const slot = 100 / visible.length
-  const completed = attempted.filter((step) => done || step.id !== current)
-  const completedTime = completed.reduce((sum, step) => sum + (measured[step.id] ?? 0), 0)
-  const active = visible[index]
+  const remaining = visible.filter((step) => !attempted.includes(step))
+  const edge = done && !failed ? 100 : runningEdge(total)
+  const active = done ? undefined : visible.find((step) => step.id === current)
   const message =
     progress &&
     (!stage ||
@@ -110,18 +118,16 @@ export function AnalysisProgressPanel({
       stage === "no_range_fallback_started" ||
       stage === "waiting_for_first_byte")
       ? progress.message
-      : done
-        ? ""
-        : active.detail
+      : (active?.detail ?? "")
   return (
     <div className="w-full min-w-0">
       <SectionHeading title="Analysis info" className="text-xs font-medium tabular-nums sm:text-sm">
-        {!done && (
+        {active && (
           <span role="status" className="sr-only">
             {active.label}
           </span>
         )}
-        {total > 0 && <span className="text-muted-foreground">{duration(total)}</span>}
+        {total > 0 && <span className="text-muted-foreground">{done ? duration(total) : elapsed(total)}</span>}
       </SectionHeading>
 
       {!progress && !done ? (
@@ -130,12 +136,13 @@ export function AnalysisProgressPanel({
         </div>
       ) : (
         <div
-          className="flex w-full overflow-hidden rounded-lg bg-muted"
+          className="analysis-bar flex w-full overflow-hidden rounded-lg bg-muted"
+          data-running={done ? undefined : ""}
           ref={bar}
           role="group"
           aria-label={failed ? "Analysis steps" : "Analysis time by checkpoint"}
         >
-          {visible.map((step, i) => {
+          {attempted.map((step) => {
             const ms = measured[step.id] ?? 0
             const warning =
               step.id === "read"
@@ -144,9 +151,6 @@ export function AnalysisProgressPanel({
                   ? warnings?.includes("format_generation_failed")
                   : step.id === "connect" && stage === "no_range_fallback_started"
 
-            const empty = !attempted.includes(step)
-            const width =
-              empty || i === index || !completedTime ? slot : (ms / completedTime) * (completed.length * slot)
             return (
               <Segment
                 key={step.id}
@@ -154,28 +158,80 @@ export function AnalysisProgressPanel({
                 open={openStep === step.id}
                 setOpen={(next) => setOpenStep((previous) => (next ? step.id : previous === step.id ? null : previous))}
                 ms={ms}
-                width={width}
-                state={
-                  empty
-                    ? failed
-                      ? "not-run"
-                      : "pending"
-                    : failed === step.id
-                      ? "failed"
-                      : warning
-                        ? "warning"
-                        : "normal"
-                }
-                active={i === index}
-                detail={i === index ? message : step.detail}
+                width={(total ? ms / total : 1 / attempted.length) * edge}
+                state={failed === step.id ? "failed" : warning ? "warning" : "normal"}
+                active={step === active}
+                detail={step === active ? message : step.detail}
               />
             )
           })}
+          {remaining.length > 0 && (
+            <StepTooltip
+              className="min-w-0 flex-1"
+              open={openStep === "remaining"}
+              setOpen={(next) =>
+                setOpenStep((previous) => (next ? "remaining" : previous === "remaining" ? null : previous))
+              }
+              label={failed ? "Not run" : "Still to come"}
+              detail={remaining.map((step) => step.label).join(", ")}
+            />
+          )}
         </div>
       )}
     </div>
   )
 }
+
+function StepTooltip({
+  open,
+  setOpen,
+  label,
+  value,
+  status,
+  detail,
+  className,
+  children,
+  ...props
+}: Omit<ComponentProps<"div">, "id"> & {
+  open: boolean
+  setOpen: (open: boolean) => void
+  label: string
+  value?: string
+  status?: string
+  detail: string
+}) {
+  const id = useId()
+  return (
+    <div className={className} {...props}>
+      <Tooltip open={open} onOpenChange={setOpen} triggerId={id}>
+        <TooltipTrigger
+          id={id}
+          type="button"
+          delay={75}
+          closeOnClick={false}
+          onClick={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          aria-label={value ? label + ", " + value : label}
+          aria-description={status || detail}
+          className="flex h-7 w-full cursor-help items-center sm:h-8"
+        >
+          {children}
+        </TooltipTrigger>
+        <TooltipPopup>
+          <span className="grid max-w-xs gap-1 py-1">
+            <span className="flex items-center justify-between gap-4">
+              <span className="font-medium">{label}</span>
+              {value && <span className="tabular-nums">{value}</span>}
+            </span>
+            {status && <span>{status}</span>}
+            <span className="text-muted-foreground">{detail}</span>
+          </span>
+        </TooltipPopup>
+      </Tooltip>
+    </div>
+  )
+}
+
 function Segment({
   open,
   setOpen,
@@ -191,81 +247,60 @@ function Segment({
   step: (typeof steps)[number]
   ms: number
   width: number
-  state: "normal" | "warning" | "failed" | "pending" | "not-run"
+  state: "normal" | "warning" | "failed"
   active: boolean
   detail: string
 }) {
   const id = useId()
-  const widths = useContext(SegmentWidths)
-  const restoreWidth = useCallback(
+  const segments = useContext(PreviousSegments)
+  const continueMotion = useCallback(
     (element: HTMLDivElement | null) => {
-      if (!element || !widths) return
-      const previous = widths.get(step.id)
-      if (previous && previous.id !== id) element.style.setProperty("--previous-width", previous.width)
+      if (!element || !segments) return
+      const previous = segments.get(step.id)
+      if (previous && previous.id !== id) {
+        element.style.setProperty("--previous-width", previous.width)
+        element.style.setProperty("--previous-stripes", previous.stripes)
+      }
       return () => {
-        widths.set(step.id, { id, width: element.style.getPropertyValue("--segment-width") })
+        const fill = element.querySelector(".analysis-fill")
+        segments.set(step.id, {
+          id,
+          width: element.style.getPropertyValue("--segment-width"),
+          stripes: fill ? getComputedStyle(fill, "::before").opacity : "0",
+        })
       }
     },
-    [id, step.id, widths]
+    [id, step.id, segments]
   )
-  const empty = state === "pending" || state === "not-run"
-  const value = empty ? (state === "pending" ? "Pending" : "Not run") : active && !ms ? "In progress" : duration(ms)
-  const label = state === "failed" ? "Failed" : state === "warning" ? "Needs attention" : active ? "In progress" : ""
+  const value = active ? elapsed(ms) : duration(ms)
 
   return (
-    <div
-      ref={restoreWidth}
-      style={{ "--segment-width": String(width) + "%" }}
-      className={cn(
-        "analysis-segment w-(--segment-width)",
-        state === "failed" && "min-w-6",
-        active && step.id === "seek" && "analysis-extra-read"
-      )}
+    <StepTooltip
+      ref={continueMotion}
+      style={{
+        "--segment-width": String(width) + "%",
+        "--segment-min": state === "failed" ? "7rem" : String(Math.min(4, ms / 25)) + "px",
+      }}
+      className="analysis-segment w-(--segment-width) min-w-(--segment-min)"
+      open={open}
+      setOpen={setOpen}
+      label={step.label}
+      value={value}
+      status={
+        state === "failed" ? "Failed" : state === "warning" ? "Needs attention" : active ? "In progress" : undefined
+      }
+      detail={detail}
     >
-      <Tooltip open={open} onOpenChange={setOpen} triggerId={id}>
-        <TooltipTrigger
-          id={id}
-          type="button"
-          delay={75}
-          closeOnClick={false}
-          onClick={() => setOpen(true)}
-          onBlur={() => setOpen(false)}
-          aria-label={step.label + ", " + value}
-          aria-description={label || detail}
-          className="flex h-7 w-full cursor-help items-center sm:h-8"
-        >
-          <span
-            className={cn(
-              "flex h-full w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap text-xs font-medium tabular-nums",
-              empty
-                ? "analysis-empty"
-                : state === "failed"
-                  ? "analysis-error"
-                  : state === "warning"
-                    ? "analysis-warning"
-                    : step.color,
-              active && "analysis-running"
-            )}
-          >
-            {!empty && (
-              <>
-                <span className="analysis-label">{step.label}</span>
-                <span className="analysis-duration">{active && !ms ? "…" : value}</span>
-              </>
-            )}
-          </span>
-        </TooltipTrigger>
-        <TooltipPopup>
-          <span className="grid max-w-xs gap-1 py-1">
-            <span className="flex items-center justify-between gap-4">
-              <span className="font-medium">{step.label}</span>
-              <span className="tabular-nums">{value}</span>
-            </span>
-            {label && <span>{label}</span>}
-            <span className="text-muted-foreground">{detail}</span>
-          </span>
-        </TooltipPopup>
-      </Tooltip>
-    </div>
+      <span
+        className={cn(
+          "analysis-fill flex h-full w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap text-xs font-medium tabular-nums",
+          state === "failed" ? "analysis-error" : state === "warning" ? "analysis-warning" : step.color,
+          active && "analysis-running"
+        )}
+      >
+        <span className="analysis-label">{step.label}</span>
+        <span className="analysis-duration">{value}</span>
+      </span>
+    </StepTooltip>
   )
 }
