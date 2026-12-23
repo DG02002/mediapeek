@@ -24,6 +24,7 @@ import { AnalysisProgressPanel } from "~/modules/analysis/analysis-progress-pane
 import { createBrowserAnalysisSessionForOutputs } from "~/modules/analysis/analysis-session"
 import type { AnalysisSession, AnalysisProgress } from "~/modules/analysis/analysis-session"
 import type { Timings } from "~/modules/analysis/analysis-timing"
+import { useLazyOutput } from "~/modules/analysis/use-lazy-output"
 import { parseMediaReport } from "~/modules/reports/media-report"
 
 import { AnalysisWarningBanner } from "./media-view/analysis-warning-banner"
@@ -80,15 +81,14 @@ function RawOutput({
   const [full, setFull] = useState(false)
   const detail = useOutputDetail()
   const requested = selectOutput(format, detail)
-  const [result, setResult] = useState<{
-    session: typeof session
-    key: typeof requested
-    value?: string
-    error?: string
-  }>()
-  const current = result?.session === session && result.key === requested ? result : undefined
-  const raw = data[requested] ?? current?.value
-  const unavailable = stored && data[format] === undefined && raw === undefined
+  const unsaved = stored && data[format] === undefined
+  const {
+    value,
+    error: loadError,
+    retry,
+  } = useLazyOutput(session, requested, data[requested] === undefined && !unsaved && !refreshing, requestTurnstileToken)
+  const raw = data[requested] ?? value
+  const unavailable = unsaved && raw === undefined
   const label = (detail === "normal" ? "normal " : "") + (format === "json" ? "JSON" : "text")
   const output = useMemo(() => {
     if (format === "text" || raw === undefined) return raw
@@ -98,26 +98,7 @@ function RawOutput({
       return undefined
     }
   }, [raw, format])
-  const error = raw === undefined ? current?.error : output === undefined ? "The saved JSON is invalid." : undefined
-  useEffect(() => {
-    if (unavailable || refreshing || raw !== undefined || error !== undefined) return
-    const lifetime = new AbortController()
-    void session.output(requested, requestTurnstileToken).then(
-      (value) => {
-        if (!lifetime.signal.aborted) setResult({ session, key: requested, value })
-      },
-      (error_: unknown) => {
-        if (!lifetime.signal.aborted) {
-          setResult({
-            session,
-            key: requested,
-            error: error_ instanceof Error ? error_.message : "Unable to generate output.",
-          })
-        }
-      }
-    )
-    return () => lifetime.abort()
-  }, [session, requestTurnstileToken, unavailable, refreshing, requested, raw, error])
+  const error = raw === undefined ? loadError : output === undefined ? "The saved JSON is invalid." : undefined
   const escape = useEffectEvent((event: KeyboardEvent) => {
     if (full && event.key === "Escape") startTransition(() => setFull(false))
   })
@@ -176,7 +157,7 @@ function RawOutput({
           )}
           {error !== undefined && (raw === undefined || onReanalyze) && (
             <div className="mt-4 flex sm:mt-6">
-              <Button type="button" onClick={() => (raw === undefined ? setResult(undefined) : onReanalyze?.())}>
+              <Button type="button" onClick={() => (raw === undefined ? retry() : onReanalyze?.())}>
                 Retry
               </Button>
             </div>

@@ -128,6 +128,34 @@ it("does not reuse or save text from before a refresh", async () => {
   expect(reportStorageStore.getSnapshot().reports[0].outputs).toEqual({ json: "{}", text: "new" })
 })
 
+it("cancels the request for a format when its Recent row is removed", async () => {
+  const report = await save("movie")
+  const started = Promise.withResolvers<AbortSignal>()
+  fetchMock.mockImplementation(
+    (_input, init) =>
+      new Promise<Response>((_resolve, reject) => {
+        const signal = init!.signal!
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true })
+        started.resolve(signal)
+      })
+  )
+  const { unmount } = render(
+    <StrictMode>
+      <ul>
+        <ReportRow report={report} onCompare={vi.fn()} onDelete={vi.fn()} onRerun={vi.fn()} />
+      </ul>
+    </StrictMode>
+  )
+  fireEvent.click(screen.getByLabelText("Actions for movie"))
+  fireEvent.click(screen.getByText("Copy"))
+  fireEvent.click(screen.getByLabelText("Copy Text"))
+  const signal = await started.promise
+  expect(signal.aborted).toBe(false)
+  unmount()
+  expect(signal.aborted).toBe(true)
+  expect(reportStorageStore.getSnapshot().reports[0].outputs).toEqual({ json: "{}" })
+})
+
 it("offers formats that are not saved yet from Recent", async () => {
   const report = await save("movie")
   render(

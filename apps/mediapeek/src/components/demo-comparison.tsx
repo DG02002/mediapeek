@@ -123,13 +123,14 @@ const reports = [
 
 export default function DemoComparison() {
   const [target, setTarget] = useState(ultra.id)
-  const [format, setFormat] = useState<CompareOutputFormat | null>("text")
+  const [format, setFormat] = useState<CompareOutputFormat>("text")
   return (
     <ComparisonView
       baseReport={original}
+      targetReport={reports.find(({ id }) => id === target)}
       reports={reports}
+      format={format}
       detail="full"
-      search={{ item: [original.id, target], format: format ?? undefined }}
       changeTarget={setTarget}
       changeFormat={setFormat}
     />

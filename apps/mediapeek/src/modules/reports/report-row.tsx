@@ -1,7 +1,6 @@
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons"
 import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { Link } from "@tanstack/react-router"
-import { useMemo } from "react"
 import type { ReactNode } from "react"
 
 import { ActionIcon } from "~/components/action-icon"
@@ -12,8 +11,8 @@ import { Menu, MenuTrigger, MenuPopup, MenuItem } from "~/components/ui/menu"
 import { Spinner } from "~/components/ui/spinner"
 
 import type { StoredReport } from "./report-storage"
-import { createStoredSession } from "./stored-session"
 import type { StoredSession } from "./stored-session"
+import { useStoredSession } from "./use-stored-session"
 
 interface ReportRowProps {
   report: StoredReport
@@ -119,8 +118,7 @@ export function RecentRow({
 }
 
 export function ReportRow({ report, onCompare, onDelete, onRerun, requestTurnstileToken }: ReportRowProps) {
-  const { id, sourceUrl, analyzedAt } = report
-  const session = useMemo(() => createStoredSession({ id, sourceUrl, analyzedAt }), [id, sourceUrl, analyzedAt])
+  const session = useStoredSession(report)
   return (
     <RecentRow
       id={report.id}

@@ -1,11 +1,9 @@
-import { useEffect, useMemo } from "react"
-
 import { MediaView } from "~/components/media-view"
 import { toast } from "~/components/notifications"
 import { useAnalysis } from "~/modules/analysis/use-analysis"
 
 import type { StoredReport } from "./report-storage"
-import { createStoredSession } from "./stored-session"
+import { useStoredSession } from "./use-stored-session"
 
 export function StoredReportView({ report }: { report: StoredReport }) {
   const { analysisStore, snapshot, requestTurnstileToken } = useAnalysis()
@@ -14,9 +12,7 @@ export function StoredReportView({ report }: { report: StoredReport }) {
     const result = analysisStore.retry(report.id, undefined, requestTurnstileToken, report.sourceUrl, "refresh")
     if (result.kind === "error") toast.error(result.message)
   }
-  const { id, sourceUrl, analyzedAt } = report
-  const session = useMemo(() => createStoredSession({ id, sourceUrl, analyzedAt }), [id, sourceUrl, analyzedAt])
-  useEffect(() => () => session.cancel(), [session])
+  const session = useStoredSession(report)
   return (
     <MediaView
       reportId={report.id}
