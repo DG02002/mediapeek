@@ -1,5 +1,6 @@
 const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04_03_4b_50
 const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02_01_4b_50
+const ZIP_DATA_DESCRIPTOR_SIGNATURE = 0x08_07_4b_50
 const UINT32_LIMIT = 0x1_00_00_00_00
 export type ArchiveKind = "zip" | "tar"
 export type ArchiveCompression = "stored" | "deflate" | "other"
@@ -85,7 +86,7 @@ function readZipEntry(buffer: Uint8Array, offset: number, central: boolean) {
     sizeSource: verified ? source : "unknown",
   }
   const skip = central || descriptor ? 0 : (sizes.compressedSize ?? 0)
-  return { entry, nextOffset: headerEnd + skip }
+  return { entry, nextOffset: headerEnd + skip, descriptor }
 }
 
 const findZipCentralDirectoryEntry = (tailBuffer: Uint8Array, name: string): ArchiveEntryInspection | null => {
@@ -153,6 +154,15 @@ const verifyZipEntrySize = (
   }
 }
 
+function findLocalHeader(buffer: Uint8Array, start: number) {
+  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+  for (let position = buffer.indexOf(0x50, start); position >= 0; position = buffer.indexOf(0x50, position + 1)) {
+    if (position + 4 > buffer.length) break
+    if (view.getUint32(position, true) === ZIP_LOCAL_FILE_HEADER_SIGNATURE) return position
+  }
+  return buffer.length
+}
+
 function readDataDescriptor(buffer: Uint8Array, entry: ArchiveEntryInspection): ArchiveEntryInspection {
   const { dataOffset, compressedSize } = entry
   if (entry.sizeStatus !== "estimated" || dataOffset === undefined || compressedSize !== undefined) return entry
@@ -162,9 +172,16 @@ function readDataDescriptor(buffer: Uint8Array, entry: ArchiveEntryInspection): 
     position >= 0 && position + 16 <= buffer.length;
     position = buffer.indexOf(0x50, position + 1)
   ) {
-    const size = position - dataOffset
-    if (view.getUint32(position, true) !== 0x08_07_4b_50 || view.getUint32(position + 8, true) !== size) continue
-    const uncompressedSize = view.getUint32(position + 12, true)
+    const signature = view.getUint32(position, true)
+    const signed = signature === ZIP_DATA_DESCRIPTOR_SIGNATURE
+    // The signature is optional. Without it, the sizes are the last eight bytes before the next header.
+    if (!signed && signature !== ZIP_LOCAL_FILE_HEADER_SIGNATURE && signature !== ZIP_CENTRAL_DIRECTORY_SIGNATURE) {
+      continue
+    }
+    const size = position - dataOffset - (signed ? 0 : 12)
+    const sizes = position + (signed ? 8 : -8)
+    if (size < 0 || view.getUint32(sizes, true) !== size) continue
+    const uncompressedSize = view.getUint32(sizes + 4, true)
     if (!uncompressedSize) return { ...entry, compressedSize: size }
     return { ...entry, compressedSize: size, uncompressedSize, sizeStatus: "verified", sizeSource: "zip-local-header" }
   }
@@ -179,7 +196,8 @@ const inspectZipArchiveEntry = (buffer: Uint8Array, tailBuffer?: Uint8Array): Ar
     if (!endsWithSlash(parsed.entry.name)) {
       return readDataDescriptor(buffer, verifyZipEntrySize(parsed.entry, tailBuffer))
     }
-    offset = parsed.nextOffset
+    // A streamed folder has no data of its own, only an end marker of varying length.
+    offset = parsed.descriptor ? findLocalHeader(buffer, parsed.nextOffset) : parsed.nextOffset
   }
   return null
 }

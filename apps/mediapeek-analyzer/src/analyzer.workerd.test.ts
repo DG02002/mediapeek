@@ -2,7 +2,7 @@ import { createExecutionContext } from "cloudflare:test"
 import fc from "fast-check"
 import { describe, expect, it, vi } from "vitest"
 
-import { UpstreamFetchError } from "./fetch/error-utils"
+import { ValidationFailureError } from "./fetch/error-utils"
 import { fetchMediaChunk } from "./fetch/media-fetch.server"
 import { validateUrl } from "./fetch/server-utils"
 import AnalyzerService from "./index"
@@ -246,7 +246,7 @@ it("keeps finished output when a later format cannot read the source", async () 
     fileBuffer,
     requestedFormats: ["json", "text"],
     remoteReadChunk: async (size, offset) => {
-      if (offset === 0 && finished) throw new UpstreamFetchError("Remote read budget exceeded.")
+      if (offset === 0 && finished) throw new ValidationFailureError("Remote read budget exceeded.")
       finished = true
       return fileBuffer.subarray(offset, offset + size)
     },
@@ -256,51 +256,84 @@ it("keeps finished output when a later format cannot read the source", async () 
   expect(diagnostics.formatErrors).toEqual({ text: "Remote read budget exceeded." })
 })
 
-async function streamedZip(data: Uint8Array<ArrayBuffer>, trailing = 0) {
-  const stream = new Blob([data]).stream().pipeThrough(new CompressionStream("deflate-raw"))
-  const compressed = new Uint8Array(await new Response(stream).arrayBuffer())
-  const name = new TextEncoder().encode("movie.wav")
-  const local = new Uint8Array(30 + name.length)
-  const localView = new DataView(local.buffer)
-  localView.setUint32(0, 0x04_03_4b_50, true)
-  localView.setUint16(6, 8, true)
-  localView.setUint16(8, 8, true)
-  localView.setUint16(26, name.length, true)
-  local.set(name, 30)
-  const descriptor = new Uint8Array(16)
-  const descriptorView = new DataView(descriptor.buffer)
-  descriptorView.setUint32(0, 0x08_07_4b_50, true)
-  descriptorView.setUint32(8, compressed.length, true)
-  descriptorView.setUint32(12, data.length, true)
-  const central = new Uint8Array(46 + name.length)
-  const centralView = new DataView(central.buffer)
-  centralView.setUint32(0, 0x02_01_4b_50, true)
-  centralView.setUint16(8, 8, true)
-  centralView.setUint16(10, 8, true)
-  centralView.setUint32(20, compressed.length, true)
-  centralView.setUint32(24, data.length, true)
-  centralView.setUint16(28, name.length, true)
-  central.set(name, 46)
+async function streamedZip(
+  data: Uint8Array,
+  {
+    trailing = 0,
+    folder = false,
+    next = false,
+    signed = true,
+  }: { trailing?: number; folder?: boolean; next?: boolean; signed?: boolean }
+) {
+  const files: Array<[string, Uint8Array<ArrayBuffer>]> = [["movie.wav", data.slice()]]
+  if (folder) files.unshift(["Movies/", new Uint8Array()])
+  if (next) files.push(["notes.txt", new TextEncoder().encode("Notes").slice()])
+  const parts: Array<Uint8Array<ArrayBuffer>> = []
+  const directory: Array<Uint8Array<ArrayBuffer>> = []
+  for (const [filename, content] of files) {
+    const stream = new Blob([content]).stream().pipeThrough(new CompressionStream("deflate-raw"))
+    const compressed = new Uint8Array(await new Response(stream).arrayBuffer())
+    const name = new TextEncoder().encode(filename)
+    const local = new Uint8Array(30 + name.length)
+    const localView = new DataView(local.buffer)
+    localView.setUint32(0, 0x04_03_4b_50, true)
+    localView.setUint16(6, 8, true)
+    localView.setUint16(8, 8, true)
+    localView.setUint16(26, name.length, true)
+    local.set(name, 30)
+    const descriptor = new Uint8Array(16)
+    const descriptorView = new DataView(descriptor.buffer)
+    descriptorView.setUint32(0, 0x08_07_4b_50, true)
+    descriptorView.setUint32(8, compressed.length, true)
+    descriptorView.setUint32(12, content.length, true)
+    parts.push(local, compressed, signed ? descriptor : descriptor.subarray(4))
+    const central = new Uint8Array(46 + name.length)
+    const centralView = new DataView(central.buffer)
+    centralView.setUint32(0, 0x02_01_4b_50, true)
+    centralView.setUint16(8, 8, true)
+    centralView.setUint16(10, 8, true)
+    centralView.setUint32(20, compressed.length, true)
+    centralView.setUint32(24, content.length, true)
+    centralView.setUint16(28, name.length, true)
+    central.set(name, 46)
+    directory.push(central)
+  }
   const end = new Uint8Array(22)
   const endView = new DataView(end.buffer)
   endView.setUint32(0, 0x06_05_4b_50, true)
-  endView.setUint16(8, 1, true)
-  endView.setUint16(10, 1, true)
-  endView.setUint32(12, central.length, true)
-  endView.setUint32(16, local.length + compressed.length + descriptor.length + trailing, true)
-  return new Blob([local, compressed, descriptor, new Uint8Array(trailing), central, end])
+  endView.setUint16(8, files.length, true)
+  endView.setUint16(10, files.length, true)
+  endView.setUint32(12, new Blob(directory).size, true)
+  endView.setUint32(16, new Blob(parts).size + trailing, true)
+  return new Blob([...parts, new Uint8Array(trailing), ...directory, end])
 }
 
+const large = 5 * 1024 * 1024
 it.each([
-  ["the whole archive", 0],
-  ["only the start of a larger archive", 5 * 1024 * 1024],
-])("unpacks a streamed ZIP when the source ignores ranges and sends %s", async (_, trailing) => {
-  const zip = await streamedZip(wav(), trailing)
+  ["the whole archive", {}],
+  ["only the start of a larger archive", { trailing: large }],
+  ["an archive that starts with a folder", { folder: true }],
+  ["the start of a larger archive with a folder first", { folder: true, trailing: large }],
+  ["an archive without descriptor signatures", { folder: true, signed: false }],
+  ["the start of a larger archive without descriptor signatures", { next: true, signed: false, trailing: large }],
+])("unpacks a streamed ZIP when the source ignores ranges and sends %s", async (_, options) => {
+  const zip = await streamedZip(wav(), options)
   const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(zip))
   try {
     const { buffer, archiveEntry } = await fetchMediaChunk({ initialUrl: "https://example.com/movie.zip" })
     expect(buffer).toEqual(wav())
     expect(archiveEntry).toMatchObject({ name: "movie.wav", sizeStatus: "verified" })
+  } finally {
+    mock.mockRestore()
+  }
+})
+
+it("falls back to the archive itself when a streamed entry has no readable end", async () => {
+  const zip = await streamedZip(wav(), { signed: false, trailing: large })
+  const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(zip))
+  try {
+    const { buffer } = await fetchMediaChunk({ initialUrl: "https://example.com/movie.zip" })
+    expect(buffer.subarray(0, 4)).toEqual(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))
   } finally {
     mock.mockRestore()
   }

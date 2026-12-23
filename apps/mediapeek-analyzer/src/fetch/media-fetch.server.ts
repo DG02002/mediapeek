@@ -77,6 +77,7 @@ async function readEntry(raw: Uint8Array, entry: ArchiveEntryInspection) {
       await reader.cancel()
     }
   } catch (error) {
+    if (compressedSize === undefined && /trailing bytes/i.test(String(error))) return null
     if (!size || !/incomplete data|unexpected end of file/i.test(String(error))) {
       throw error
     }

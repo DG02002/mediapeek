@@ -252,6 +252,17 @@ it.each([20, 500_000])("rejects shifted and truncated ranges without caching (si
   await expect(source.readChunk(1, 5)).resolves.toHaveLength(1)
   expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(3)
 })
+it("stops at the download limit with an error that is not retried", async () => {
+  const openingBytes = 4
+  const chunks = Math.floor((12 * 1024 * 1024 - openingBytes) / REMOTE_RANGE_CHUNK_SIZE)
+  const source = sourceFor(openingBytes + (chunks + 1) * REMOTE_RANGE_CHUNK_SIZE)
+  const read = (index: number) => source.readChunk(1, 5 + index * REMOTE_RANGE_CHUNK_SIZE)
+  for (let index = 0; index < chunks; index++) {
+    await read(index)
+  }
+  await expect(read(chunks)).rejects.toBeInstanceOf(ValidationFailureError)
+  expect(mockedSafeMediaFetch).toHaveBeenCalledTimes(chunks)
+})
 it("propagates caller cancellation to an in-flight range", async () => {
   const controller = new AbortController()
   const started = Promise.withResolvers<void>()
