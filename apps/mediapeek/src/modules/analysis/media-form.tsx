@@ -62,7 +62,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
     checkClipboard,
     isClipboardApiSupported,
     requestClipboardAccess,
-  } = useClipboardUrl(undefined)
+  } = useClipboardUrl()
   const hasInput = Boolean(inputValue.trim())
   const candidate = clipboardUrl && normalizeUrl(clipboardUrl)
   const showSuggestion =
@@ -70,8 +70,8 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
     !history.isLoading &&
     !snapshot.items.some((item) => normalizeUrl(item.url) === candidate) &&
     !history.reports.some((report) => normalizeUrl(report.sourceUrl) === candidate)
-  const startAnalysis = (url: string, turnstileToken?: string) => {
-    const outcome = analysisStore.add(url, turnstileToken, requestAnalysisToken)
+  const startAnalysis = (url: string) => {
+    const outcome = analysisStore.add(url, undefined, requestAnalysisToken)
     if (outcome.kind !== "error") {
       setInputValue("")
       setFormError(null)

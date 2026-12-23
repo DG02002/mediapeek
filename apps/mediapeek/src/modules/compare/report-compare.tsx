@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { lazy, Suspense, useId, useMemo, useState } from "react"
 
 import { ActionIcon } from "~/components/action-icon"
+import { ErrorAlert } from "~/components/error-alert"
 import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
 import { ReportHeading } from "~/components/media-view/report-header"
 import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
@@ -11,12 +12,14 @@ import { Button, buttonVariants } from "~/components/ui/button"
 import { Empty, EmptyContent, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
 import { Select, SelectPrimitive, SelectTrigger, SelectPopup, SelectItem, SelectValue } from "~/components/ui/select"
+import { Spinner } from "~/components/ui/spinner"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs"
 import { useOutputDetail, selectOutput } from "~/features/settings/media-view-preference"
 import type { StoredReport } from "~/modules/reports/report-storage"
 
 import { defaults, DiffControls } from "./diff-controls"
 import type { DiffPreferences, DiffSettings } from "./diff-controls"
+import { useMissingOutput } from "./use-missing-output"
 
 export type CompareOutputFormat = "json" | "text"
 export interface CompareSearch {
@@ -44,7 +47,8 @@ const COMPARE_FORMATS: ReadonlyArray<{ readonly id: CompareOutputFormat; readonl
   { id: "json", label: "JSON" },
   { id: "text", label: "Text" },
 ]
-type CompareFile = Pick<StoredReport, "id" | "filename" | "outputs" | "sourceUrl">
+type SavedFile = Pick<StoredReport, "id" | "filename" | "outputs" | "sourceUrl" | "analyzedAt">
+type CompareFile = Omit<SavedFile, "analyzedAt">
 
 function CompareHeading({ report, editable = false }: { report: CompareFile; editable?: boolean }) {
   const name = report.filename
@@ -89,10 +93,10 @@ const normalizeJsonOutput = (content: string) => {
 const buildCompareDiff = (
   before: CompareFile | undefined,
   after: CompareFile | undefined,
-  format: CompareOutputFormat | null,
+  format: CompareOutputFormat,
   detail: "normal" | "full"
 ) => {
-  if (!before || !after || !format) return undefined
+  if (!before || !after) return undefined
   const selected = selectOutput(format, detail)
   const beforeContent = before.outputs[selected]
   const afterContent = after.outputs[selected]
@@ -107,7 +111,7 @@ const buildCompareDiff = (
 function useReportDiff(
   beforeReport: CompareFile | undefined,
   afterReport: CompareFile | undefined,
-  resolvedFormat: CompareOutputFormat | null,
+  resolvedFormat: CompareOutputFormat,
   detail: "normal" | "full"
 ) {
   return useMemo(
@@ -115,17 +119,38 @@ function useReportDiff(
     [beforeReport, afterReport, resolvedFormat, detail]
   )
 }
-interface ReportCompareProps {
-  readonly baseReport: CompareFile
-  readonly reports: ReadonlyArray<CompareFile>
-  readonly onClose: () => void
+
+function selectComparison<T extends CompareFile>(
+  baseReport: T,
+  reports: ReadonlyArray<T>,
+  search: CompareSearch,
+  detail: "normal" | "full"
+) {
+  const target = reports.find(({ id }) => id !== baseReport.id && id === search.item[1])
+  const saved = COMPARE_FORMATS.find(({ id }) =>
+    [baseReport, target].every((report) => report?.outputs[selectOutput(id, detail)] !== undefined)
+  )
+  return { target, format: toCompareFormat(search.format) ?? saved?.id ?? "json" }
 }
 
-export function ReportCompare(props: ReportCompareProps) {
+interface ReportCompareProps {
+  readonly baseReport: SavedFile
+  readonly reports: ReadonlyArray<SavedFile>
+  readonly onClose: () => void
+  readonly requestTurnstileToken?: () => Promise<string | null>
+}
+
+export function ReportCompare({ baseReport, reports, onClose, requestTurnstileToken }: ReportCompareProps) {
   const search = useSearch({ from: "/app/compare" })
   const navigate = useNavigate({ from: "/app/compare" })
   const detail = useOutputDetail()
-  const { baseReport } = props
+  const { target, format } = selectComparison(baseReport, reports, search, detail)
+  const { files, error, retry } = useMissingOutput(
+    target ? [baseReport, target] : [],
+    selectOutput(format, detail),
+    requestTurnstileToken
+  )
+  const complete = (report: SavedFile) => files.find((file) => file?.id === report.id) ?? report
   const changeTarget = (id: string) => {
     void navigate({
       search: (current) => ({ ...current, item: id ? [baseReport.id, id] : [baseReport.id] }),
@@ -137,7 +162,11 @@ export function ReportCompare(props: ReportCompareProps) {
   }
   return (
     <ComparisonView
-      {...props}
+      baseReport={complete(baseReport)}
+      reports={reports.map(complete)}
+      onClose={onClose}
+      loadError={error}
+      onRetry={retry}
       search={search}
       detail={detail}
       changeTarget={changeTarget}
@@ -146,8 +175,12 @@ export function ReportCompare(props: ReportCompareProps) {
   )
 }
 
-interface ComparisonViewProps extends Omit<ReportCompareProps, "onClose"> {
+interface ComparisonViewProps {
+  readonly baseReport: CompareFile
+  readonly reports: ReadonlyArray<CompareFile>
   onClose?: () => void
+  loadError?: string
+  onRetry?: () => void
   search: CompareSearch
   detail: "full" | "normal"
   changeTarget: (id: string) => void
@@ -158,6 +191,8 @@ export function ComparisonView({
   baseReport,
   reports,
   onClose,
+  loadError,
+  onRetry,
   search,
   detail,
   changeTarget,
@@ -177,21 +212,16 @@ export function ComparisonView({
   )
   const [isSwapped, setIsSwapped] = useState(false)
   const otherReports = reports.filter((report) => report.id !== baseReport.id)
-  const itemIds = search.item
-  const targetId = itemIds[1] ?? ""
-  const formatParam = toCompareFormat(search.format ?? "")
-  const targetReport = otherReports.find((report) => report.id === targetId)
+  const { target: targetReport, format: resolvedFormat } = selectComparison(baseReport, reports, search, detail)
   const beforeReport = isSwapped ? targetReport : baseReport
   const afterReport = isSwapped ? baseReport : targetReport
   const hasOutput = (report: CompareFile | undefined, format: CompareOutputFormat) =>
     report?.outputs[selectOutput(format, detail)] !== undefined
-  const common = (format: CompareOutputFormat) => hasOutput(baseReport, format) && hasOutput(targetReport, format)
-  const resolvedFormat = formatParam ?? COMPARE_FORMATS.find(({ id }) => common(id))?.id ?? null
   const comparisons = {
     json: useReportDiff(beforeReport, afterReport, "json", detail),
     text: useReportDiff(beforeReport, afterReport, "text", detail),
   }
-  const activeDiff = resolvedFormat && comparisons[resolvedFormat]
+  const activeDiff = comparisons[resolvedFormat]
   const selected = (
     <div className="grid min-w-0 content-start gap-1">
       <span className="text-sm text-muted-foreground">Selected file</span>
@@ -286,23 +316,12 @@ export function ComparisonView({
           </EmptyContent>
         </Empty>
       )}
-      {targetReport && !resolvedFormat && (
-        <Alert variant="info">
-          <Icon icon={InfoIcon} />
-          <AlertTitle>No common format</AlertTitle>
-          <AlertDescription>
-            {detail === "normal"
-              ? "Both files need normal JSON or normal text. Analyze them again or turn on full details in Settings."
-              : "Choose two files that both have JSON output or both have text output."}
-          </AlertDescription>
-        </Alert>
-      )}
-      {targetReport && resolvedFormat && (
+      {targetReport && (
         <Tabs value={resolvedFormat} onValueChange={(value) => changeFormat(toCompareFormat(String(value)))}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <TabsList className="max-sm:w-full" aria-label="Comparison format" activateOnFocus>
               {COMPARE_FORMATS.map(({ id, label }) => (
-                <TabsTab key={id} value={id} disabled={!common(id)}>
+                <TabsTab key={id} value={id}>
                   {label}
                 </TabsTab>
               ))}
@@ -317,27 +336,27 @@ export function ComparisonView({
           {COMPARE_FORMATS.map(({ id }) => {
             const diff = comparisons[id]
             const formatLabel = id === "json" ? "JSON" : "text"
-            const missingReports = [baseReport, targetReport].filter((report) => !hasOutput(report, id))
+            const missingReport = [baseReport, targetReport].find((report) => !hasOutput(report, id))
             return (
               <TabsPanel key={id} value={id} keepMounted>
-                {id === resolvedFormat && missingReports.length > 0 && (
-                  <Alert variant="info">
-                    <Icon icon={InfoIcon} />
-                    <AlertTitle>Missing {formatLabel} output</AlertTitle>
-                    <AlertDescription>
-                      {missingReports.map((report) => (
-                        <p key={report.id} className="wrap-anywhere">
-                          {report.filename} has no saved {detail === "normal" ? "normal " : ""}
-                          {formatLabel} output for {report.sourceUrl}.
-                        </p>
-                      ))}
-                      <p>
-                        {detail === "normal"
-                          ? "Analyze the file again or turn on full details in Settings."
-                          : "Choose a format available for both files, or analyze the original media URL again."}
-                      </p>
+                {id === resolvedFormat && missingReport && loadError === undefined && (
+                  <Alert variant="info" role="status">
+                    <Spinner />
+                    <AlertTitle>Loading {formatLabel}…</AlertTitle>
+                    <AlertDescription className="wrap-anywhere">
+                      Reading the original link for {missingReport.filename} again to get this format.
                     </AlertDescription>
                   </Alert>
+                )}
+                {id === resolvedFormat && missingReport && loadError !== undefined && (
+                  <div className="space-y-4">
+                    <ErrorAlert title={`Could not load ${formatLabel} for ${missingReport.filename}`}>
+                      {loadError}
+                    </ErrorAlert>
+                    <Button type="button" onClick={onRetry}>
+                      Retry
+                    </Button>
+                  </div>
                 )}
                 {diff && diff.oldFile.contents === diff.newFile.contents && (
                   <Alert variant="info">

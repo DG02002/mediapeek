@@ -44,7 +44,7 @@ it.each([
   await act(() => vi.dynamicImportSettled())
   expect(screen.getByLabelText("Compared text").textContent).toBe(JSON.stringify([before, after]))
   expect(screen.getByRole("tab", { name: "Text", selected: true })).toBeVisible()
-  expect(screen.getByRole("tab", { name: "JSON" })).toHaveAttribute("aria-disabled", "true")
+  expect(screen.getByRole("tab", { name: "JSON" })).toBeEnabled()
   const selected = screen.getByRole("heading", { name: "a" })
   const picker = screen.getByRole("combobox", { name: "Compare with" })
   expect(selected).toAppearBefore(picker)
@@ -59,9 +59,7 @@ it.each([
 vi.mock("~/modules/share/privatebin", () => ({ uploadToPrivateBin: vi.fn() }))
 it("scopes a share link to one report even when URLs match", async () => {
   const upload = vi.mocked(uploadToPrivateBin)
-  upload
-    .mockResolvedValueOnce({ deleteUrl: "unused", url: "first" })
-    .mockResolvedValueOnce({ deleteUrl: "unused", url: "second" })
+  upload.mockResolvedValueOnce({ url: "first" }).mockResolvedValueOnce({ url: "second" })
   const { result, rerender } = renderHook(
     ({ session }) => useMediaActions({ session, url: "https://example.org/movie", data: { text: "" } }),
     { initialProps: { session: { output: async () => "" } } }
@@ -109,7 +107,7 @@ const report = {
 }
 it("shows and copies the full share URL without an input or a redundant close button", async () => {
   const url = "https://privatebin.net/?0123456789abcdef#" + "A".repeat(44)
-  vi.mocked(uploadToPrivateBin).mockResolvedValueOnce({ url, deleteUrl: "unused" })
+  vi.mocked(uploadToPrivateBin).mockResolvedValueOnce({ url })
   const { rerender } = render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
   fireEvent.click(screen.getByLabelText("Options"))
   fireEvent.click(screen.getByText("Share"))
@@ -144,7 +142,7 @@ it("previews a branded PNG locally and keeps the selected theme and size after a
   render(<MediaView stored url="https://example.org/movie.mp4" data={report} />)
   expect(screen.queryByText("MediaPeek metadata")).toBeNull()
   fireEvent.click(screen.getByLabelText("Options"))
-  fireEvent.click(screen.getByText("Export as PNG"))
+  fireEvent.click(screen.getByText("Download PNG"))
   expect(screen.getByText("MediaPeek")).toBeInTheDocument()
   expect(screen.getByRole("radio", { name: "1×" })).toBeChecked()
   expect(screen.queryByRole("radio", { name: "4×" })).toBeNull()
@@ -274,8 +272,8 @@ it.each(["Copy", "Share"])("offers saved formats including empty text for %s fro
 
 it("opens a branded preview directly from Recent", () => {
   openRecentMenu()
-  fireEvent.click(screen.getByText("Export as PNG"))
-  expect(screen.getByRole("dialog", { name: "Export PNG" })).toBeInTheDocument()
+  fireEvent.click(screen.getByText("Download PNG"))
+  expect(screen.getByRole("dialog", { name: "Download PNG" })).toBeInTheDocument()
   expect(screen.getByText("MediaPeek")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "Download" })).toBeEnabled()
   expect(screen.getByAltText("Scan to open the MediaPeek homepage")).toHaveAttribute("src", "/mediapeek-qr.png")
@@ -292,7 +290,7 @@ it("opens a branded preview directly from Recent", () => {
 it("reuses identical shares across remounts and expires them from the original upload", async () => {
   const upload = vi.mocked(uploadToPrivateBin).mockReset()
   const base = "https://privatebin.net/?"
-  upload.mockImplementation(async () => ({ url: base + upload.mock.calls.length + "#key", deleteUrl: "unused" }))
+  upload.mockImplementation(async () => ({ url: base + upload.mock.calls.length + "#key" }))
   const saved = await reportStorageStore.save({
     sourceUrl: "https://example.org/file",
     filename: "file",
@@ -333,7 +331,7 @@ it("copies the original source URL directly from Recent", async () => {
   try {
     openRecentMenu()
     await act(async () => {
-      fireEvent.click(screen.getByRole("menuitem", { name: "Copy link" }))
+      fireEvent.click(screen.getByRole("menuitem", { name: "Copy media URL" }))
     })
     expect(writeText).toHaveBeenCalledWith("https://example.org/movie.mp4?quality=hd#clip")
   } finally {
@@ -468,9 +466,7 @@ const detailCases = [
 it.each(detailCases)("copies and shares exactly the %s %s output", async (detail, label, expected) => {
   const writeText = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText } } }))
-  const upload = vi
-    .mocked(uploadToPrivateBin)
-    .mockResolvedValueOnce({ url: "https://privatebin.net/?test#key", deleteUrl: "unused" })
+  const upload = vi.mocked(uploadToPrivateBin).mockResolvedValueOnce({ url: "https://privatebin.net/?test#key" })
   localStorage.setItem("textDetail", detail)
   try {
     for (const action of ["Copy", "Share"]) {
@@ -532,7 +528,7 @@ it.each(detailCases)("compares both files using %s %s output", async (detail, la
         </ThemeProvider>
       )
       expect(screen.queryByRole("status", { name: "Compared text" })).toBeNull()
-      expect(screen.getByText(/has no saved normal/)).toBeVisible()
+      expect(screen.getByText(`Loading ${label === "JSON" ? "JSON" : "text"}…`)).toBeVisible()
     }
   } finally {
     search.format = "text"

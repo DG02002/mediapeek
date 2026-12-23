@@ -6,9 +6,9 @@ const subscribeToClipboardAvailability = () => () => undefined
 const getClipboardAvailability = () =>
   typeof navigator !== "undefined" && "clipboard" in navigator && typeof navigator.clipboard.readText === "function"
 const getServerClipboardAvailability = () => false
-function getClipboardUrl(text: string, currentUrl: string | undefined, ignoredUrl: string | null) {
+function getClipboardUrl(text: string, ignoredUrl: string | null) {
   const trimmed = text.trim()
-  if (!trimmed || trimmed.length >= 2000 || trimmed === currentUrl || trimmed === ignoredUrl) {
+  if (!trimmed || trimmed.length >= 2000 || trimmed === ignoredUrl) {
     return null
   }
   try {
@@ -19,7 +19,7 @@ function getClipboardUrl(text: string, currentUrl: string | undefined, ignoredUr
   }
 }
 
-export function useClipboardUrl(currentUrl: string | undefined) {
+export function useClipboardUrl() {
   const [clipboardUrl, setClipboardUrl] = useState<string | null>(() => {
     if (import.meta.env.DEV && import.meta.env.VITE_DEV_SEED === "1" && typeof window !== "undefined") {
       const demo = new URLSearchParams(window.location.search).get("demo")
@@ -74,7 +74,7 @@ export function useClipboardUrl(currentUrl: string | undefined) {
     try {
       const text = await navigator.clipboard.readText()
       setPermission("granted")
-      setClipboardUrl(getClipboardUrl(text, currentUrl, ignoredUrl))
+      setClipboardUrl(getClipboardUrl(text, ignoredUrl))
       return { allowed: true, text }
     } catch (error) {
       if (error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError")) {
@@ -83,7 +83,7 @@ export function useClipboardUrl(currentUrl: string | undefined) {
       }
       return { allowed: false, text: null }
     }
-  }, [currentUrl, ignoredUrl])
+  }, [ignoredUrl])
   const checkClipboard = useCallback(async () => {
     if (permission !== "granted" || !document.hasFocus()) return
     await readClipboard()
@@ -92,19 +92,12 @@ export function useClipboardUrl(currentUrl: string | undefined) {
     const result = await readClipboard()
     return result.allowed
   }, [readClipboard])
-  const pasteClipboardText = useCallback(async () => {
-    const result = await readClipboard()
-    return result.text
-  }, [readClipboard])
   const ignoreClipboard = useCallback(() => {
     if (clipboardUrl) {
       setIgnoredUrl(clipboardUrl)
       setClipboardUrl(null)
     }
   }, [clipboardUrl])
-  const clearClipboard = useCallback(() => {
-    setClipboardUrl(null)
-  }, [])
   useEffect(() => {
     if (permission !== "granted") return undefined
     const onFocus = () => void checkClipboard()
@@ -121,10 +114,8 @@ export function useClipboardUrl(currentUrl: string | undefined) {
     clipboardUrl,
     clipboardPermission,
     checkClipboard,
-    clearClipboard,
     ignoreClipboard,
     isClipboardApiSupported,
-    pasteClipboardText,
     requestClipboardAccess,
   }
 }

@@ -51,7 +51,7 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
       await exportMediaReportAsPng({ element, filename: report.file.displayName, theme, scale })
       setOpen(false)
     } catch (error_) {
-      setError(error_ instanceof Error ? error_.message : "Couldn’t export the image. Try a smaller size.")
+      setError(error_ instanceof Error ? error_.message : "Couldn’t create the image. Try a smaller size.")
     } finally {
       setBusy(false)
     }
@@ -69,7 +69,7 @@ export function ExportDialog({ report, trigger, showOriginalTitles, onClose }: E
     >
       <DialogPopup className="sm:max-w-3xl" finalFocus={trigger} showCloseButton={false}>
         <DialogHeader className="flex-row flex-wrap items-baseline justify-between">
-          <DialogTitle>Export PNG</DialogTitle>
+          <DialogTitle>Download PNG</DialogTitle>
           <p className="text-muted-foreground text-sm whitespace-nowrap" aria-live="polite">
             {MEDIA_EXPORT_WIDTH_PX * scale}
             {layout.height > 0 && ` × ${layout.height * scale}`} px

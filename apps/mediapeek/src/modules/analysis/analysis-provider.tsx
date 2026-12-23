@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import type { ReactNode } from "react"
 
-import { toast } from "~/components/notifications"
 import { seed } from "~/dev/runtime"
 import { TurnstileTokenDialog } from "~/modules/analysis/turnstile-token-dialog"
 import { useTurnstileVerification } from "~/modules/analysis/use-turnstile-verification"
-import { reportStorageStore, listenForReports, sendProgress } from "~/modules/reports/report-storage"
+import { listenForReports, sendProgress } from "~/modules/reports/report-storage"
 
 import { createBrowserAnalysisSession } from "./analysis-session"
 import type { AnalysisProgress } from "./analysis-session"
@@ -53,17 +52,7 @@ export const AnalysisProvider = ({ children }: { readonly children: ReactNode })
   }, [analysisStore])
   const snapshot = useSyncExternalStore(analysisStore.subscribe, analysisStore.getSnapshot, getServerStoreSnapshot)
   const contextValue = useMemo(
-    () => ({
-      analysisStore,
-      snapshot,
-      remoteProgress,
-      cancel: (id: string) => {
-        analysisStore.remove(id)
-        if (reportStorageStore.getSnapshot().reports.some((row) => row.id === id && row.status === "done")) return
-        void reportStorageStore.delete(id).catch(() => toast.error("Could not remove the cancelled analysis."))
-      },
-      requestTurnstileToken: turnstile.requestToken,
-    }),
+    () => ({ analysisStore, snapshot, remoteProgress, requestTurnstileToken: turnstile.requestToken }),
     [analysisStore, snapshot, remoteProgress, turnstile.requestToken]
   )
   return (

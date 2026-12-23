@@ -28,7 +28,7 @@ import { ReportStorageError } from "./report-storage-error"
 
 export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredReportsSnapshot }) {
   const navigate = useNavigate()
-  const { snapshot, analysisStore, requestTurnstileToken, cancel, remoteProgress } = useAnalysis()
+  const { snapshot, analysisStore, requestTurnstileToken, remoteProgress } = useAnalysis()
   const canCompare = reportsSnapshot.reports.filter((report) => report.status === "done").length >= 2
   const history = new Map(reportsSnapshot.reports.map((row) => [row.id, row]))
   const recentItems = snapshot.items.filter((item) => !seed?.isPreviewItem(item.id))
@@ -109,6 +109,7 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
                       <ReportRow
                         key={report.id}
                         report={report}
+                        requestTurnstileToken={requestTurnstileToken}
                         onRerun={() => {
                           const result = analysisStore.retry(
                             report.id,
@@ -146,26 +147,21 @@ export function ReportsSection({ reportsSnapshot }: { reportsSnapshot: StoredRep
                       status={item.status}
                       progress={active ? item.progress?.title : undefined}
                     >
-                      {item.status === "error" && (
-                        <MenuItem
-                          onClick={() => {
-                            const result = analysisStore.retry(item.id, undefined, requestTurnstileToken)
-                            if (result.kind === "error") toast.error(result.message)
-                          }}
-                        >
-                          Retry
-                        </MenuItem>
+                      {!active && (
+                        <>
+                          {item.status === "error" && (
+                            <MenuItem
+                              onClick={() => {
+                                const result = analysisStore.retry(item.id, undefined, requestTurnstileToken)
+                                if (result.kind === "error") toast.error(result.message)
+                              }}
+                            >
+                              Retry
+                            </MenuItem>
+                          )}
+                          <MenuItem onClick={() => analysisStore.remove(item.id)}>Remove</MenuItem>
+                        </>
                       )}
-                      <MenuItem
-                        onClick={() => {
-                          if (active) {
-                            cancel(item.id)
-                            toast.info("Analysis cancelled")
-                          } else analysisStore.remove(item.id)
-                        }}
-                      >
-                        {active ? "Cancel" : "Remove"}
-                      </MenuItem>
                     </RecentRow>
                   )
                 })}

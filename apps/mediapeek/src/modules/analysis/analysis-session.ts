@@ -1,4 +1,3 @@
-import { outputIds } from "@mediapeek/shared/analysis-output-formats"
 import type { AnalysisOutputId, AnalysisOutputResults } from "@mediapeek/shared/analysis-output-formats"
 import { isAnalyzeResponse } from "@mediapeek/shared/analyze-contract"
 import type { AnalyzeWarningCode, AnalyzeResponse } from "@mediapeek/shared/analyze-contract"
@@ -91,7 +90,6 @@ interface AnalysisSessionOptions {
   readonly delay?: typeof waitForRetry
   readonly schedule?: typeof scheduleTimeout
   readonly initialAnalysis?: AnalysisResult
-  readonly allowMissingOutputs?: boolean
 }
 
 const readAnalyzeResponse = async (response: Response): Promise<AnalyzeResponse> => {
@@ -254,7 +252,7 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
     let failedStep: keyof Timings = "connect"
     update({ phase: "analyzing", url })
     try {
-      const { requestId, results, warnings } = await run(url, outputIds, challenge, token, (progress) => {
+      const { requestId, results, warnings } = await run(url, ["json"], challenge, token, (progress) => {
         failedStep = progress.stage ? checkpoint[progress.stage] : "connect"
         update({
           phase: "analyzing",
@@ -285,9 +283,6 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
     }
     const cached = snapshot.analysis.outputs[format]
     if (cached !== undefined) return cached
-    if (options.allowMissingOutputs === false) {
-      throw new Error(`${format.toUpperCase()} output wasn’t saved for this file.`)
-    }
     const pending = pendingOutputs.get(format)
     if (pending) return pending
     const { analysis } = snapshot
@@ -347,9 +342,4 @@ export const createBrowserAnalysisSession = (options: AnalysisSessionOptions = {
 export const createBrowserAnalysisSessionForOutputs = (options: {
   readonly url: string
   readonly outputs: Readonly<AnalysisOutputResults>
-  readonly allowMissingOutputs?: boolean
-}): AnalysisSession =>
-  createBrowserAnalysisSession({
-    initialAnalysis: { url: options.url, outputs: options.outputs },
-    allowMissingOutputs: options.allowMissingOutputs,
-  })
+}): AnalysisSession => createBrowserAnalysisSession({ initialAnalysis: options })

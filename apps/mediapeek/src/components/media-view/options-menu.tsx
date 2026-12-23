@@ -72,7 +72,7 @@ const copyLinkToClipboard = async (url: string, shared = false) => {
 }
 
 export function CopySourceLinkItem({ url }: { url: string }) {
-  return <MenuItem onClick={() => void copyLinkToClipboard(url)}>Copy link</MenuItem>
+  return <MenuItem onClick={() => void copyLinkToClipboard(url)}>Copy media URL</MenuItem>
 }
 
 export function OptionsMenu({
@@ -175,7 +175,7 @@ export function OptionsMenu({
         </MenuSub>
       ))}
       <MenuItem disabled={!view && !data.json} onClick={openPreview}>
-        Export as PNG
+        Download PNG
       </MenuItem>
       {children && (
         <>

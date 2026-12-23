@@ -1,6 +1,7 @@
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons"
 import { extractFilenameFromUrl } from "@mediapeek/shared/filename"
 import { Link } from "@tanstack/react-router"
+import { useMemo } from "react"
 import type { ReactNode } from "react"
 
 import { ActionIcon } from "~/components/action-icon"
@@ -11,12 +12,15 @@ import { Menu, MenuTrigger, MenuPopup, MenuItem } from "~/components/ui/menu"
 import { Spinner } from "~/components/ui/spinner"
 
 import type { StoredReport } from "./report-storage"
+import { createStoredSession } from "./stored-session"
+import type { StoredSession } from "./stored-session"
 
 interface ReportRowProps {
   report: StoredReport
   onRerun: () => void
   onCompare: (() => void) | undefined
   onDelete: () => void
+  requestTurnstileToken?: () => Promise<string | null>
 }
 
 export function RecentRow({
@@ -26,6 +30,8 @@ export function RecentRow({
   progress,
   sourceUrl,
   outputs,
+  session,
+  requestTurnstileToken,
   children,
 }: {
   id: string
@@ -34,6 +40,8 @@ export function RecentRow({
   outputs?: StoredReport["outputs"]
   status: StoredReport["status"]
   progress?: string
+  session?: StoredSession
+  requestTurnstileToken?: () => Promise<string | null>
   children: ReactNode
 }) {
   const name = filename || extractFilenameFromUrl(sourceUrl)
@@ -75,7 +83,16 @@ export function RecentRow({
   }
   if (outputs) {
     return (
-      <OptionsMenu renderRow={renderRow} reportId={id} stored data={outputs} filename={title} url={sourceUrl}>
+      <OptionsMenu
+        renderRow={renderRow}
+        reportId={id}
+        stored={!session}
+        data={outputs}
+        filename={title}
+        url={sourceUrl}
+        session={session}
+        requestTurnstileToken={requestTurnstileToken}
+      >
         {children}
       </OptionsMenu>
     )
@@ -101,7 +118,9 @@ export function RecentRow({
   )
 }
 
-export function ReportRow({ report, onCompare, onDelete, onRerun }: ReportRowProps) {
+export function ReportRow({ report, onCompare, onDelete, onRerun, requestTurnstileToken }: ReportRowProps) {
+  const { id, sourceUrl, analyzedAt } = report
+  const session = useMemo(() => createStoredSession({ id, sourceUrl, analyzedAt }), [id, sourceUrl, analyzedAt])
   return (
     <RecentRow
       id={report.id}
@@ -109,6 +128,8 @@ export function ReportRow({ report, onCompare, onDelete, onRerun }: ReportRowPro
       sourceUrl={report.sourceUrl}
       outputs={report.status === "done" ? report.outputs : undefined}
       status={report.status}
+      session={session}
+      requestTurnstileToken={requestTurnstileToken}
     >
       <MenuItem onClick={onRerun}>
         {report.status === "done" ? "Refresh" : report.status === "error" ? "Retry" : "Resume"}

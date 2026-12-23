@@ -93,7 +93,6 @@ async function capture(url: string) {
 const samples = [
   ["master", "Feature.Master.UHD.mkv"],
   ["alternate", "Feature.Alternate.UHD.mkv"],
-  ["surround", "Feature.HDR10Plus.mkv"],
   ["archive", "Feature.Surround.mkv"],
   ["streaming", "Feature.Stream.mp4"],
   ["wide", "Feature.Wide.mp4"],

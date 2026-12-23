@@ -7,7 +7,6 @@ interface AnalysisStoreContextValue {
   readonly analysisStore: AnalysisStore
   readonly snapshot: AnalysisStoreSnapshot
   readonly remoteProgress: ReadonlyMap<string, AnalysisProgress>
-  readonly cancel: (id: string) => void
   readonly requestTurnstileToken: () => Promise<string | null>
 }
 

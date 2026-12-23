@@ -34,7 +34,10 @@ function PrivacyAndTerms() {
               We send your link to our analyzer on Cloudflare. It asks the file’s server for parts of the file. Don’t
               use links that contain passwords or private tokens.
             </p>
-            <p>We may send the link again when you retry, reopen an unfinished analysis or ask for missing details.</p>
+            <p>
+              We may send the link again when you retry, reopen an unfinished analysis or open a format that isn’t saved
+              yet.
+            </p>
             <p>We log the full link you enter to help us improve MediaPeek.</p>
             <p>
               These logs stay on Cloudflare for up to 7 days. They can also include your IP address and browser details.
@@ -54,8 +57,8 @@ function PrivacyAndTerms() {
             </p>
           </section>
           <section>
-            <h2>Exporting and sharing</h2>
-            <p>Exported files stay on your device.</p>
+            <h2>Downloading and sharing</h2>
+            <p>PNG images you download stay on your device.</p>
             <p>
               When you share a report, your browser encrypts it and uploads it to{" "}
               <a className="whitespace-nowrap decoration-privatebin" href="https://privatebin.net/">
@@ -111,6 +114,11 @@ function PrivacyAndTerms() {
               Found a security problem?{" "}
               <a href="https://github.com/DG02002/mediapeek/security/advisories/new">Report it privately</a>. You can
               also read the <a href="https://github.com/DG02002/mediapeek/blob/main/LICENSE">project license</a>.
+            </p>
+            <p>
+              MediaPeek uses the MediaInfo library under its{" "}
+              <a href="https://mediaarea.net/en/MediaInfo/License">BSD-style license</a>. See the{" "}
+              <a href="https://github.com/DG02002/mediapeek#acknowledgments">acknowledgments</a> for other projects.
             </p>
           </section>
         </article>

@@ -4,6 +4,7 @@ import { ReportEmptyHeader } from "~/components/media-view/report-empty-header"
 import { buttonVariants } from "~/components/ui/button"
 import { Empty, EmptyTitle, EmptyDescription, EmptyContent } from "~/components/ui/empty"
 import { sampleIds } from "~/dev/sample-ids"
+import { useAnalysis } from "~/modules/analysis/use-analysis"
 import { ReportCompare } from "~/modules/compare/report-compare"
 import { validateCompareSearch } from "~/modules/compare/report-compare"
 import { ReportStorageError } from "~/modules/reports/report-storage-error"
@@ -13,6 +14,7 @@ function AppComparePage() {
   const { item: itemIds } = Route.useSearch()
   const navigate = useNavigate()
   const reportsSnapshot = useStoredReports()
+  const { requestTurnstileToken } = useAnalysis()
   const reports = reportsSnapshot.reports.filter((report) => report.status === "done")
   const baseReport = reports.find((report) => report.id === itemIds[0])
   if (reportsSnapshot.isLoading) return null
@@ -36,7 +38,14 @@ function AppComparePage() {
       </Empty>
     )
   }
-  return <ReportCompare baseReport={baseReport} reports={reports} onClose={() => void navigate({ to: "/app" })} />
+  return (
+    <ReportCompare
+      baseReport={baseReport}
+      reports={reports}
+      onClose={() => void navigate({ to: "/app" })}
+      requestTurnstileToken={requestTurnstileToken}
+    />
+  )
 }
 
 export const Route = createFileRoute("/app/compare")({

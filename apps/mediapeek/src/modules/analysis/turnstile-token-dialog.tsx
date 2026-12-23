@@ -15,10 +15,9 @@ interface TurnstileTokenDialogProps {
   readonly verification: TurnstileVerification
   readonly onCancel?: () => void
   readonly onError?: () => void
-  readonly onVerified?: (token: string) => void
 }
 
-export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerified }: TurnstileTokenDialogProps) => {
+export const TurnstileTokenDialog = ({ verification, onCancel, onError }: TurnstileTokenDialogProps) => {
   if (!verification.enabled) return null
   const { inputRef, widgetRef, isOpen, setIsOpen, settle } = verification
   const clearInput = () => {
@@ -32,7 +31,6 @@ export const TurnstileTokenDialog = ({ verification, onCancel, onError, onVerifi
     }
     settle(token)
     setIsOpen(false)
-    onVerified?.(token)
   }
   return (
     <>

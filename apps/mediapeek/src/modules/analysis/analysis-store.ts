@@ -147,10 +147,7 @@ export function createAnalysisStore(
       }
     }
   }
-  const busy = {
-    kind: "error",
-    message: "An analysis is in progress. Open it in Recent to cancel it, or wait for it to finish.",
-  } as const
+  const busy = { kind: "error", message: "An analysis is in progress. Wait for it to finish, then try again." } as const
   return {
     getSnapshot: () => snapshot,
     subscribe(listener) {

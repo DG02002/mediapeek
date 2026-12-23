@@ -11,6 +11,7 @@ import { Alert, AlertTitle, AlertDescription } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { Empty, EmptyTitle, EmptyDescription } from "~/components/ui/empty"
 import { Icon } from "~/components/ui/icon"
+import { Spinner } from "~/components/ui/spinner"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "~/components/ui/tabs"
 import {
   mediaViews,
@@ -38,7 +39,7 @@ interface MediaViewProps {
   data: MediaViewData
   url: string
   warnings?: ReadonlyArray<AnalyzeWarningCode>
-  session?: AnalysisSession
+  session?: Pick<AnalysisSession, "output" | "cancel">
   requestTurnstileToken?: () => Promise<string | null>
   initialTextView?: boolean
   demo?: boolean
@@ -79,12 +80,16 @@ function RawOutput({
   const [full, setFull] = useState(false)
   const detail = useOutputDetail()
   const requested = selectOutput(format, detail)
-  const [result, setResult] = useState<{ key: typeof requested; value?: string; error?: string }>()
-  const current = result?.key === requested ? result : undefined
+  const [result, setResult] = useState<{
+    session: typeof session
+    key: typeof requested
+    value?: string
+    error?: string
+  }>()
+  const current = result?.session === session && result.key === requested ? result : undefined
   const raw = data[requested] ?? current?.value
   const unavailable = stored && data[format] === undefined && raw === undefined
-  const missingNormal = detail === "normal" && raw === undefined && !unavailable
-  const label = format === "json" ? "JSON" : "text"
+  const label = (detail === "normal" ? "normal " : "") + (format === "json" ? "JSON" : "text")
   const output = useMemo(() => {
     if (format === "text" || raw === undefined) return raw
     try {
@@ -99,11 +104,15 @@ function RawOutput({
     const lifetime = new AbortController()
     void session.output(requested, requestTurnstileToken).then(
       (value) => {
-        if (!lifetime.signal.aborted) setResult({ key: requested, value })
+        if (!lifetime.signal.aborted) setResult({ session, key: requested, value })
       },
       (error_: unknown) => {
         if (!lifetime.signal.aborted) {
-          setResult({ key: requested, error: error_ instanceof Error ? error_.message : "Unable to generate output." })
+          setResult({
+            session,
+            key: requested,
+            error: error_ instanceof Error ? error_.message : "Unable to generate output.",
+          })
         }
       }
     )
@@ -136,17 +145,7 @@ function RawOutput({
         )}
         <section aria-label={format === "json" ? "JSON output" : "Text output"}>
           {format === "json" && <SectionHeading title="JSON" className="min-h-11" />}
-          {missingNormal ? (
-            <Alert variant="info" role="status">
-              <Icon icon={InfoIcon} />
-              <AlertTitle>{error ? `Normal ${label} unavailable` : `Loading normal ${label}…`}</AlertTitle>
-              <AlertDescription>
-                {error
-                  ? "Only full details were saved. Retry or turn on Full Details in Options."
-                  : "Analyzing the original URL to get normal details."}
-              </AlertDescription>
-            </Alert>
-          ) : error !== undefined ? (
+          {error !== undefined ? (
             <ErrorAlert title={`Could not load ${label} output`}>{error}</ErrorAlert>
           ) : output === "" ? (
             <Alert variant="info" role="status">
@@ -165,9 +164,11 @@ function RawOutput({
               </ReportEmptyHeader>
             </Empty>
           ) : output === undefined ? (
-            <span role="status" className="sr-only">
-              Loading {label} output…
-            </span>
+            <Alert variant="info" role="status">
+              <Spinner />
+              <AlertTitle>Loading {label}…</AlertTitle>
+              <AlertDescription>Reading the original link again to get this format.</AlertDescription>
+            </Alert>
           ) : (
             <div className="font-mono text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
               {format === "text" ? <TextReport output={output} /> : output}

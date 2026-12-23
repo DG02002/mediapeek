@@ -112,7 +112,7 @@ it("does not revive a deleted analysis after a late response", async () => {
 })
 
 it("persists lazy formats without dropping an empty text result or another output", async () => {
-  const { createStoredSession } = await import("~/modules/reports/stored-report-view")
+  const { createStoredSession } = await import("~/modules/reports/stored-session")
   const report = await store.save({
     id,
     sourceUrl: url,

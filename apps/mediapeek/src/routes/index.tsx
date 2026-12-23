@@ -208,7 +208,7 @@ function HomePage() {
               need a sign-in won’t work.
             </Question>
             <Question title="Does it download the whole file?">
-              No. MediaPeek asks the server for small pieces of the file, never more than 12 MiB in total. If the server
+              No. MediaPeek asks the server for small pieces of the file, never more than 12 MiB per read. If the server
               can’t send pieces, MediaPeek reads the first 4 MiB and stops, so some details may be missing.
             </Question>
             <Question title="Can I open a file from my computer?">
@@ -223,12 +223,13 @@ function HomePage() {
               appears above the filename in the report.
             </Question>
             <Question title="Where are my reports saved?">
-              In this browser, with no account. A report only leaves your browser when you export it as JSON, text or
-              PNG, or share an encrypted link through PrivateBin. Clearing site data deletes your reports.
+              In this browser, with no account. You can copy a report as JSON or text, or download it as a PNG. A report
+              leaves your browser only when you choose Share, which uploads an encrypted copy to PrivateBin. Clearing
+              site data deletes your reports.
             </Question>
             <Question title="Can I compare two files?">
               Yes. Analyze both files. In Recent, open the menu for the first file, choose Compare and select the second
-              file. Both reports need output in the same format.
+              file. If a format isn’t saved yet, MediaPeek reads the link again to get it.
             </Question>
             <Question title="What reads the metadata?">
               MediaPeek uses{" "}

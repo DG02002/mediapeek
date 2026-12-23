@@ -468,9 +468,6 @@ body {
   max-width: var(--page-max-width, calc(var(--container-5xl) + --spacing(20)));
 }
 
-@utility detail-columns {
-  grid-template-columns: 1fr 1.5fr;
-}
 diffs-container {
   --diffs-font-family: var(--font-mono);
 }

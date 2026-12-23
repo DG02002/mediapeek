@@ -70,10 +70,7 @@ it("persists interrupted, failed and retried analyses under one ID across Strict
     const { reports } = reportStorageStore.getSnapshot()
     expect(reports).toMatchObject([{ id, sourceUrl: url, outputs, status: "done", recoveryCount: 0 }])
     expect(reports[0].failure).toBeUndefined()
-    expect(JSON.parse(String(fetchSpy.mock.calls[0][1]?.body))).toEqual({
-      url,
-      format: ["json", "text", "normalText", "normalJson"],
-    })
+    expect(JSON.parse(String(fetchSpy.mock.calls[0][1]?.body))).toEqual({ url, format: ["json"] })
   } finally {
     fetchSpy.mockRestore()
   }

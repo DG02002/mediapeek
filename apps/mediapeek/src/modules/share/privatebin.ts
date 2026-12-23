@@ -7,10 +7,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return new Uint8Array(buffer).toBase64()
 }
 
-export async function uploadToPrivateBin(
-  content: string,
-  signal?: AbortSignal
-): Promise<{ url: string; deleteUrl: string }> {
+export async function uploadToPrivateBin(content: string, signal?: AbortSignal): Promise<{ url: string }> {
   const { keyBytes, payload } = await encryptPrivateBinContent(content)
   const timeoutSignal = AbortSignal.timeout(PRIVATEBIN_UPLOAD_TIMEOUT_MS)
   const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
@@ -22,10 +19,7 @@ export async function uploadToPrivateBin(
   })
   const result = await parsePrivateBinResponse(response, requestSignal)
   const keyBase58 = toBase58(keyBytes)
-  return {
-    url: `${privateBinHost}/?${result.id}#${keyBase58}`,
-    deleteUrl: `${privateBinHost}/?pasteid=${result.id}&deletetoken=${result.deletetoken}`,
-  }
+  return { url: `${privateBinHost}/?${result.id}#${keyBase58}` }
 }
 
 const encryptPrivateBinContent = async (content: string) => {
