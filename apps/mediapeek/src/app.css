@@ -1457,7 +1457,7 @@ diffs-container {
 }
 
 [data-brand="mediapeek"] {
-  --brand: #1e3fd8;
+  --brand: var(--foreground);
 }
 [data-brand="cloudflare"] {
   --brand: var(--color-cloudflare);
