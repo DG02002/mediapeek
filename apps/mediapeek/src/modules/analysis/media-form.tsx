@@ -53,6 +53,7 @@ export function MediaForm({ history }: { history: StoredReportsSnapshot }) {
   const showSuggestion =
     candidate &&
     !history.isLoading &&
+    normalizeUrl(inputValue) !== candidate &&
     !snapshot.items.some((item) => normalizeUrl(item.url) === candidate) &&
     !history.reports.some((report) => normalizeUrl(report.sourceUrl) === candidate)
   const suggestion =

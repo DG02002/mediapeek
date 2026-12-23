@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 
 import { ReportRow } from "~/modules/reports/report-row"
@@ -41,6 +41,19 @@ it("filters clipboard suggestions as history loads and entries are removed", () 
   expect(suggestion()).toBeNull()
   items.pop()
   rerender(<MediaForm history={history} />)
+  expect(suggestion()).toBeVisible()
+})
+
+const enter = (value: string) => fireEvent.change(screen.getByLabelText("Media URL"), { target: { value } })
+
+it("hides the clipboard suggestion while the input holds the same link", () => {
+  render(<MediaForm history={{ isLoading: false, error: null, reports: [] }} />)
+  const suggestion = () => screen.queryByRole("button", { name: "Analyze " + url })
+  enter("https://example.org/other.mp4")
+  expect(suggestion()).toBeVisible()
+  enter(` ${url} `)
+  expect(suggestion()).toBeNull()
+  enter("")
   expect(suggestion()).toBeVisible()
 })
 
