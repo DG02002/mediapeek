@@ -14,7 +14,7 @@
     "clean": "rm -rf dist .cloudflare node_modules"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@hugeicons/core-free-icons": "^4.5.0",
     "@hugeicons/react": "^1.1.11",
