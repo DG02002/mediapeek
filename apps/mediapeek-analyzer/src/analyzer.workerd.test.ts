@@ -1,5 +1,5 @@
 import { createExecutionContext } from "cloudflare:test"
-import fc from "fast-check"
+import { assert as assertProperty, asyncProperty, scheduler as createScheduler } from "fast-check"
 import { describe, expect, it, vi } from "vitest"
 
 import { ReadBudgetExceededError, ValidationFailureError } from "./fetch/error-utils"
@@ -149,8 +149,8 @@ it("cancelling the RPC stream aborts the initial GET", async () => {
 })
 
 it("serializes parses in FIFO order and skips cancelled waiters", async () => {
-  await fc.assert(
-    fc.asyncProperty(fc.scheduler(), async (scheduler) => {
+  await assertProperty(
+    asyncProperty(createScheduler(), async (scheduler) => {
       const fileBuffer = wav()
       const read = Promise.withResolvers<void>()
       const entered = Promise.withResolvers<void>()

@@ -66,10 +66,10 @@ describe("filename-resolution", () => {
   })
 })
 
-import fc from "fast-check"
-it("decodes Unicode filenames exactly once", () => {
-  fc.assert(
-    fc.property(fc.string({ unit: "grapheme" }), (text) => {
+import { assert as assertProperty, property, string } from "fast-check"
+it("decodes Unicode filenames exactly once", async () => {
+  await assertProperty(
+    property(string({ unit: "grapheme" }), (text) => {
       const name = "file-" + text + ".mkv"
       if (isValidFilename(name)) {
         expect(parseContentDispositionFilename("attachment; filename*=UTF-8''" + encodeURIComponent(name))).toBe(name)

@@ -1,5 +1,5 @@
 import type { AnalysisRequest } from "@mediapeek/shared/contracts/rpc"
-import fc from "fast-check"
+import { assert as assertProperty, asyncProperty, ipV4, string, uniqueArray } from "fast-check"
 import { expect, it, vi } from "vitest"
 
 import worker from "./index"
@@ -77,8 +77,8 @@ const request = () =>
 it("fails closed and keeps arbitrary upstream errors out of responses", async () => {
   const log = vi.spyOn(console, "log").mockImplementation(() => {})
   try {
-    await fc.assert(
-      fc.asyncProperty(fc.string(), async (detail) => {
+    await assertProperty(
+      asyncProperty(string(), async (detail) => {
         const ANALYZER = {
           async analyzeStream(): Promise<ReadableStream<Uint8Array>> {
             throw new Error("secret-" + detail)
@@ -130,8 +130,8 @@ it("logs the full link that was entered", async () => {
 })
 
 it("bounds development buckets on insertion and enforces each window", async () => {
-  await fc.assert(
-    fc.asyncProperty(fc.uniqueArray(fc.ipV4(), { minLength: 5, maxLength: 20 }), async (keys) => {
+  await assertProperty(
+    asyncProperty(uniqueArray(ipV4(), { minLength: 5, maxLength: 20 }), async (keys) => {
       const limiter = developmentLimiter(4)
       for (const key of keys) {
         for (let count = 1; count <= 11; count++) {

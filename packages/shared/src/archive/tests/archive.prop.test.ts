@@ -261,10 +261,10 @@ describe("inspectArchiveEntry", () => {
   })
 })
 
-import fc from "fast-check"
-it("retains the local payload position when resolving ZIP64 descriptor sizes past false signatures", () => {
-  fc.assert(
-    fc.property(fc.nat(), fc.nat(), (id, extra) => {
+import { assert as assertProperty, nat, property, uint8Array } from "fast-check"
+it("retains the local payload position when resolving ZIP64 descriptor sizes past false signatures", async () => {
+  await assertProperty(
+    property(nat(), nat(), (id, extra) => {
       const name = "🎧" + String(id) + ".flac"
       const uncompressedSize = 2 ** 33 + extra
       const { header } = createLocalZipEntry({ name, compressedSize: 1, uncompressedSize, useDataDescriptor: true })
@@ -311,9 +311,9 @@ it("preserves the archive member while cleaning control characters from its disp
   expect(inspectArchiveEntry(header)?.name).toBe("test_video.mkv")
 })
 
-it("does not mistake arbitrary payloads for archives", () => {
-  fc.assert(
-    fc.property(fc.uint8Array({ maxLength: 1024 }), (bytes) => {
+it("does not mistake arbitrary payloads for archives", async () => {
+  await assertProperty(
+    property(uint8Array({ maxLength: 1024 }), (bytes) => {
       const entry = inspectArchiveEntry(bytes)
       if (entry) {
         expect(entry.name).not.toMatch(/\p{Cc}/u)
