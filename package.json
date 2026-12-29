@@ -23,7 +23,7 @@
     "@shadcn/lint": "^0.2.5",
     "@types/node": "^26.6.12",
     "dependency-cruiser": "^18.9.1",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "husky": "catalog:",
     "knip": "catalog:",
     "lint-staged": "catalog:",

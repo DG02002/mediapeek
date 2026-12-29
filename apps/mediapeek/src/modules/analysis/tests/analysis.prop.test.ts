@@ -1,5 +1,17 @@
 import { ANALYZE_PROGRESS_STREAM_CONTENT_TYPE } from "@mediapeek/shared/analyze-progress"
-import fc from "fast-check"
+import type { AsyncCommand } from "fast-check"
+import {
+  assert as assertProperty,
+  asyncProperty,
+  commands as generateCommands,
+  constantFrom,
+  integer,
+  nat,
+  scheduledModelRun,
+  scheduler as createScheduler,
+  string,
+  tuple,
+} from "fast-check"
 import { afterEach, it, expect, vi } from "vitest"
 
 import { createBrowserAnalysisSession } from "../analysis-session"
@@ -30,8 +42,8 @@ afterEach(() => vi.restoreAllMocks())
 
 it("preserves progress, warnings and unicode outputs across arbitrary stream boundaries", async () => {
   const fetchMock = vi.spyOn(globalThis, "fetch")
-  await fc.assert(
-    fc.asyncProperty(fc.string(), fc.integer({ min: 1, max: 40 }), async (text, size) => {
+  await assertProperty(
+    asyncProperty(string(), integer({ min: 1, max: 40 }), async (text, size) => {
       const events = [{ ...progress, stage: "future" }, progress, { ...terminal, results: { text: "🎬" + text } }]
       const bytes = new TextEncoder().encode(events.map((event) => JSON.stringify(event)).join("\n"))
       const body = new ReadableStream<Uint8Array>({
@@ -201,8 +213,8 @@ it("rejects overlapping URLs, removes the active item atomically and retries the
 })
 
 it("merges concurrent lazy outputs and caches empty values in either completion order", async () => {
-  await fc.assert(
-    fc.asyncProperty(fc.string(), fc.string(), fc.scheduler(), async (text, json, scheduler) => {
+  await assertProperty(
+    asyncProperty(string(), string(), createScheduler(), async (text, json, scheduler) => {
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
         .mockReturnValueOnce(scheduler.schedule(Promise.resolve(success({ text })), "text"))
@@ -230,9 +242,8 @@ it("merges concurrent lazy outputs and caches empty values in either completion 
 it("preserves analysis history through arbitrary removals and effect replays", async () => {
   type Model = { urls: Array<string> }
   type Store = ReturnType<typeof createAnalysisStore>
-  const command = fc
-    .tuple(fc.constantFrom("add", "remove", "remount"), fc.nat(4))
-    .map(([action, id]): fc.AsyncCommand<Model, Store> => {
+  const command = tuple(constantFrom("add", "remove", "remount"), nat(4)).map(
+    ([action, id]): AsyncCommand<Model, Store> => {
       const target = url + String(id)
       return {
         check: () => true,
@@ -260,14 +271,15 @@ it("preserves analysis history through arbitrary removals and effect replays", a
           )
         },
       }
-    })
-  await fc.assert(
-    fc.asyncProperty(fc.scheduler(), fc.commands([command], { maxCommands: 25 }), async (scheduler, commands) => {
+    }
+  )
+  await assertProperty(
+    asyncProperty(createScheduler(), generateCommands([command], { maxCommands: 25 }), async (scheduler, commands) => {
       const pending = Promise.withResolvers<typeof initialAnalysis>()
       const analysisStore = createAnalysisStore({ ...createBrowserAnalysisSession(), analyze: () => pending.promise })
       analysisStore.activate()
       try {
-        await fc.scheduledModelRun(scheduler, () => ({ model: { urls: [] }, real: analysisStore }), commands)
+        await scheduledModelRun(scheduler, () => ({ model: { urls: [] }, real: analysisStore }), commands)
       } finally {
         analysisStore.dispose()
         pending.resolve(initialAnalysis)
@@ -278,8 +290,8 @@ it("preserves analysis history through arbitrary removals and effect replays", a
 })
 
 it("keeps a removed report out of the history when progress and completion race removal", async () => {
-  await fc.assert(
-    fc.asyncProperty(fc.scheduler(), async (scheduler) => {
+  await assertProperty(
+    asyncProperty(createScheduler(), async (scheduler) => {
       const session = createBrowserAnalysisSession()
       const completion = scheduler.schedule(Promise.resolve(initialAnalysis), "completion")
       const listeners = new Set<() => void>()

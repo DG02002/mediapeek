@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto"
-import fc from "fast-check"
+import { assert as assertProperty, asyncProperty, dictionary, integer, jsonValue, property, string } from "fast-check"
 import { it, expect, describe, afterEach, vi } from "vitest"
 
 import { MAX_PRIVATEBIN_RESPONSE_BYTES } from "~/constants"
@@ -14,8 +14,8 @@ it("retains every output across reload and publishes writes without loading flas
   const loading: Array<boolean> = []
   const unsubscribe = store.subscribe(() => loading.push(store.getSnapshot().isLoading))
   try {
-    await fc.assert(
-      fc.asyncProperty(fc.string(), fc.string(), async (text, json) => {
+    await assertProperty(
+      asyncProperty(string(), string(), async (text, json) => {
         const report = await store.save({
           sourceUrl: "https://example.org/movie",
           filename: "movie",
@@ -255,26 +255,21 @@ it("rejects a PrivateBin failure even when an id is present", async () => {
   }
 })
 
-it("keeps nested values and track extras and cleans titles idempotently", () => {
-  fc.assert(
-    fc.property(
-      fc.string(),
-      fc.dictionary(fc.string(), fc.jsonValue()),
-      fc.integer({ min: 1, max: 6 }),
-      (title, extra, depth) => {
-        let format: unknown = "HEVC"
-        for (let i = 0; i < depth; i++) format = { "#value": format }
-        const json = JSON.stringify({ media: { track: [{ "@type": "Video", Format: format, extra }] } })
-        expect(parseMediaReport({ json, sourceUrl: "" })).toMatchObject({
-          ok: true,
-          report: { videos: [{ formatName: "HEVC" }] },
-        })
-        for (const clean of [cleanAudioTrackTitle, cleanSubtitleTrackTitle]) {
-          const once = clean(title, {}, "English")
-          expect(clean(once, {}, "English")).toBe(once)
-        }
+it("keeps nested values and track extras and cleans titles idempotently", async () => {
+  await assertProperty(
+    property(string(), dictionary(string(), jsonValue()), integer({ min: 1, max: 6 }), (title, extra, depth) => {
+      let format: unknown = "HEVC"
+      for (let i = 0; i < depth; i++) format = { "#value": format }
+      const json = JSON.stringify({ media: { track: [{ "@type": "Video", Format: format, extra }] } })
+      expect(parseMediaReport({ json, sourceUrl: "" })).toMatchObject({
+        ok: true,
+        report: { videos: [{ formatName: "HEVC" }] },
+      })
+      for (const clean of [cleanAudioTrackTitle, cleanSubtitleTrackTitle]) {
+        const once = clean(title, {}, "English")
+        expect(clean(once, {}, "English")).toBe(once)
       }
-    ),
+    }),
     { seed: 24, numRuns: 300 }
   )
 })

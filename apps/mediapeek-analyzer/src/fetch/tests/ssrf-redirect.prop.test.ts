@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import { array, assert as assertProperty, asyncProperty, constantFrom, nat } from "fast-check"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ValidationFailureError } from "../error-utils"
@@ -82,10 +82,10 @@ describe("safeMediaFetch redirects", () => {
 it("rejects reserved IPv6 and localhost subdomains before issuing a request", async () => {
   const mock = vi.spyOn(globalThis, "fetch")
   try {
-    await fc.assert(
-      fc.asyncProperty(
-        fc.constantFrom("test.localhost.", "[64:ff9b::a00:1]", "[::ffff:0:a00:1]", "[fec0::1]", "[100::1]"),
-        fc.nat(),
+    await assertProperty(
+      asyncProperty(
+        constantFrom("test.localhost.", "[64:ff9b::a00:1]", "[::ffff:0:a00:1]", "[fec0::1]", "[100::1]"),
+        nat(),
         async (host, id) => {
           await expect(safeMediaFetch("https://" + host + "/" + String(id))).rejects.toThrow(/private or local/)
         }
@@ -216,8 +216,8 @@ describe("resolveSource", () => {
 })
 
 it("bounds redirect chains and cancels each intermediate response", async () => {
-  await fc.assert(
-    fc.asyncProperty(fc.array(fc.constantFrom(301, 302, 303, 307, 308), { maxLength: 10 }), async (statuses) => {
+  await assertProperty(
+    asyncProperty(array(constantFrom(301, 302, 303, 307, 308), { maxLength: 10 }), async (statuses) => {
       const cancel = vi.fn()
       let index = 0
       const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {

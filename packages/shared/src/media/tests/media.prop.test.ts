@@ -1,10 +1,10 @@
-import fc from "fast-check"
+import { array, assert as assertProperty, integer, property, stringMatching } from "fast-check"
 import { it, expect } from "vitest"
 
 import { getAccessibilityFeatures, getMediaBadges } from "../badges"
-it("requires separate AD and CC tokens and a positive width for SD", () => {
-  fc.assert(
-    fc.property(fc.stringMatching(/^[a-z]{1,10}$/), (prefix) => {
+it("requires separate AD and CC tokens and a positive width for SD", async () => {
+  await assertProperty(
+    property(stringMatching(/^[a-z]{1,10}$/), (prefix) => {
       expect(getAccessibilityFeatures([{ Title: prefix + "ad" }], [{ Title: prefix + "cc" }])).toMatchObject({
         hasAD: false,
         hasCC: false,
@@ -21,9 +21,9 @@ it("requires separate AD and CC tokens and a positive width for SD", () => {
   }
 })
 
-it("keeps both HDR and Dolby Vision without duplicate badges", () => {
-  fc.assert(
-    fc.property(fc.array(fc.integer({ min: 1, max: 8000 }), { minLength: 1, maxLength: 8 }), (widths) => {
+it("keeps both HDR and Dolby Vision without duplicate badges", async () => {
+  await assertProperty(
+    property(array(integer({ min: 1, max: 8000 }), { minLength: 1, maxLength: 8 }), (widths) => {
       const badges = getMediaBadges({
         videoTracks: widths.map((Width) => ({ Width, HDR_Format: "Dolby Vision", HDR_Format_Compatibility: "HDR10" })),
         audioTracks: [],

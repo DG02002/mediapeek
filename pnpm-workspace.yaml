@@ -13,7 +13,7 @@ blockExoticSubdeps: true
 catalog:
   "@cloudflare/workers-types": 5.20261217.1
   husky: 9.1.7
-  knip: ^6.56.2
+  knip: ^6.57.0
   lint-staged: 17.7.0
   oxfmt: ^0.83.0
   typescript: 7.1.2

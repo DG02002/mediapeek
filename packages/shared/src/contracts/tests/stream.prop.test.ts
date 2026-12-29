@@ -1,15 +1,15 @@
-import fc from "fast-check"
+import { assert as assertProperty, asyncProperty, constantFrom, integer, nat, uint8Array } from "fast-check"
 import { it, expect } from "vitest"
 
 import { readLines, readStreamBytesWithinLimit } from "../stream"
 
 it("matches truncation and rejection across arbitrary chunks", async () => {
-  await fc.assert(
-    fc.asyncProperty(
-      fc.uint8Array(),
-      fc.nat(32),
-      fc.integer({ min: 1, max: 8 }),
-      fc.constantFrom("truncate" as const, "reject" as const),
+  await assertProperty(
+    asyncProperty(
+      uint8Array(),
+      nat(32),
+      integer({ min: 1, max: 8 }),
+      constantFrom("truncate" as const, "reject" as const),
       async (bytes, maxBytes, width, overflow) => {
         let offset = 0
         const reader = new ReadableStream<Uint8Array>({
